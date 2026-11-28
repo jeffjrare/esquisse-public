@@ -553,7 +553,18 @@ honor it, the worker runs on your session's model.
   code; none ever blocks the plan, the review or the grill. The command's final report shows each
   provider's count followed by every finding's verdict, accepted or rejected, with its one-clause reason. **Opting in sends the goal text (for `/esq:ideas`, the focus;
   for `/esq:review`, the filtered diff; for `/esq:grill`, your task text) and whatever the model reads in your repository to its vendor under your own account:
-  OpenAI for Codex, Google for Gemini.** For Gemini, install `agy` and sign in with your Google account; a Google AI
+  OpenAI for Codex, Google for Gemini.**
+
+  > **Gemini: use at your own risk.** esq drives the `agy` client unattended, in its
+  > non-interactive print mode, on your own Google account. Google's terms for its AI
+  > subscriptions may restrict automated or third-party use of its clients, and an account
+  > Google judges in breach can be suspended. esq cannot tell you whether this use is allowed:
+  > read Google's current terms before turning it on, and leave `ESQ_GEMINI` off if in doubt.
+  > It is off by default. To be sure no call can go out, even from a project whose settings
+  > file still says `on`, make `agy` unreachable on `PATH`: esq then answers
+  > `Gemini: not run — agy is not on PATH`.
+
+  For Gemini, install `agy` and sign in with your Google account; a Google AI
   subscription covers it, and the models offered depend on your plan (`agy models` lists
   them). Set it per project in `.claude/settings.json`:
 
