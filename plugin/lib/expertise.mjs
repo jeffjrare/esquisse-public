@@ -5,14 +5,17 @@
 // as a skill and none costs a session anything by existing. The directory resolves relative to this
 // file the way `DEFAULT_STANDARDS` does, so one path serves the checkout and the installed plugin.
 //
-// The CLI answers ids, files, dates, the paths that matched and the stack packages found — never a
-// module's body, and never which module a phase *should* load beyond what its paths, its stack and
-// its own `**Expertise:**` item say; that judgment stays the model's. This file imports nothing from
-// `cli.mjs`, so a hook handler can import it without loading the whole CLI.
+// `esq expertise match` answers ids, files, dates, the paths that matched and the stack packages
+// found — never a module's body; `esq expertise read` answers the sections a caller chose, by the ids
+// the section outline numbers. Neither ever says which module or section a phase *should* load
+// beyond what its paths, its stack and its own `**Expertise:**` item say; that judgment stays the
+// model's. This file imports `markdown.mjs` and nothing from `cli.mjs`, so a hook handler can import
+// it without loading the whole CLI.
 import { execFileSync } from 'node:child_process';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseSections } from './markdown.mjs';
 
 export const EXPERTISE_DIR = fileURLToPath(new URL('../expertise/', import.meta.url));
 export const EXPERTISE_STALE_DAYS = 180;
@@ -161,6 +164,9 @@ function ageOf(asOf, today) {
 //   matched it or not, and an id the catalog lacks lands in `unread`.
 // - `all`: every module, `matched` possibly empty, `stack` the project packages its `**Stack:**`
 //   meets (`[]` when none), and `detection` for the manifests read.
+// - `outline`: `/esq:build`'s preflight shape — `{ id, ageDays, stale, named?, sections }`, each
+//   section `{ id, level, heading, bytes }` from `expertiseOutline`; no `file` to read whole, and no
+//   `matched` paths the caller already named.
 export async function expertiseMatch(readerPaths, options = {}) {
   const directory = options.dir ?? EXPERTISE_DIR;
   // The caller's own calendar day, not UTC's: an age read in the evening is not a day older.
@@ -178,6 +184,15 @@ export async function expertiseMatch(readerPaths, options = {}) {
     const isNamed = named.has(module.id);
     if (!options.all && matched.length === 0 && !isNamed) continue;
     const ageDays = ageOf(module.asOf, today);
+    if (options.outline) {
+      let text = '';
+      try { text = await readFile(module.file, 'utf8'); } catch { unread.push({ id: module.id, reason: 'unreadable file' }); continue; }
+      const compact = { id: module.id, ageDays, stale: ageDays > EXPERTISE_STALE_DAYS };
+      if (isNamed) compact.named = true;
+      compact.sections = expertiseOutline(text);
+      skills.push(compact);
+      continue;
+    }
     const entry = { id: module.id, file: module.file, asOf: module.asOf, ageDays, stale: ageDays > EXPERTISE_STALE_DAYS, matched };
     if (detected) entry.stack = detected.packages.filter((name) => module.stack.some((span) => stackSpanMatches(span, name)));
     if (isNamed) entry.named = true;
@@ -187,4 +202,53 @@ export async function expertiseMatch(readerPaths, options = {}) {
     if (!catalog.some((module) => module.id === id)) unread.push({ id, reason: 'no expertise module by that id' });
   }
   return detected ? { skills, unread, detection: detected.detection } : { skills, unread };
+}
+
+// A module's lines, split the way `parseSections` numbers them.
+function moduleLines(text) {
+  const lines = text.split('\n');
+  if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+  return lines;
+}
+
+// The section outline of a module: id 0 is the preamble (frontmatter, the `#` title and the As-of,
+// Paths and precedence lines before the first `##`), ids 1… its `##`–`####` sections in order. The
+// title is never a section of its own, so no id is the whole file. A fenced `#` line is no heading.
+export function expertiseOutline(text) {
+  const lines = moduleLines(text);
+  return parseSections(text).map((section) => ({
+    id: section.id,
+    level: section.level,
+    heading: section.heading,
+    bytes: section.to >= section.from ? Buffer.byteLength(`${lines.slice(section.from - 1, section.to).join('\n')}\n`) : 0,
+  }));
+}
+
+// `esq expertise read <esq:name|name> [<id>…]`: the chosen sections of one module, verbatim. No ids →
+// the whole module as one entry. A selected section inside another selected one is emitted once,
+// inside its parent. An unknown module or id refuses naming the valid range; nothing falls back.
+export async function expertiseRead(name, ids = [], options = {}) {
+  const directory = options.dir ?? EXPERTISE_DIR;
+  const now = new Date();
+  const today = options.today ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const stem = String(name ?? '').trim().replace(/^esq:/, '');
+  const catalog = await readExpertiseCatalog(directory);
+  const module = catalog.find((entry) => entry.id === `esq:${stem}`);
+  if (!stem || !module) return { refuse: true, reason: `no expertise module ${name} — esq expertise match --all lists ${catalog.length} module(s)` };
+  if (module.reason) return { refuse: true, id: module.id, reason: `${module.id} is unreadable: ${module.reason}` };
+  const text = await readFile(module.file, 'utf8');
+  const all = parseSections(text);
+  const last = all.length - 1;
+  const invalid = ids.filter((id) => !/^\d+$/.test(String(id)) || Number(id) > last);
+  const ageDays = ageOf(module.asOf, today);
+  const answer = { id: module.id, asOf: module.asOf, ageDays, stale: ageDays > EXPERTISE_STALE_DAYS };
+  if (invalid.length > 0) return { refuse: true, reason: `unknown section id(s) ${invalid.join(', ')} — ${module.id} has ids 0–${last}`, ...answer };
+  const lines = moduleLines(text);
+  const body = (section) => (section.to >= section.from ? `${lines.slice(section.from - 1, section.to).join('\n')}\n` : '');
+  if (ids.length === 0) return { ...answer, sections: [{ id: null, heading: null, from: 1, to: lines.length, text }] };
+  const wanted = ids.map(Number);
+  const chosen = all.filter((section) => wanted.includes(section.id));
+  const emitted = chosen.filter((section) => !chosen.some((other) => other !== section && other.heading !== null
+    && other.from < section.from && section.to <= other.to));
+  return { ...answer, sections: emitted.map((section) => ({ id: section.id, heading: section.heading, from: section.from, to: section.to, text: body(section) })) };
 }

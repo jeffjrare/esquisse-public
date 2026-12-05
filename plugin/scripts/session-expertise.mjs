@@ -47,7 +47,8 @@ async function intakeNote(cwd) {
 }
 
 export function expertiseHeader(directory) {
-  return `esq expertise modules live in ${directory} — read a module's file before changing code in its domain. `
+  return `esq expertise modules live in ${directory} — before changing code in a module's domain, read the sections `
+    + 'bearing on the change: `esq expertise read <esq:name> 0 <id…>` (0 is its preamble). '
     + 'The ones this project\'s stack uses follow; `esq expertise match --all` lists every other domain.';
 }
 

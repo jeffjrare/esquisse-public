@@ -7,13 +7,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ABANDONED_LINE, AMENDMENT_LINE, REVIEWED_AT_LINE, atomicWrite, autoSteps, declaredInputs, extractAutoCommand, formatRow, nextPhase, parseBranch, parseAbandoned, parseOrigin, parsePlan, parseReviewedAt, parseSections, parseVerified, pathAlternatives, readText, splitTableRow, stripComments, tableAt, phaseExpertise, touchedPaths, touchesPath } from './markdown.mjs';
 import { canonicalPlanSlug, telemetryOptedOut } from '../scripts/hook-io.mjs';
-import { expertiseMatch } from './expertise.mjs';
+import { expertiseMatch, expertiseRead } from './expertise.mjs';
 import { intakeInventory, scanDocs } from './intake.mjs';
 import { MIN_SAMPLE_RUNS, compareTelemetry, discoverTelemetryFiles, renderTelemetrySummary, repoKey, summarizeTelemetry, trendWindow } from './telemetry.mjs';
 
 // The expertise reader lives in its own module so a hook can import it without this file; the CLI
 // re-exports it so every existing importer keeps one entry point.
-export { EXPERTISE_DIR, EXPERTISE_STALE_DAYS, detectStack, expertiseMatch, expertiseSpanMatches, parseExpertiseModule, stackSpanMatches } from './expertise.mjs';
+export { EXPERTISE_DIR, EXPERTISE_STALE_DAYS, detectStack, expertiseMatch, expertiseOutline, expertiseRead, expertiseSpanMatches, parseExpertiseModule, stackSpanMatches } from './expertise.mjs';
 
 const STATUSES = new Set(['Open', 'Needs-decision', 'Planned', 'Done', 'Dropped']);
 
@@ -6616,8 +6616,11 @@ export async function main(args) {
     // the run commits anything, then exactly what `--context` answers. Three dependent round trips
     // were one model turn each; none of them was a judgment.
     if (rest[0] === '--preflight') {
-      const branch = await branchCheck(root, action);
-      if (branch.refuse) return output({ file: action, branch });
+      const checked = await branchCheck(root, action);
+      if (checked.refuse) return output({ file: action, branch: checked });
+      // A run that goes on reads only the verdict and the branch name; the unit inventories are
+      // recomputed by its own `esq branch check` before it logs, so carrying them here is dead weight.
+      const branch = { verdict: checked.verdict, branch: checked.branch, recorded: checked.recorded, refuse: checked.refuse, reason: checked.reason };
       const anchor = gitTry(root, ['log', '-1', '--format=%h', '--', action]) || 'unversioned';
       const text = await readText(action);
       const plan = parsePlan(text);
@@ -6628,9 +6631,10 @@ export async function main(args) {
       // The expertise the same phase touches. `unread` spans count too: `pathAlternatives` refuses a
       // bare top-level directory such as `ios/`, which is exactly what a new platform's phase names.
       // The ids its `**Expertise:**` item names come back `named: true`, matched by a path or not.
+      // Each comes as its section outline, never a file to read whole: build picks the sections.
       const selected = verdict.phase ? touchedPaths(text).find((phase) => phase.phase === verdict.phase.number) : null;
       const named = verdict.phase ? (phaseExpertise(text).find((phase) => phase.phase === verdict.phase.number)?.ids ?? []) : [];
-      const expertise = await expertiseMatch(selected ? [...selected.paths, ...selected.unread] : [], { named });
+      const expertise = await expertiseMatch(selected ? [...selected.paths, ...selected.unread] : [], { named, outline: true });
       return output(await spillContext(root, action, { file: action, branch, anchor, ...verdict, lessons, expertise, context: planContext(plan, verdict) }));
     }
     const plan = parsePlan(await readText(action));
@@ -6783,8 +6787,16 @@ export async function main(args) {
   }
   // The expertise modules a set of paths touches: ids, files, dates and the matched paths, never a
   // body. `--all` answers every module, with the project's stack packages each one's `**Stack:**` meets.
+  // `read` answers one module's chosen sections, by the ids the preflight's section outline numbers.
   if (group === 'expertise') {
-    const usage = 'usage: esq expertise match [--all] <path…> | [--all] --paths <file>|-';
+    const usage = 'usage: esq expertise match [--all] <path…> | [--all] --paths <file>|- | esq expertise read <esq:name|name> [<id>…]';
+    if (action === 'read') {
+      if (rest.length === 0 || rest.some((arg) => arg.startsWith('--'))) throw new Error(usage);
+      const result = await expertiseRead(rest[0], rest.slice(1));
+      output(result);
+      if (result.refuse) process.exitCode = 1;
+      return;
+    }
     if (action !== 'match') throw new Error(usage);
     const all = rest.includes('--all');
     const args = rest.filter((arg) => arg !== '--all');
@@ -7092,5 +7104,5 @@ export async function main(args) {
     process.stdout.write(renderTelemetrySummary(summary));
     return;
   }
-  throw new Error('usage: esq <state [--rows [B-NNN,…]]|next-phase <plan> [--context|--preflight]|branch check <plan> [--at <full-commit>]|branch resolve <slug>|brief depth <plan-or-fixes-brief> (the corrective generation, and whether another round may be opened)|brief plan <fixes-brief> (the plan a corrective brief corrects, validated against its Source:)|brief pending (the briefs under docs/plans that no plan has consumed yet)|backlog reserve-id|backlog reserve-block [worktree-path]|backlog set-status <B-NNN> <status> [--by <slug>|--reason <text>] [--resolution <text>]|backlog add --type <type> --summary <text> --source <text> --concern <concern> --layer <app|infra>|backlog set-pri <B-NNN> <pri>|backlog set-concern <B-NNN>[,<B-NNN>…] <concern>|backlog set-layer <B-NNN>[,<B-NNN>…] <app|infra|none>|backlog set-type <B-NNN>[,<B-NNN>…] <bug|debt|idea|improvement|todo>|backlog distribution [backlog] (open rows by concern × layer and type, and whether the head of the queue is short on user value; read-only)|backlog rank --order <B-NNN…> (the whole open sequence)|backlog rank --order [<B-NNN…>] --lens (the head; the rest by the roadmap tiers)|backlog rank <B-NNN> --after|--before <B-NNN>|--last (one placement)|decisions add <json|-> (one entry or an array: slug, title, scope, topic, context, decision, reason, tradeoff, consequences, alternatives, [date], [fondement])|lessons add <json|-> (one lesson {kind, cue, paths, body, source, fix, confidence, [checkable], [date]} or fact {kind, cue, paths, body, commit, [date]})|lessons match <path…>|--paths <file>|- (the matched cues, at most 6)|lessons show <L-id…>|expertise match [--all] <path…>|--paths <file>|- (the expertise modules those paths touch, each with its file and age; --all every module, with the stack packages that show it in use)|plan append-log|plan resolve-block <plan> [--confirm <json>]|plan probe <plan> [--paths <file>|-] (which phase of the plan touches each path)|plan record-verification <plan> --confirm <json>|plan set-reviewed <plan> <full-commit>|plan abandon <plan> --reason <text>|gate verify [--unit] <plan-path> [--workers-moved]|review scope <plan-or-range> [--full] (a plan, or `<A>..<B>` for a change with no plan)|review adversary-diff <base> <head> (the filtered, capped diff an opted-in Codex/Gemini review is sent, written under the git dir)|apply route <do-string>… (which of apply, relay or stop a chosen decision earns)|projections|projection outline <spec|arch> [--paths <file>|-] [--upto <commit>] (the heading tree, the cost of each subtree, and the freshness)|projection read <spec|arch> [<id>…] (the chosen sections, history comments stripped)|standards [--json] (the standards referent a stated constraint is arbitrated against — a project docs/STANDARDS.md resolved over the plugin default)|evidence [--json]|merge begin <branch> [--into <dest>]|merge scan|merge seal|merge abort|merge land --plan <plan-path>|stack (the reference stack of the user: $ESQ_STACK, else ${XDG_CONFIG_HOME:-~/.config}/esq/stack.md, its text and findings; read-only)|intake inventory (the imported spec docs under docs/ esq does not own: headings, codes defined and cited, links, and whether intake is pending; read-only)|validate|telemetry summary [--all] [--since <YYYY-MM-DD>] [--json] [--rows] [file…]>');
+  throw new Error('usage: esq <state [--rows [B-NNN,…]]|next-phase <plan> [--context|--preflight]|branch check <plan> [--at <full-commit>]|branch resolve <slug>|brief depth <plan-or-fixes-brief> (the corrective generation, and whether another round may be opened)|brief plan <fixes-brief> (the plan a corrective brief corrects, validated against its Source:)|brief pending (the briefs under docs/plans that no plan has consumed yet)|backlog reserve-id|backlog reserve-block [worktree-path]|backlog set-status <B-NNN> <status> [--by <slug>|--reason <text>] [--resolution <text>]|backlog add --type <type> --summary <text> --source <text> --concern <concern> --layer <app|infra>|backlog set-pri <B-NNN> <pri>|backlog set-concern <B-NNN>[,<B-NNN>…] <concern>|backlog set-layer <B-NNN>[,<B-NNN>…] <app|infra|none>|backlog set-type <B-NNN>[,<B-NNN>…] <bug|debt|idea|improvement|todo>|backlog distribution [backlog] (open rows by concern × layer and type, and whether the head of the queue is short on user value; read-only)|backlog rank --order <B-NNN…> (the whole open sequence)|backlog rank --order [<B-NNN…>] --lens (the head; the rest by the roadmap tiers)|backlog rank <B-NNN> --after|--before <B-NNN>|--last (one placement)|decisions add <json|-> (one entry or an array: slug, title, scope, topic, context, decision, reason, tradeoff, consequences, alternatives, [date], [fondement])|lessons add <json|-> (one lesson {kind, cue, paths, body, source, fix, confidence, [checkable], [date]} or fact {kind, cue, paths, body, commit, [date]})|lessons match <path…>|--paths <file>|- (the matched cues, at most 6)|lessons show <L-id…>|expertise match [--all] <path…>|--paths <file>|- (the expertise modules those paths touch, each with its file and age; --all every module, with the stack packages that show it in use)|expertise read <esq:name|name> [<id>…] (the chosen sections of one module; no ids, the whole module)|plan append-log|plan resolve-block <plan> [--confirm <json>]|plan probe <plan> [--paths <file>|-] (which phase of the plan touches each path)|plan record-verification <plan> --confirm <json>|plan set-reviewed <plan> <full-commit>|plan abandon <plan> --reason <text>|gate verify [--unit] <plan-path> [--workers-moved]|review scope <plan-or-range> [--full] (a plan, or `<A>..<B>` for a change with no plan)|review adversary-diff <base> <head> (the filtered, capped diff an opted-in Codex/Gemini review is sent, written under the git dir)|apply route <do-string>… (which of apply, relay or stop a chosen decision earns)|projections|projection outline <spec|arch> [--paths <file>|-] [--upto <commit>] (the heading tree, the cost of each subtree, and the freshness)|projection read <spec|arch> [<id>…] (the chosen sections, history comments stripped)|standards [--json] (the standards referent a stated constraint is arbitrated against — a project docs/STANDARDS.md resolved over the plugin default)|evidence [--json]|merge begin <branch> [--into <dest>]|merge scan|merge seal|merge abort|merge land --plan <plan-path>|stack (the reference stack of the user: $ESQ_STACK, else ${XDG_CONFIG_HOME:-~/.config}/esq/stack.md, its text and findings; read-only)|intake inventory (the imported spec docs under docs/ esq does not own: headings, codes defined and cited, links, and whether intake is pending; read-only)|validate|telemetry summary [--all] [--since <YYYY-MM-DD>] [--json] [--rows] [file…]>');
 }

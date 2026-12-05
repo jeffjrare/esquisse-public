@@ -282,7 +282,9 @@ Each module declares the paths it covers (`**Paths:**`) and the npm packages tha
 project uses its domain (`**Stack:**`). `esq expertise match <path…>` answers which modules
 a set of paths touches, each with its file; `esq expertise match --all` answers every
 module, with the packages your root and tracked `package.json` files declare that match it (only
-dependency names are read, never through `node_modules`). `/esq:plan`, `/esq:build`, `/esq:review`
+dependency names are read, never through `node_modules`). `esq expertise read <esq:name> [<id>…]`
+answers the sections of one module you choose, by number (0 is its preamble: date, paths and
+precedence), and the whole module when you name none. `/esq:plan`, `/esq:build`, `/esq:review`
 and `/esq:ui` read the matched modules automatically for the files a phase or a change
 touches, and `/esq:ui` always reads the UI modules (`esq:visual-craft`, `esq:motion-and-states`,
 `esq:accessibility`) whatever matched, since they are its whole domain. A plan names them in each phase's `**Expertise:**` item, together with any module
