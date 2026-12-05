@@ -4,6 +4,8 @@
 
 **Origin:** main
 
+**Reviewed at:** 29ca3049521c6a2d6f8b1f5627b9533bd64c76e3
+
 ## Context
 B-206: on the last real-project build cycle (one UI phase, 3 task commits), `/esq:build` paid ~60k tokens of fixed load before it read a line of source, then carried it on every turn: context 37k → 97k before the first source read, ~600k eq per task commit against 150–360k measured in 2026-09. The load is SKILL.md (52 KB, out of this plan), a 23 KB preflight JSON, and ~70 KB of references and expertise read whole in the working-set turn: `manual-verification.md` 18 KB (loaded under "Conditional references" for any phase naming a `(manual)` step, long before the walk), `esq:visual-craft` 21 KB, `esq:motion-and-states` 11 KB, `esq:i18n-fr-en` 10 KB, `esq:testing-pitfalls` 7 KB. Today `esq next-phase --preflight` returns every `branch check` inventory (`unit`, `coverage`, `destination`, `owners`…) on a non-refused run, though build reads only the verdict and branch name there and recomputes `unit.open` with its own `esq branch check` before logging; its `expertise` entries carry absolute `file` paths that build reads whole.
 
