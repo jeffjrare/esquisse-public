@@ -58,3 +58,32 @@ None.
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-05
+
+**Plan committed at:** 82ce63a
+
+**Commits:** d7f6818, ca58374, 8b15428, a5c326c
+
+**Verified:** a5c326c3450dc0b29c20b8169168514b591b065f
+- `./scripts/audit.sh`
+- `node plugin/bin/esq expertise read esq:visual-craft 0 9`
+
+**What got built:** `esq expertise read <esq:name> [<id>…]` answers a module's chosen sections; build's preflight now carries only the branch verdict fields and a section outline per expertise module (no `file`, no unit inventories), build reads modules by section in the working-set turn, and `manual-verification.md` plus the `esq:visual-craft` sections load at the walk every UI phase runs; the session hook points at section reads.
+
+**Verification:**
+- (auto) ./scripts/audit.sh — exit 0, Clean — 7 checks (product): structure, package, no push, conformance, version, bounded runner, product suites (cli, hooks, audit) green; 30 s
+- (auto) node plugin/bin/esq expertise read esq:visual-craft 0 9 — exit 0, 2 sections, the second headed `The generic defaults`, no `Where references come from` text
+- Mutation check on the new read test: emitting every chosen section (no parent dedupe) reds 1 test; source restored, tree clean
+
+**Decided for you:**
+- architecture: section ids are `parseSections`' own numbering (`##` to `####`, as `esq projection read`), not `##`/`###` only — one numbering for both readers, and no shipped module has a `####` today — undo: filter `level > 3` out in `expertiseOutline` and `expertiseRead` in plugin/lib/expertise.mjs
+
+**Surprises / decisions made during execution:** - The plan expected `parseSections` to make a module's `#` title a whole-file section; its heading pattern only matches `##`–`####`, so id 0 is already the preamble through the line before the first `##` and no special case was needed.
+- `esq expertise read` refuses with exit 1 and a JSON `refuse` answer, as `esq projection read` does.
+- The read tests use their own fixture directory (`tests/cli/fixtures/expertise-read/`) so the `--all` match fixture set stays unchanged.
+- `tests/hooks/session-expertise.test.mjs` needed no edit: it already asserts the header against `HEADER_MAX`; the new header is 274 of 300 characters.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** Last phase. B-206's disposition waits for the post-release observation on the next real-project build cycle (context at the build worker's first source read < 80k keeps it); `docs/ARCHITECTURE.md`'s preflight `expertise` description is stale until `/esq:arch` refreshes it.
