@@ -95,12 +95,11 @@ If all phases are already completed, report that and STOP. Recommend `/clear`, t
 
 ## Conditional references
 
-Two loads are decided here, from the phase just identified, and **whichever apply go out together in one turn**.
+One load is decided here, from the phase just identified, and it goes out with the working set.
 
 - **This phase renders user-facing UI** → `${CLAUDE_SKILL_DIR}/references/ui.md`.
-- **This phase's verification names a genuinely `(manual)` step** → `${CLAUDE_SKILL_DIR}/references/manual-verification.md`, which carries "Observe the `(manual)` steps" and "Resolve a paused phase" in full. A `(manual)` tag on machine-readable output is an `(auto)` step (see the sanity check under "Execute the phase") and earns no load.
 
-A phase that renders nothing and names no `(manual)` step loads neither — the common case. A reference already read this run is not read again.
+A phase that renders nothing loads nothing here — the common case. Observation knowledge waits for the walk that uses it: `references/manual-verification.md` (and the `esq:visual-craft` sections it reads) loads at "Observe the `(manual)` steps" under "Execute the phase", or before resolving a pause — never in the working-set turn. A reference already read this run is not read again.
 
 ## Reconcile before executing
 
@@ -141,7 +140,7 @@ For each task in the phase, in order:
 
 1. **Announce + start:** "Starting Task N.M: <task description>". Call `TaskUpdate` to set that task `in_progress`.
 2. **Read first, write second.** Edit from the working set; view a file it lacks before editing it.
-3. **Implement** the change. Stay within CONVENTIONS.md and the plan's stated approach. If the task renders anything a person looks at, apply `references/ui.md` (loaded under "Conditional references") before you write it.
+3. **Implement** the change. Stay within CONVENTIONS.md and the plan's stated approach. If the task renders anything a person looks at, apply `references/ui.md` (loaded under "Conditional references") before you write it; its look waits for the walk.
 4. **Self-check:** Does this task's work, on its own, advance the phase's goal? If not, you've drifted — correct it under the Drift clause of the recovery contract ("On failure").
 5. **Test the change — at the narrowest scope that would still catch a break.** If a "targeted" run reports the whole suite's count, the form did not narrow: use the runner's own file argument, and note the corrected form in Surprises. Run the test file(s) covering what you just touched (`vitest run <file>`, `pytest <file>::<test>`, `go test ./<pkg>/...`, `jest -t <name>`), not the whole suite. The full suite runs **once**, at the end of the phase, as `(auto)` verification. If tests fail, apply the recovery contract's task route ("On failure" below); a test still red is a failure.
 6. **Commit atomically.** Stage only files relevant to this task. Conventional-commit format (`feat`/`fix`/`refactor`/`test`/`docs`/`chore` + `(scope): subject`, imperative, lowercase, no period, ≤72 chars; body explains *why* if non-obvious). **A task whose implementation stages nothing has already landed** — expected on the execute-anyway paths out of "Reconcile before executing". Report it as already-landed and move to the next task; never force an empty commit, and never read it as a broken phase.
@@ -191,7 +190,9 @@ A genuine manual step is one where the observable result is a browser screen, a 
 
 **A phase that replaces a surface walks the old surface's inventory on the new one, not just the new flow:** each `kept`/`moved` row of the plan's `## Capability inventory` this phase touches is an observation from the new screen, even where the plan's step forgot to list it. A row observed missing is a FAIL.
 
-**Run "Observe the `(manual)` steps" in `${CLAUDE_SKILL_DIR}/references/manual-verification.md` — the full procedure, probe included** (load it now if "Conditional references" did not). Only the probe decides that you have no instrument, and no step is PASS before it.
+**A phase that renders user-facing UI walks its screens whether or not it names a `(manual)` step** (`references/ui.md`, "Then look at it"); the walk is this procedure, with no step to settle when none is `(manual)`.
+
+**Run "Observe the `(manual)` steps" in `${CLAUDE_SKILL_DIR}/references/manual-verification.md` — the full procedure, probe included** (load it now, after the last task's commit: it is loaded here, never earlier). Only the probe decides that you have no instrument, and no step is PASS before it. A `(manual)` tag on machine-readable output is an `(auto)` step (the sanity check above) and earns no load.
 
 - No `(manual)` steps, all `(auto)` passed → verified. `TaskUpdate` the Verification task `completed`, log the phase `completed` (below).
 - `(manual)` steps, all observed PASS → verified the same way. Name the instrument in the log entry. **This is the expected outcome whenever the project's resources cover this step's path — the phase does not pause.**

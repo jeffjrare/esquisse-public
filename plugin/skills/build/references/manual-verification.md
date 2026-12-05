@@ -1,6 +1,6 @@
 <!-- loaded-at: `${CLAUDE_SKILL_DIR}/references/manual-verification.md`: you MUST load it before you resolve the pause -->
-<!-- loaded-at: **This phase's verification names a genuinely `(manual)` step** → `${CLAUDE_SKILL_DIR}/references/manual-verification.md` -->
-<!-- loaded-at: In the plugin it is `${CLAUDE_SKILL_DIR}/references/manual-verification.md`, loaded under "Conditional references" above -->
+<!-- loaded-at: **Run "Observe the `(manual)` steps" in `${CLAUDE_SKILL_DIR}/references/manual-verification.md` — the full procedure, probe included** (load it now, after the last task's commit -->
+<!-- loaded-at: ui.md, **Then look at it — at the walk, after the last task commits.** load `references/manual-verification.md` -->
 ## Observe the `(manual)` steps
 
 There is exactly one way to settle a manual step, and this is it. Both the end-of-phase verification and "Resolve a paused phase" run this same procedure — the behavior the user sees must not depend on which one they're in.
@@ -18,6 +18,8 @@ There is exactly one way to settle a manual step, and this is it. Both the end-o
 ### 2. If you have an instrument, drive it — don't ask permission first
 
 Launch the app, drive each step to its starting state, observe the real result, and record the evidence the tool gives you (screenshot, DOM text, rendered value). Then mark each step PASS or FAIL yourself and keep going.
+
+**Judge the look against `esq:visual-craft` here, when the preflight returned it** (matched or named): read its sections now, not in the working-set turn — `esq expertise read esq:visual-craft 0 <ids…>`, id 0 plus the sections bearing on the screens this walk opens, chosen from the preflight's outline, once per run. A preflight that did not return it loads nothing. The plan's design direction and `references/ui.md` still govern what is built; these sections are what the look is judged against.
 
 **Keep the observed state inspectable after this session.** Reuse a capture already covering the step; do not take another merely for logging. Before recording, open it and match the route, viewport, theme, starting data/action and visible result to the named state. Keep the useful screenshot or rendered-output excerpt in `docs/plans/<plan-stem>.assets/`, committed with the log — the gate treats that directory as bookkeeping, so the capture never forces proved commands to rerun — or use an existing stable reference accessible to the next reviewer. Copy useful temporary captures before cleanup; a scratch path, tool attachment id or “screenshots read” alone is not a durable reference. Preserve originals and distinguish later observations from the state/commit originally observed. Keep secrets and personal data out of committed captures; use a safe excerpt and state its limits.
 
