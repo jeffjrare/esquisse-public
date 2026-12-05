@@ -134,10 +134,13 @@ test('the CLI answers the shipped modules with their files, --all every module, 
   };
   const ios = await preflight('`ios/`');
   assert.deepEqual(ios.skills.map((skill) => skill.id), ['esq:capacitor-ios']);
-  assert.deepEqual(ios.skills[0].matched, ['ios/']);
+  // The preflight entry is the section outline, never a file to read whole nor the matched paths.
+  assert.deepEqual(Object.keys(ios.skills[0]).sort(), ['ageDays', 'id', 'sections', 'stale']);
+  assert.deepEqual(ios.skills[0].sections[0], { ...ios.skills[0].sections[0], id: 0, heading: null });
+  assert.ok(ios.skills[0].sections.slice(1).every((section) => section.level >= 2 && typeof section.heading === 'string' && section.bytes > 0));
   assert.deepEqual((await preflight('`frontend/src/App.tsx`')).skills, []);
   const named = await preflight('`frontend/src/App.tsx`', '- **Expertise:** `esq:store-review`, `esq:nope`. Read for pointers.\n');
-  assert.deepEqual(named.skills.map(({ id, matched, named: flag }) => ({ id, matched, named: flag })), [{ id: 'esq:store-review', matched: [], named: true }]);
+  assert.deepEqual(named.skills.map(({ id, named: flag, sections }) => ({ id, named: flag, outlined: sections.length > 1 })), [{ id: 'esq:store-review', named: true, outlined: true }]);
   assert.deepEqual(named.unread, [{ id: 'esq:nope', reason: 'no expertise module by that id' }]);
 });
 

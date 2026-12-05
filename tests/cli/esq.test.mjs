@@ -2620,6 +2620,9 @@ test('next-phase --preflight answers branch, anchor and context in one call, and
   const preflight = JSON.parse((await run(bin, ['next-phase', target, '--preflight'], { cwd: root, env })).stdout);
   const context = JSON.parse((await run(bin, ['next-phase', target, '--context'], { cwd: root, env })).stdout);
   assert.equal(preflight.branch.refuse, false);
+  // A run that goes on gets only what build reads; the unit inventories stay with `esq branch check`.
+  assert.deepEqual(Object.keys(preflight.branch).sort(), ['branch', 'reason', 'recorded', 'refuse', 'verdict']);
+  assert.equal(preflight.branch.verdict, 'ok');
   assert.equal(preflight.anchor, anchor);
   assert.deepEqual(preflight.lessons, { cues: [], omitted: 0, stale: 0 });
   assert.deepEqual(preflight.expertise, { skills: [], unread: [] });
@@ -2645,6 +2648,8 @@ test('next-phase --preflight answers branch, anchor and context in one call, and
   const refused = JSON.parse((await run(bin, ['next-phase', target, '--preflight'], { cwd: root, env })).stdout);
   assert.equal(refused.branch.refuse, true);
   assert.deepEqual(Object.keys(refused).sort(), ['branch', 'file']);
+  // A refusal still answers the full verdict `refuse-a-branch.md` reads.
+  assert.ok(['unit', 'coverage', 'destination', 'owners'].every((key) => key in refused.branch));
 });
 
 // The selected phase's `**Files touched:**` is matched against docs/LESSONS.md in the same call, and

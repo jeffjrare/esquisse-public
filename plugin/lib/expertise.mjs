@@ -164,6 +164,9 @@ function ageOf(asOf, today) {
 //   matched it or not, and an id the catalog lacks lands in `unread`.
 // - `all`: every module, `matched` possibly empty, `stack` the project packages its `**Stack:**`
 //   meets (`[]` when none), and `detection` for the manifests read.
+// - `outline`: `/esq:build`'s preflight shape — `{ id, ageDays, stale, named?, sections }`, each
+//   section `{ id, level, heading, bytes }` from `expertiseOutline`; no `file` to read whole, and no
+//   `matched` paths the caller already named.
 export async function expertiseMatch(readerPaths, options = {}) {
   const directory = options.dir ?? EXPERTISE_DIR;
   // The caller's own calendar day, not UTC's: an age read in the evening is not a day older.
@@ -181,6 +184,15 @@ export async function expertiseMatch(readerPaths, options = {}) {
     const isNamed = named.has(module.id);
     if (!options.all && matched.length === 0 && !isNamed) continue;
     const ageDays = ageOf(module.asOf, today);
+    if (options.outline) {
+      let text = '';
+      try { text = await readFile(module.file, 'utf8'); } catch { unread.push({ id: module.id, reason: 'unreadable file' }); continue; }
+      const compact = { id: module.id, ageDays, stale: ageDays > EXPERTISE_STALE_DAYS };
+      if (isNamed) compact.named = true;
+      compact.sections = expertiseOutline(text);
+      skills.push(compact);
+      continue;
+    }
     const entry = { id: module.id, file: module.file, asOf: module.asOf, ageDays, stale: ageDays > EXPERTISE_STALE_DAYS, matched };
     if (detected) entry.stack = detected.packages.filter((name) => module.stack.some((span) => stackSpanMatches(span, name)));
     if (isNamed) entry.named = true;

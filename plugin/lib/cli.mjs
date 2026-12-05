@@ -6616,8 +6616,11 @@ export async function main(args) {
     // the run commits anything, then exactly what `--context` answers. Three dependent round trips
     // were one model turn each; none of them was a judgment.
     if (rest[0] === '--preflight') {
-      const branch = await branchCheck(root, action);
-      if (branch.refuse) return output({ file: action, branch });
+      const checked = await branchCheck(root, action);
+      if (checked.refuse) return output({ file: action, branch: checked });
+      // A run that goes on reads only the verdict and the branch name; the unit inventories are
+      // recomputed by its own `esq branch check` before it logs, so carrying them here is dead weight.
+      const branch = { verdict: checked.verdict, branch: checked.branch, recorded: checked.recorded, refuse: checked.refuse, reason: checked.reason };
       const anchor = gitTry(root, ['log', '-1', '--format=%h', '--', action]) || 'unversioned';
       const text = await readText(action);
       const plan = parsePlan(text);
@@ -6628,9 +6631,10 @@ export async function main(args) {
       // The expertise the same phase touches. `unread` spans count too: `pathAlternatives` refuses a
       // bare top-level directory such as `ios/`, which is exactly what a new platform's phase names.
       // The ids its `**Expertise:**` item names come back `named: true`, matched by a path or not.
+      // Each comes as its section outline, never a file to read whole: build picks the sections.
       const selected = verdict.phase ? touchedPaths(text).find((phase) => phase.phase === verdict.phase.number) : null;
       const named = verdict.phase ? (phaseExpertise(text).find((phase) => phase.phase === verdict.phase.number)?.ids ?? []) : [];
-      const expertise = await expertiseMatch(selected ? [...selected.paths, ...selected.unread] : [], { named });
+      const expertise = await expertiseMatch(selected ? [...selected.paths, ...selected.unread] : [], { named, outline: true });
       return output(await spillContext(root, action, { file: action, branch, anchor, ...verdict, lessons, expertise, context: planContext(plan, verdict) }));
     }
     const plan = parsePlan(await readText(action));
