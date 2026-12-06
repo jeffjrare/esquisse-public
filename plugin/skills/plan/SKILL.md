@@ -272,7 +272,11 @@ deployed version equal to the pushed commit, read before anything looks at the d
 Order the steps the way the user ships: test before production; a step that only protects production
 (a backup, a production migration) sits right before the production push, never ahead of the test push.
 Write every other step so esq can run and judge it: a command with its pass criterion,
-the evidence to write and where it is committed. Prefer a command to a browser check. -->
+the evidence to write and where it is committed. Prefer a command to a browser check.
+Where `docs/RELEASES.md` exists, a device-native check of bundled code (a path under the ledger's
+**Bundled paths:**) is a `(store)` step, or `(store: play)` for one store, written last: the change
+reaches app users with the next store release, and `/esq:land` records the check as owed on that
+build instead of asking now. Say so in the step. -->
 - <step>
 
 ## Risks
@@ -342,7 +346,9 @@ Read the written plan once and correct these yourself:
    from code completion. Preserve the user's actual acceptance condition.
 3. Name widened public schemas/data and existing consumers; put any install, migration,
    config, restart or release the result needs to reach users in `## Rollout`, tagging
-   `(user)` only the steps esq cannot run; do not silently promise activation.
+   `(user)` only the steps esq cannot run; do not silently promise activation. With a
+   `docs/RELEASES.md`, a device-native check of bundled code is a `(store)` step, last,
+   and the plan says the change reaches app users with the next store release.
 4. Try to falsify the recommendation with a legitimate existing case from the inspected
    code or data, not just the defect it fixes. Trace the proposed rule through both;
    correct it if it rejects valid behavior or changes the meaning of a source field.

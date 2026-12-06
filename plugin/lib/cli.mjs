@@ -9,6 +9,7 @@ import { ABANDONED_LINE, AMENDMENT_LINE, REVIEWED_AT_LINE, atomicWrite, autoStep
 import { canonicalPlanSlug, telemetryOptedOut } from '../scripts/hook-io.mjs';
 import { expertiseMatch, expertiseRead } from './expertise.mjs';
 import { intakeInventory, scanDocs } from './intake.mjs';
+import { RELEASES_FILE, STORE_TAG, isReleasesLedger, ledgerFindings, notesCheck, readLedgerText, releaseBump, releaseImport, releaseInit, releaseOwe, releaseRecord, releaseSettle, releaseStatus, repositoryRoot } from './releases.mjs';
 import { MIN_SAMPLE_RUNS, compareTelemetry, discoverTelemetryFiles, renderTelemetrySummary, repoKey, summarizeTelemetry, trendWindow } from './telemetry.mjs';
 
 // The expertise reader lives in its own module so a hook can import it without this file; the CLI
@@ -1833,8 +1834,9 @@ export function planContext(plan, next) {
 // both halves of a pause states them the same way.
 //
 // A step only the user's own device can show is settled the other way: `carried` is the `(user)`
-// rollout line that puts it to them once, after the merge. The CLI checks the shape — exactly one of
-// the two, and a carried line tagged `(user)` — never whether the step is device-native; that
+// rollout line that puts it to them once, after the merge — or, in a store project, the `(store)` line
+// owed on the next store build. The CLI checks the shape — exactly one of the two, and a carried line
+// tagged `(user)`, `(store)` or `(store: <stores>)` — never whether the step is device-native; that
 // judgment is the caller's. Before this, a pause on such a step had no exit but an observation the
 // user could not make where they stood, or abandoning a plan whose work had shipped.
 function validateManual(value) {
@@ -1855,8 +1857,8 @@ function validateManual(value) {
     if (observed && !fieldText(item.observed)) {
       throw new Error(structuralOffender(item.observed) ? `--confirm manual "observed" ${STRUCTURAL_REFUSAL}` : '--confirm manual "observed" must be what you actually saw, naming the instrument that saw it — never a restatement of the step');
     }
-    if (carried && (!fieldText(item.carried) || !/^\(user\)\s+\S/.test(item.carried))) {
-      throw new Error(structuralOffender(item.carried) ? `--confirm manual "carried" ${STRUCTURAL_REFUSAL}` : '--confirm manual "carried" must be one rollout line starting "(user) ", worded as the result the user confirms on their device');
+    if (carried && (!fieldText(item.carried) || !(/^\(user\)\s+\S/.test(item.carried) || STORE_TAG.test(item.carried)))) {
+      throw new Error(structuralOffender(item.carried) ? `--confirm manual "carried" ${STRUCTURAL_REFUSAL}` : '--confirm manual "carried" must be one rollout line starting "(user) ", "(store) " or "(store: <stores>) ", worded as the result the user confirms on their device');
     }
   }
 }
@@ -2072,7 +2074,7 @@ export async function resolveBlock(root, planPath, confirmJson = null) {
     next.splice(manualField.line, manualField.last - manualField.line + 1,
       `**Manual verification:** confirmed ${today}`,
       ...observations.map((item) => (Object.hasOwn(item, 'carried')
-        ? `- ${item.step} — → rollout (user): device-native, carried to the landing`
+        ? `- ${item.step} — → rollout ${item.carried.match(/^\([^)]*\)/)[0]}: device-native, carried to the landing`
         : `- ${item.step} — ${item.observed}`)));
     // A carried step lands in the entry's own `**Rollout:**` list, which `esq branch check` collects
     // into `unit.rollout` — so `/esq:land` asks it once, after the merge, with the unit's other steps.
@@ -3025,11 +3027,11 @@ async function shippingUnit(repository, branch, headers) {
     const standing = planStanding(header.text);
     if (standing.abandoned) unit.abandoned.push({ plan: header.relative, ...standing.abandoned });
     else if (standing.state !== 'complete') unit.incomplete.push({ plan: header.relative, state: standing.state, phase: standing.phase });
-    if (!standing.abandoned) unit.rollout.push(...planRollout(header.text).map((step) => ({ plan: header.relative, ...step })));
     // Unlike rollout, an abandoned plan's decisions still count: abandoning retracts only unbuilt
     // phases, so the built ones land and the calls they made ship with them.
     unit.decisions.push(...planDecisions(header.text).map((decision) => ({ plan: header.relative, ...decision })));
   }
+  unit.rollout = unitRollout(headers, unit.branch);
   unit.findings = await unitFindings(repository, slugs);
   let parsed;
   try { parsed = await backlogTable(path.join(repository, 'docs/BACKLOG.md')); }
@@ -3052,6 +3054,15 @@ async function shippingUnit(repository, branch, headers) {
     unit.open.push({ id: row[idColumn] ?? '', type, status, source });
   }
   return unit;
+}
+
+// The unit's rollout, numbered 1…N in this order by every reader: `esq branch check`'s `unit.rollout`
+// (which `/esq:land` walks) and `esq release owe` (whose step and resume must name the same numbers).
+// Every non-abandoned unit plan, oldest first, each one's own steps then its execution-log steps.
+function unitRollout(headers, branch) {
+  return unitHeaders(headers, branch)
+    .filter((header) => !planStanding(header.text).abandoned)
+    .flatMap((header) => planRollout(header.text).map((step) => ({ plan: header.relative, ...step })));
 }
 
 // What the unit needs beyond the merge for users to get the result, as its plans wrote it: the bullets
@@ -6387,7 +6398,7 @@ export async function applyRoute(root, inputs, { skillsDir = SKILLS_DIR } = {}) 
   return { routes };
 }
 
-export async function validate(root) {
+export async function validate(root, { releases = true } = {}) {
   const findings = [];
   // An open row with no priority is triage the user owes, never a broken ledger: finders file rows
   // with the priority blank on purpose, so counting it as a finding made esq's own writes fail the
@@ -6477,6 +6488,12 @@ export async function validate(root) {
       nextPhase(plan);
     }
     catch (error) { findings.push(`${relative}: ${error.message}`); }
+  }
+  // The store-release ledger, when the project keeps one: an absent file, or a hand-kept changelog
+  // under the same name, is no finding, so a project without it answers exactly as before. `releases: false` is the test seam.
+  if (releases) {
+    const ledger = await readLedgerText(repository).catch((error) => { findings.push(`${RELEASES_FILE}: ${error.message}`); return null; });
+    if (ledger !== null && isReleasesLedger(ledger)) findings.push(...await ledgerFindings(repository, ledger));
   }
   // The lessons ledger only ever advises: a stale or unreadable entry never decides `valid`.
   advisories.push(...await lessonsAdvisories(repository).catch(() => []));
@@ -7067,6 +7084,77 @@ export async function main(args) {
     if (rest.length === 0) throw new Error("usage: esq apply route '<do-string>' [more…]");
     return output(await applyRoute(root, rest));
   }
+  // The store-release ledger, docs/RELEASES.md. `init`, `import`, `record`, `owe` and `settle` are its
+  // writers, `bump` writes the Version file: exit 1 on every refusal with every file byte-identical.
+  // `status` and `notes-check` are read-only; `status` answers {ledger:false} without a git call when
+  // there is no ledger, and carries facts only — never a verdict on shipping. No verb runs a build.
+  if (group === 'release') {
+    const usage = 'usage: esq release init <json|-> | esq release import <path> | esq release record <store> <version> <state> [--build N] [--commit SHA] [--date YYYY-MM-DD] [--note text] | esq release status [--at <commit>] [--merge <commit>] | esq release notes-check <file> | esq release bump <version> | esq release owe <plan> <n> | esq release settle <S-id> --observed <text> [--date YYYY-MM-DD]';
+    let result;
+    if (action === 'init') {
+      if (rest.length !== 1) throw new Error(usage);
+      let payload = rest[0];
+      if (payload === '-') {
+        payload = '';
+        for await (const chunk of process.stdin) payload += chunk;
+      }
+      result = await releaseInit(root, payload);
+    } else if (action === 'import') {
+      if (rest.length !== 1) throw new Error(usage);
+      result = await releaseImport(root, rest[0]);
+    } else if (action === 'record') {
+      const { positional, flags } = takeFlags(rest, ['build', 'commit', 'date', 'note'], usage);
+      if (positional.length !== 3) throw new Error(usage);
+      const [store, version, state] = positional;
+      result = await releaseRecord(root, { store, version, state, build: flags.build ?? null, commit: flags.commit ?? null, date: flags.date ?? null, note: flags.note ?? null });
+    } else if (action === 'notes-check') {
+      if (rest.length !== 1) throw new Error(usage);
+      result = await notesCheck(root, rest[0]);
+    } else if (action === 'bump') {
+      if (rest.length !== 1) throw new Error(usage);
+      result = await releaseBump(root, rest[0]);
+    } else if (action === 'owe') {
+      if (rest.length !== 2) throw new Error(usage);
+      // The plans are read from this checkout — after a merge, the destination's, where the unit's
+      // branch may already be gone — and numbered by the one function `esq branch check` uses.
+      const repository = repositoryRoot(root) ?? root;
+      const plan = path.relative(repository, path.resolve(root, rest[0]));
+      let text;
+      try { text = await readText(path.join(repository, plan)); }
+      catch { text = null; }
+      result = text === null
+        ? { refuse: true, reason: `esq release owe: cannot read ${plan}. Nothing was written.` }
+        : await releaseOwe(repository, { plan, step: rest[1], rollout: unitRollout(await planHeaders(repository), parseBranch(text)) });
+    } else if (action === 'settle') {
+      const { positional, flags } = takeFlags(rest, ['observed', 'date'], usage);
+      if (positional.length !== 1 || flags.observed === undefined) throw new Error(usage);
+      result = await releaseSettle(root, { id: positional[0], observed: flags.observed, date: flags.date ?? null });
+    } else if (action === 'status') {
+      const { positional, flags } = takeFlags(rest, ['at', 'merge'], usage);
+      if (positional.length > 0) throw new Error(usage);
+      const answer = await releaseStatus(root, { at: flags.at ?? null, merge: flags.merge ?? null });
+      // A batch grows with history: past the inline budget the whole answer goes under the git dir
+      // and the inline one keeps every scalar and count, dropping only the commit lists.
+      if (answer.ledger && Buffer.byteLength(JSON.stringify(answer, null, 2)) > INLINE_OUTPUT_BUDGET) {
+        const gitDir = gitTry(root, ['rev-parse', '--absolute-git-dir']);
+        if (gitDir) {
+          const target = path.join(gitDir, 'esq', 'release-status.json');
+          await mkdir(path.dirname(target), { recursive: true });
+          const temporary = `${target}.${process.pid}.tmp`;
+          await writeFile(temporary, `${JSON.stringify(answer, null, 2)}\n`, 'utf8');
+          await rename(temporary, target);
+          const stores = Object.fromEntries(Object.entries(answer.stores).map(([store, facts]) => [store, { ...facts, batch: facts.batch && { count: facts.batch.count, empty: facts.batch.empty } }]));
+          return output({ ...answer, stores, spilled: target });
+        }
+      }
+      return output(answer);
+    } else {
+      throw new Error(usage);
+    }
+    output(result);
+    if (result.refuse) process.exitCode = 1;
+    return;
+  }
   if (group === 'validate' && action === undefined) {
     const result = await validate(root);
     output(result);
@@ -7104,5 +7192,5 @@ export async function main(args) {
     process.stdout.write(renderTelemetrySummary(summary));
     return;
   }
-  throw new Error('usage: esq <state [--rows [B-NNN,…]]|next-phase <plan> [--context|--preflight]|branch check <plan> [--at <full-commit>]|branch resolve <slug>|brief depth <plan-or-fixes-brief> (the corrective generation, and whether another round may be opened)|brief plan <fixes-brief> (the plan a corrective brief corrects, validated against its Source:)|brief pending (the briefs under docs/plans that no plan has consumed yet)|backlog reserve-id|backlog reserve-block [worktree-path]|backlog set-status <B-NNN> <status> [--by <slug>|--reason <text>] [--resolution <text>]|backlog add --type <type> --summary <text> --source <text> --concern <concern> --layer <app|infra>|backlog set-pri <B-NNN> <pri>|backlog set-concern <B-NNN>[,<B-NNN>…] <concern>|backlog set-layer <B-NNN>[,<B-NNN>…] <app|infra|none>|backlog set-type <B-NNN>[,<B-NNN>…] <bug|debt|idea|improvement|todo>|backlog distribution [backlog] (open rows by concern × layer and type, and whether the head of the queue is short on user value; read-only)|backlog rank --order <B-NNN…> (the whole open sequence)|backlog rank --order [<B-NNN…>] --lens (the head; the rest by the roadmap tiers)|backlog rank <B-NNN> --after|--before <B-NNN>|--last (one placement)|decisions add <json|-> (one entry or an array: slug, title, scope, topic, context, decision, reason, tradeoff, consequences, alternatives, [date], [fondement])|lessons add <json|-> (one lesson {kind, cue, paths, body, source, fix, confidence, [checkable], [date]} or fact {kind, cue, paths, body, commit, [date]})|lessons match <path…>|--paths <file>|- (the matched cues, at most 6)|lessons show <L-id…>|expertise match [--all] <path…>|--paths <file>|- (the expertise modules those paths touch, each with its file and age; --all every module, with the stack packages that show it in use)|expertise read <esq:name|name> [<id>…] (the chosen sections of one module; no ids, the whole module)|plan append-log|plan resolve-block <plan> [--confirm <json>]|plan probe <plan> [--paths <file>|-] (which phase of the plan touches each path)|plan record-verification <plan> --confirm <json>|plan set-reviewed <plan> <full-commit>|plan abandon <plan> --reason <text>|gate verify [--unit] <plan-path> [--workers-moved]|review scope <plan-or-range> [--full] (a plan, or `<A>..<B>` for a change with no plan)|review adversary-diff <base> <head> (the filtered, capped diff an opted-in Codex/Gemini review is sent, written under the git dir)|apply route <do-string>… (which of apply, relay or stop a chosen decision earns)|projections|projection outline <spec|arch> [--paths <file>|-] [--upto <commit>] (the heading tree, the cost of each subtree, and the freshness)|projection read <spec|arch> [<id>…] (the chosen sections, history comments stripped)|standards [--json] (the standards referent a stated constraint is arbitrated against — a project docs/STANDARDS.md resolved over the plugin default)|evidence [--json]|merge begin <branch> [--into <dest>]|merge scan|merge seal|merge abort|merge land --plan <plan-path>|stack (the reference stack of the user: $ESQ_STACK, else ${XDG_CONFIG_HOME:-~/.config}/esq/stack.md, its text and findings; read-only)|intake inventory (the imported spec docs under docs/ esq does not own: headings, codes defined and cited, links, and whether intake is pending; read-only)|validate|telemetry summary [--all] [--since <YYYY-MM-DD>] [--json] [--rows] [file…]>');
+  throw new Error('usage: esq <state [--rows [B-NNN,…]]|next-phase <plan> [--context|--preflight]|branch check <plan> [--at <full-commit>]|branch resolve <slug>|brief depth <plan-or-fixes-brief> (the corrective generation, and whether another round may be opened)|brief plan <fixes-brief> (the plan a corrective brief corrects, validated against its Source:)|brief pending (the briefs under docs/plans that no plan has consumed yet)|backlog reserve-id|backlog reserve-block [worktree-path]|backlog set-status <B-NNN> <status> [--by <slug>|--reason <text>] [--resolution <text>]|backlog add --type <type> --summary <text> --source <text> --concern <concern> --layer <app|infra>|backlog set-pri <B-NNN> <pri>|backlog set-concern <B-NNN>[,<B-NNN>…] <concern>|backlog set-layer <B-NNN>[,<B-NNN>…] <app|infra|none>|backlog set-type <B-NNN>[,<B-NNN>…] <bug|debt|idea|improvement|todo>|backlog distribution [backlog] (open rows by concern × layer and type, and whether the head of the queue is short on user value; read-only)|backlog rank --order <B-NNN…> (the whole open sequence)|backlog rank --order [<B-NNN…>] --lens (the head; the rest by the roadmap tiers)|backlog rank <B-NNN> --after|--before <B-NNN>|--last (one placement)|decisions add <json|-> (one entry or an array: slug, title, scope, topic, context, decision, reason, tradeoff, consequences, alternatives, [date], [fondement])|lessons add <json|-> (one lesson {kind, cue, paths, body, source, fix, confidence, [checkable], [date]} or fact {kind, cue, paths, body, commit, [date]})|lessons match <path…>|--paths <file>|- (the matched cues, at most 6)|lessons show <L-id…>|expertise match [--all] <path…>|--paths <file>|- (the expertise modules those paths touch, each with its file and age; --all every module, with the stack packages that show it in use)|expertise read <esq:name|name> [<id>…] (the chosen sections of one module; no ids, the whole module)|plan append-log|plan resolve-block <plan> [--confirm <json>]|plan probe <plan> [--paths <file>|-] (which phase of the plan touches each path)|plan record-verification <plan> --confirm <json>|plan set-reviewed <plan> <full-commit>|plan abandon <plan> --reason <text>|gate verify [--unit] <plan-path> [--workers-moved]|review scope <plan-or-range> [--full] (a plan, or `<A>..<B>` for a change with no plan)|review adversary-diff <base> <head> (the filtered, capped diff an opted-in Codex/Gemini review is sent, written under the git dir)|apply route <do-string>… (which of apply, relay or stop a chosen decision earns)|projections|projection outline <spec|arch> [--paths <file>|-] [--upto <commit>] (the heading tree, the cost of each subtree, and the freshness)|projection read <spec|arch> [<id>…] (the chosen sections, history comments stripped)|standards [--json] (the standards referent a stated constraint is arbitrated against — a project docs/STANDARDS.md resolved over the plugin default)|evidence [--json]|merge begin <branch> [--into <dest>]|merge scan|merge seal|merge abort|merge land --plan <plan-path>|stack (the reference stack of the user: $ESQ_STACK, else ${XDG_CONFIG_HOME:-~/.config}/esq/stack.md, its text and findings; read-only)|intake inventory (the imported spec docs under docs/ esq does not own: headings, codes defined and cited, links, and whether intake is pending; read-only)|release init <json|-> (the store-release ledger docs/RELEASES.md)|release import <legacy-ledger>|release record <store> <version> <state> [--build N] [--commit SHA] [--date YYYY-MM-DD] [--note text]|release status [--at <commit>] [--merge <commit>] (per store: live, in review, held, the batch since its live commit, owed checks and review holds; facts only)|release notes-check <file> (the notes file of a cut: locales, store limits, no Markdown, HTML or internal references)|release bump <version> (the version in the JSON Version file, above the highest version of every store)|release owe <plan> <n> (a (store) rollout step, owed on the next store build)|release settle <S-id> --observed <text>|validate|telemetry summary [--all] [--since <YYYY-MM-DD>] [--json] [--rows] [file…]>');
 }

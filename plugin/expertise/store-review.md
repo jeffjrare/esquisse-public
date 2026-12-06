@@ -13,7 +13,7 @@ description: What Google Play and App Store reviewers check, and what gets a wra
 
 **If today is more than 180 days past `**As of:**`, say so in one line before relying on a deadline, and keep going.** Before every submission, re-read Apple's [upcoming requirements](https://developer.apple.com/news/upcoming-requirements/) and Play's [policy deadlines](https://support.google.com/googleplay/android-developer/table/12921780): these facts expire.
 
-**A project skill on the same topic wins** where the two disagree. The build mechanics (signing, versions, API levels, origins) belong to the `esq:capacitor-android` and `esq:capacitor-ios` skills; this one is about the review itself.
+**A project skill on the same topic wins** where the two disagree. The build mechanics (signing, versions, API levels, origins) belong to the `esq:capacitor-android` and `esq:capacitor-ios` skills; which version is live, held or in review, the notes and the one-submission-at-a-time rule are `esq:store-releases`'; this one is about the review itself.
 
 A reviewer is a stranger on an unknown device and network. They get one try, and they file what they see. One dead button is a full rejection plus another wait.
 

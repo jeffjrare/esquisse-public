@@ -19,7 +19,7 @@ Before recommending `/esq:plan` for a corrective brief, ask `esq brief depth <br
 `esq` comes from the plugin's `PATH`: call it directly, never probe it first (`which`, `command -v`). If that call answers "command not found", run `"$CLAUDE_PLUGIN_ROOT/bin/esq"` — same command, explicit path. Stop only when neither runs, and say so in one line; never recompute by hand what the CLI owns.
 <!-- shared:resolve-cli:end -->
 
-Run `esq state`, `esq brief pending`, `esq validate` and `esq projections` once, batching these independent readers. When `esq state`'s answer carries `file`, it was too large to print: that file is the whole answer, so Read it in the next turn — every range its `ranges` names, in one batch — and never re-run the command. Surface validation findings. Do not glob plans/briefs or parse backlog/roadmap facts the CLI supplies.
+Run `esq state`, `esq brief pending`, `esq validate`, `esq projections` and `[ -f docs/RELEASES.md ] && esq release status` once, batching these independent readers; the last answers nothing, and costs no esq subprocess, in a project without a store ledger. When `esq state`'s answer carries `file`, it was too large to print: that file is the whole answer, so Read it in the next turn — every range its `ranges` names, in one batch — and never re-run the command. Surface validation findings. Do not glob plans/briefs or parse backlog/roadmap facts the CLI supplies.
 
 | Reader/field | Facts to retain |
 |---|---|
@@ -35,6 +35,7 @@ Run `esq state`, `esq brief pending`, `esq validate` and `esq projections` once,
 | `epics[]` | file, slug, stale, rows[] with projected line/status and live status for each row whose mismatch is true or null, and `agreeing`, the count of rows that match; stale compares these Backlog bullets only, not the whole epic |
 | `landing` | For the CLI's settled complete plan: file, branch, origin, landed, coverage, unit |
 | `intake` | Whether `docs/` holds imported specs esq has not adopted: pending, files, kb, reason; `null` with no `docs/` |
+| `release status` | Only with `docs/RELEASES.md`: per store `name`, `live`, `inReview` (`days`), `batch.count`, `batchAge`, `owed` |
 | `brief pending` | pending list, consumed corrective list, `consumedGrill` count, selected path, file, slug, kind, mtime; corrective yellow count and consumption reason |
 
 A missing backlog/roadmap is `null`; an empty Now is `roadmap.head: null`. Projection read errors remain beside healthy facts. A null live status is unknown, never Open or Done. Epic `stale` comes computed: true for a proven row mismatch, false only when every row is comparable and agrees, otherwise null; missing epics return an empty list. Check `backlog.error` **before** counts/rows: malformed tables return that field alone. Counts are unknown, never zero. An invalid plan's error is likewise a fact beside healthy results, not a reason to reconstruct the ledger by hand.
@@ -102,6 +103,10 @@ Run `esq projections` once, in the first batch beside `esq state`. It answers on
 - `unproven` → its `reason` verbatim: no file, no marker, a legacy or malformed marker, or a commit the repository lacks. A missing `docs/SPEC.md` is optional advice (`run /esq:spec to generate one`), never a gap.
 
 These are advisories; neither blocks landing or changes the primary next action.
+
+## 5b. Store releases
+
+Only when the release reader answered (`docs/RELEASES.md` exists): one Snapshot line per store, facts only — `○ <name> — live <version> · in review <days>d · batch <count>, oldest <batchAge>d · owed <K>`, dropping a clause whose fact is null or zero (`live none` when nothing is live). A `batch: null` prints its `batchReason`. No verdict, no advice to cut or wait, never a `→ Next`, `→ Or` or `→ Also`: cutting a build is the owner's, through `/esq:release`. No ledger → no line.
 
 ## 6. Choose exactly one → Next
 

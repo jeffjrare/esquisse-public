@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appendFile, cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -169,6 +169,25 @@ test('an esq-format ROADMAP.md is excluded', async () => {
     const inventory = await intakeInventory(root);
     assert.equal(inventory.ledgers['ROADMAP.md'], 'esq');
     assert.deepEqual(inventory.files, []);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('an esq release ledger and its docs/releases/ notes are esq\'s; without the ledger, docs/releases/ reads as before', async () => {
+  const root = await repo('foreign');
+  try {
+    await mkdir(path.join(root, 'docs/releases'), { recursive: true });
+    await writeFile(path.join(root, 'docs/releases/1.2.0.md'), '# 1.2.0\n\n## Google Play\n');
+    const without = await intakeInventory(root);
+    assert.ok(without.files.some((file) => file.path === 'docs/releases/1.2.0.md'));
+    // A hand-kept RELEASES.md is foreign like any import, and leaves docs/releases/ foreign too.
+    await writeFile(path.join(root, 'docs/RELEASES.md'), '# Releases\n\n| Store | Live |\n|---|---|\n');
+    const foreign = await intakeInventory(root);
+    assert.deepEqual(foreign.files.map((file) => file.path).filter((name) => /releases/i.test(name)).sort(), ['docs/RELEASES.md', 'docs/releases/1.2.0.md']);
+    assert.deepEqual(Object.keys(foreign.ledgers), Object.keys(without.ledgers));
+    await writeFile(path.join(root, 'docs/RELEASES.md'), '# Releases\n\n**Stores:** play\n\n## Google Play\n\n## Owed on the next store build\n');
+    const owned = await intakeInventory(root);
+    assert.deepEqual(owned.files.map((file) => file.path).filter((name) => /releases/i.test(name)), []);
+    assert.deepEqual(owned.files.map((file) => file.path), without.files.map((file) => file.path).filter((name) => name !== 'docs/releases/1.2.0.md'));
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 

@@ -133,7 +133,8 @@ test('the CLI answers the shipped modules with their files, --all every module, 
     return JSON.parse(run.stdout).expertise;
   };
   const ios = await preflight('`ios/`');
-  assert.deepEqual(ios.skills.map((skill) => skill.id), ['esq:capacitor-ios']);
+  // `ios/` is the iOS target's and the store-release ledger's: both modules list it.
+  assert.deepEqual(ios.skills.map((skill) => skill.id), ['esq:capacitor-ios', 'esq:store-releases']);
   // The preflight entry is the section outline, never a file to read whole nor the matched paths.
   assert.deepEqual(Object.keys(ios.skills[0]).sort(), ['ageDays', 'id', 'sections', 'stale']);
   assert.deepEqual(ios.skills[0].sections[0], { ...ios.skills[0].sections[0], id: 0, heading: null });
