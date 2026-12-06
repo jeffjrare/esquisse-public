@@ -753,6 +753,157 @@ export async function releaseStatus(root, { at = null, merge = null } = {}) {
   return answer;
 }
 
+// ── notes-check ───────────────────────────────────────────────────────────────────────────────
+
+// The notes file a cut writes, `docs/releases/<version>.md`: `## Google Play` holding one fenced
+// block of `<xx-YY>…</xx-YY>` language blocks, and `## App Store` holding one `### <name> (<code>)`
+// heading and fenced block per localization. The guard reads format and references only, never
+// wording: the owner's words are theirs.
+export const NOTES_LIMITS = { play: 500, 'app-store': 4000 };
+const NOTES_STORE = Object.fromEntries(Object.entries(STORES).map(([id, store]) => [store.name, id]));
+const FENCE = /^```/;
+
+function fencedBlocks(lines) {
+  const blocks = [];
+  let open = null;
+  lines.forEach((line, index) => {
+    if (!FENCE.test(line.trim())) { if (open) open.lines.push(line); return; }
+    if (open) { blocks.push(open); open = null; } else open = { line: index, lines: [] };
+  });
+  return { blocks, unclosed: open };
+}
+
+// What a store would show its users verbatim and should not: Markdown markers, HTML, and the
+// internal references (backlog and decision ids, commit hashes, file paths) a batch's subjects carry.
+function textProblems(text, ledger) {
+  const problems = [];
+  if (text.includes('**')) problems.push('Markdown `**`');
+  if (/^\s*#/m.test(text)) problems.push('a line starting `#` (a Markdown heading)');
+  if (/\[[^\]]*\]\([^)]*\)/.test(text)) problems.push('a Markdown link `[…](…)`');
+  const html = text.match(/<\/?[A-Za-z][^<>]*>/);
+  if (html) problems.push(`HTML \`${html[0]}\``);
+  const backlog = text.match(/\bB-\d+\b/);
+  if (backlog) problems.push(`the internal id \`${backlog[0]}\``);
+  const decision = text.match(/\bD-[a-z0-9][a-z0-9-]*/);
+  if (decision) problems.push(`the decision id \`${decision[0]}\``);
+  const hash = text.match(/\b(?=[0-9a-fA-F]*\d)(?=[0-9a-fA-F]*[a-fA-F])[0-9a-fA-F]{7,40}\b/);
+  if (hash) problems.push(`the commit-like token \`${hash[0]}\``);
+  const prefixes = [...ledger.bundledPaths, ...ledger.holdPaths].map((entry) => `${entry.replace(/\/+$/, '')}/`);
+  for (const raw of text.split(/\s+/)) {
+    const token = raw.replace(/^[("'«“[]+|[)"'»”\],;:.!?]+$/g, '');
+    if (/^[\w.-]+(?:\/[\w.-]+)+\.[A-Za-z0-9]+$/.test(token) || prefixes.some((prefix) => token.startsWith(prefix))) {
+      problems.push(`the path \`${token}\``);
+      break;
+    }
+  }
+  return problems;
+}
+
+// Play's one box: language blocks only, each tag one of Play's codes and closed, nothing between.
+function playBlocks(content, add) {
+  const blocks = [];
+  let open = null;
+  let start = 0;
+  let last = 0;
+  for (const match of content.matchAll(/<(\/?)([^<>\s/]+)>/g)) {
+    const [whole, closing, name] = match;
+    if (!open) {
+      if (content.slice(last, match.index).trim()) add(null, 'text outside a language tag');
+      if (closing) { add(name, `\`${whole}\` closes no open tag`); last = match.index + whole.length; continue; }
+      open = name;
+      start = match.index + whole.length;
+    } else if (closing && name === open) {
+      blocks.push({ locale: open, text: content.slice(start, match.index) });
+      open = null;
+      last = match.index + whole.length;
+    }
+    // Any other tag inside a block is the block's text, which the HTML guard reads.
+  }
+  if (open) add(open, `\`<${open}>\` is never closed`);
+  else if (content.slice(last).trim()) add(null, 'text outside a language tag');
+  return blocks;
+}
+
+export async function notesCheck(root, file) {
+  const repository = repositoryRoot(root) ?? root;
+  const fail = (reason, extra = {}) => ({ refuse: true, reason: `esq release notes-check: ${reason}`, ...extra });
+  const loaded = await loadLedger(repository, 'notes-check');
+  if (loaded.refused) return loaded.refused;
+  const { ledger } = loaded;
+  let text;
+  try { text = await readFile(path.resolve(root, file), 'utf8'); }
+  catch (error) { return fail(`cannot read ${file} — ${error.code ?? error.message}`); }
+  const problems = [];
+  const add = (store, locale, problem) => problems.push({ store, locale, problem });
+  const sections = [];
+  const lines = text.split('\n');
+  lines.forEach((line, index) => {
+    const match = line.match(/^## (.+?)\s*$/);
+    if (match) sections.push({ heading: match[1], from: index + 1 });
+  });
+  sections.forEach((section, index) => { section.lines = lines.slice(section.from, sections[index + 1] ? sections[index + 1].from - 1 : lines.length); });
+  const counts = {};
+  for (const section of sections) {
+    const store = NOTES_STORE[section.heading];
+    if (!store) { add(null, null, `\`## ${section.heading}\` is not a store section (${Object.values(STORES).map((entry) => `## ${entry.name}`).join(', ')})`); continue; }
+    if (!ledger.stores.includes(store)) { add(store, null, `${STORES[store].name} is not in **Stores:**`); continue; }
+    if (counts[store]) { add(store, null, `\`## ${section.heading}\` appears twice`); continue; }
+    counts[store] = {};
+    const found = [];
+    const take = (locale, body) => {
+      const refusal = localeRefusal(store, locale);
+      if (refusal) { add(store, locale, refusal); return; }
+      if (found.includes(locale)) { add(store, locale, 'appears twice'); return; }
+      found.push(locale);
+      // Counted in Unicode code points, the block's own leading and trailing whitespace excluded:
+      // an emoji is one.
+      const chars = [...body.trim()].length;
+      counts[store][locale] = chars;
+      if (chars > NOTES_LIMITS[store]) add(store, locale, `${chars} characters — ${STORES[store].name} takes at most ${NOTES_LIMITS[store]}`);
+      if (chars === 0) add(store, locale, 'is empty');
+      for (const problem of textProblems(body, ledger)) add(store, locale, problem);
+    };
+    if (store === 'play') {
+      const { blocks, unclosed } = fencedBlocks(section.lines);
+      if (unclosed) add(store, null, 'a fenced block is never closed');
+      if (blocks.length !== 1) { add(store, null, `${blocks.length} fenced blocks — Play takes every language in one box, one fenced block`); continue; }
+      for (const block of playBlocks(blocks[0].lines.join('\n'), (locale, problem) => add(store, locale, problem))) take(block.locale, block.text);
+    } else {
+      let current = null;
+      const localized = [];
+      let inFence = false;
+      for (const line of section.lines) {
+        if (FENCE.test(line.trim())) {
+          if (inFence) { inFence = false; continue; }
+          inFence = true;
+          if (!current) { add(store, null, 'a fenced block under no `### <name> (<code>)` heading'); current = { locale: null, body: [] }; }
+          else if (current.fenced) add(store, current.locale, 'two fenced blocks under one heading');
+          current.fenced = true;
+          continue;
+        }
+        if (inFence) { current.body.push(line); continue; }
+        const heading = line.match(/^### (.+) \(([^()]+)\)\s*$/);
+        if (heading) { current = { locale: heading[2].trim(), body: [], fenced: false }; localized.push(current); }
+        else if (/^### /.test(line)) add(store, null, `\`${line.trim()}\` is not \`### <name> (<code>)\``);
+      }
+      if (inFence) add(store, null, 'a fenced block is never closed');
+      for (const entry of localized) {
+        if (!entry.fenced) { add(store, entry.locale, 'has no fenced block'); continue; }
+        take(entry.locale, entry.body.join('\n'));
+      }
+    }
+    const declared = ledger.locales[store] ?? [];
+    for (const code of declared) if (!found.includes(code) && !problems.some((entry) => entry.store === store && entry.locale === code)) add(store, code, store === 'play' ? `no \`<${code}>\` block — declared in **Locales:**` : 'no localization — declared in **Locales:**');
+    if (declared.length) for (const code of found) if (!declared.includes(code)) add(store, code, 'not declared in **Locales:**');
+  }
+  if (Object.keys(counts).length === 0 && problems.length === 0) add(null, null, `no store section (${Object.values(STORES).map((entry) => `## ${entry.name}`).join(', ')})`);
+  if (problems.length) {
+    const named = problems.map((entry) => `${entry.store ? STORES[entry.store].name : 'the file'}${entry.locale ? ` ${entry.locale}` : ''}: ${entry.problem}`);
+    return fail(`${file} — ${named.join('; ')}`, { problems });
+  }
+  return { ok: true, file, stores: counts };
+}
+
 // ── validate ──────────────────────────────────────────────────────────────────────────────────
 
 // `esq validate`'s findings for the ledger: parse errors, illegal state words, more than one pending

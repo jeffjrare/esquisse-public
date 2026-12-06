@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { validate } from '../../plugin/lib/cli.mjs';
-import { legacyState, parseLedger, releaseImport, releaseInit, releaseRecord, releaseStatus, renderLedger } from '../../plugin/lib/releases.mjs';
+import { legacyState, notesCheck, parseLedger, releaseImport, releaseInit, releaseRecord, releaseStatus, renderLedger } from '../../plugin/lib/releases.mjs';
 
 // `docs/RELEASES.md` in real throwaway repositories: every commit the ledger stores is resolved by
 // git and every batch is a real `git log`, so a stub would only agree with itself. The legacy fixture
@@ -292,6 +292,58 @@ test('the CLI dispatches each verb, exits 1 on a refusal and leaves the ledger b
   const status = cli(root, 'release', 'status', '--at', c.H);
   assert.equal(status.json.stores.play.batch.count, 2);
   assert.equal(cli(root, 'release', 'record', 'play').status, 2);
+});
+
+// ── Task 2.1: notes-check ────────────────────────────────────────────────────────────────────
+
+const NOTES = fileURLToPath(new URL('./fixtures/releases/notes-clean.md', import.meta.url));
+
+async function notesRepo() {
+  const { root, c } = await repo();
+  await releaseInit(root, JSON.stringify(CONFIG));
+  const clean = await readFile(NOTES, 'utf8');
+  const check = async (text) => {
+    await writeFile(path.join(root, 'notes.md'), text);
+    return notesCheck(root, 'notes.md');
+  };
+  return { root, c, clean, check };
+}
+
+test('notes-check passes a clean two-store, five-locale file and counts each block', async () => {
+  const { check, clean } = await notesRepo();
+  const result = await check(clean);
+  assert.equal(result.ok, true, result.reason);
+  assert.deepEqual(Object.keys(result.stores.play), ['fr-CA', 'en-CA', 'en-US']);
+  assert.deepEqual(Object.keys(result.stores['app-store']), ['fr-CA', 'en-US']);
+  assert.equal(result.stores.play['en-CA'], [...'The full-screen menu now leaves the status bar visible.\nThe sign-out button stays above the gesture bar.'].length);
+});
+
+test('notes-check refuses each broken file, naming store and locale', async () => {
+  const { check, clean } = await notesRepo();
+  const refused = async (text, pattern) => {
+    const result = await check(text);
+    assert.equal(result.refuse, true, `expected a refusal for ${pattern}`);
+    assert.match(result.reason, pattern);
+    return result;
+  };
+  await refused(clean.replace(/<en-CA>[\s\S]*?<\/en-CA>\n/, ''), /Google Play en-CA: no `<en-CA>` block — declared in \*\*Locales:\*\*/);
+  await refused(clean.replace('Le menu plein écran laisse maintenant la barre d\'état visible.\nLe bouton de déconnexion reste au-dessus de la barre de gestes.\n</fr-CA>', `${'é'.repeat(501)}\n</fr-CA>`), /Google Play fr-CA: 501 characters — Google Play takes at most 500/);
+  const french = await refused(clean.replace('<fr-CA>', '<fr>').replace('</fr-CA>', '</fr>'), /Google Play fr: locale `fr` is not one of Google Play's listing codes .* Google Play spells it fr-CA or fr-FR/);
+  assert.ok(french.problems.some((entry) => entry.store === 'play' && entry.locale === 'fr'));
+  await refused(clean.replace(/### English \(U\.S\.\) \(en-US\)\n```text\n[\s\S]*?```\n/, ''), /App Store en-US: no localization — declared in \*\*Locales:\*\*/);
+  await refused(clean.replace('The sign-out button stays', 'The **sign-out** button stays'), /Google Play en-CA: Markdown `\*\*`/);
+  await refused(clean.replace('Le bouton de déconnexion reste au-dessus de la barre de gestes.\n```', 'Corrige B-767.\n```'), /App Store fr-CA: the internal id `B-767`/);
+  await refused(clean.replace('<en-US>\nThe full', '<en-US>\nSee <b>this</b>. The full'), /Google Play en-US: HTML `<b>`/);
+  await refused(clean.replace('stays above the gesture bar.\n```', 'stays above (frontend/menu.ts, 1a2b3c4d).\n```'), /App Store en-US: the commit-like token `1a2b3c4d`; App Store en-US: the path `frontend\/menu\.ts`/);
+});
+
+test('notes-check counts code points: 500 pass and 501 fail, an emoji counted as one', async () => {
+  const { check, clean } = await notesRepo();
+  const block = (body) => clean.replace(/<en-US>[\s\S]*?<\/en-US>/, `<en-US>\n${body}\n</en-US>`);
+  const fits = await check(block(`${'a'.repeat(499)}😀`));
+  assert.equal(fits.ok, true, fits.reason);
+  assert.equal(fits.stores.play['en-US'], 500);
+  assert.match((await check(block(`${'a'.repeat(500)}😀`))).reason, /Google Play en-US: 501 characters/);
 });
 
 // ── Task 1.5: validate ───────────────────────────────────────────────────────────────────────
