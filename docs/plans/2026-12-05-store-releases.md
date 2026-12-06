@@ -487,3 +487,32 @@ None. The brief's three were answered by the owner on 2026-12-05 (see Recommenda
 **For Phase 4:** 1. `/esq:release` is the only command that cuts; Phase 4's land, status, plan and harvest lines must stay facts and point at it only by name where they already would (land never names a cut).
 2. The R-02 template lives in plugin/skills/release/SKILL.md § Cut step 3; R-01 has no clause (CLI-written). The README CLI row now lists every `esq release` verb, so Phase 4 only touches the land, status, plan, build and harvest rows.
 3. The expertise module's `ios/` and `android/app/build.gradle` paths mean any phase touching those files now loads esq:store-releases too; harvest's detection (Task 4.4) reads it through `esq expertise match --all --paths -`.
+
+### Phase 4 — completed 2026-12-05
+
+**Plan committed at:** 277bd10
+
+**Commits:** e122f7d, df1fa62, 9cb0095, fcf5b5f
+
+**Verified:** fcf5b5f38ff8ec42d8a9013882339d4b0d4abcdb
+- `./scripts/audit.sh`
+
+**What got built:** Where docs/RELEASES.md exists, /esq:land prints the one store-batch fact line after a merge, owes each (store) rollout step to the next store build with one `release: owe` commit, warns on a push that restarts a pending review, and never proposes a build; /esq:status prints one fact line per store; /esq:plan and build's manual-verification write device checks of bundled code as (store) steps; /esq:harvest offers `esq release init` in its existing question round on an app-store stack. The README rows and paragraphs follow each change.
+
+**Verification:**
+- (auto) ./scripts/audit.sh — exit 0 in 30 s: structure, package (24 skills, 23 modules), no-push (86 files), conformance (7 scenarios, 16 clauses), version, bounded runner and the product suites all clean
+- (task checks) scripts/check-structure.sh plugin/skills README.md after each task, check-plugin.sh after 4.2, check-nopush.sh after 4.1 — all exit 0
+
+**Decided for you:**
+- architecture: a (store) rollout step in a project with no docs/RELEASES.md is the user's, like (user) — it can only appear there by a hand-written plan, and asking beats dropping it — undo: the sentence opening `A step tagged (store)` in § Rollout of plugin/skills/land/SKILL.md
+- design: /esq:status's store line drops each clause whose fact is null or zero (`live none` when nothing is live) — one short line per store on a one-screen snapshot — undo: § 5b of plugin/skills/status/SKILL.md
+- product: the batch line and the review warning are computed only after a merge this run made (status --merge); a `--from` re-entry owes (store) steps but prints no batch line — the batch fact belongs to the merge that added it — undo: the first bullet of § Store releases in plugin/skills/land/SKILL.md
+
+**Surprises / decisions made during execution:** - Task 4.4 also edits plugin/skills/release/SKILL.md (not in the phase's Files touched): its § Set up the ledger said no other command creates the ledger, which harvest's yes now does; one sentence names harvest's route. Committed with the task (fcf5b5f).
+- Task 4.5 staged nothing: each changed command's README row and paragraph was updated in its own task's commit (land's rollout paragraph, the manual-checks paragraph for plan/build, the status and harvest rows); the 'New to a codebase' paragraph is unaffected.
+- No backlog row carries `Planned by` this plan; nothing to close.
+- Risk left as planned: that land proposes no build is held by skill text, not a runtime transcript; /esq:review reads land's diff for it.
+
+**Backlog candidates:** None.
+
+**For Phase 5:** Last phase: the unit is ready for /esq:review. CLAUDE.md and docs/ARCHITECTURE.md still say twenty-three skills (now twenty-four); they are /esq:arch's and landing reports the advisory.
