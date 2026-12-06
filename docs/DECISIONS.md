@@ -5,6 +5,15 @@
 
 | # | Date | Scope | Topic | Décision | Statut |
 |---|------|-------|-------|----------|--------|
+| D-release-notes-stay-in-the-repo | 2026-12-06 | prod | store-releases | esq writes notes in-repo only; republication elsewhere belongs to a project skill. | Active |
+| D-cut-runs-declared-builds-after-the-push | 2026-12-06 | func | store-releases | After the owner's in-session push confirmation, the cut runs each store's **Build:** command once, collects it under the collect-once rule, and records the build number; esq never pushes and never submits. | Active |
+| D-the-release-ledger-lives-at-docs-releases | 2026-12-06 | arch | store-releases | docs/RELEASES.md is the one location, written by esq release only; esq release import <path> migrates a legacy ledger once, refusing a state cell its fixed lexicon cannot place. | Active |
+| D-never-submit-over-a-review | 2026-12-06 | func | store-releases | esq release record refuses submitted or in-review for a store that already has a version submitted or in-review; building anyway is allowed and the newer build waits as built or internal. | Active |
+| D-one-version-per-cut-across-stores | 2026-12-06 | func | store-releases | esq release record refuses a version already recorded on another store at a different commit and a new version not greater than the store's highest; esq release bump refuses a version not greater than every store's highest; a cut at an earlier commit builds that commit on esq/release-<version>. | Active |
+| D-store-tagged-rollout-steps-wait-in-the-ledger | 2026-12-06 | arch | store-releases | A rollout step tagged (store) or (store: <stores>) is recorded by esq release owe as S-<hex> with its plan, step and resume /esq:land <plan> --from <N+1> (N the unit's last rollout step), /esq:land continues past it and never counts it as NEEDS YOU, and esq release settle closes it with what was observed. | Active |
+| D-the-batch-is-computed-from-the-live-commit | 2026-12-06 | arch | store-releases | batch = git log --no-merges <store live commit>..<at> -- <bundled paths>, computed by esq release status per store (one log per distinct live commit), with notesBase = the live commit; an unresolvable live commit answers batch null, never empty. | Active |
+| D-notes-per-store-and-locale | 2026-12-06 | func | store-releases | docs/releases/<version>.md holds one section per store, a block per locale the ledger's **Locales:** declares for that store, and esq release notes-check refuses a missing or undeclared locale, a non-store code, an over-limit block, markup either store shows raw, and internal references. | Active |
+| D-the-owner-decides-when-to-cut | 2026-12-06 | prod | store-releases | No esq command, field or skill line offers, recommends, schedules or computes when to cut a store build; esq release status carries facts only (batch, age, holds) and /esq:release cut runs only when the owner invokes it. | Active |
 | D-adversary-runs-through-one-script | 2026-11-27 | arch | adversary | plugin/skills/plan/references/adversary.mjs owns launch (refusals before any write, argv and read-only layers, model and effort, guarded cleanup, .meta.json and .exit), wait and read (one normalized, schema-validated JSON per provider); lifecycle files keep only their parameters, prompt, merge point and record. | Active |
 | D-generalize-on-evidence | 2026-11-27 | arch | right-sizing | An extraction is a current requirement when the plan or review names a copy the code already repeats that must change with it, a next consumer already recorded (backlog row, roadmap item, epic), or a new arm on a structure that grows per addition; speculative abstraction is still cut. | Active |
 | D-adversary-reaches-ideas-review-grill | 2026-11-26 | arch | adversary | With ESQ_CODEX=on or ESQ_GEMINI=on, /esq:ideas, /esq:review and /esq:grill each run one blind, read-only background call per provider, loading plan/references' invocation, rules and schemas via ${CLAUDE_SKILL_DIR}/../plan/references and keeping their own lifecycle in their own references/adversary.md; review reads only esq review adversary-diff's filtered delta (200 KB Codex, 120 KB Gemini). | Active |
@@ -5925,3 +5934,138 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** Gained: one tested place per rule, a provider added as one case, no improvised shell. Accepted: a script outside the CLI's harness, proved by its own suite with fake binaries and a real-agy probe.
 **Conséquences:** A change to how a provider is called, waited for or read is made in adversary.mjs and its suite, never in a lifecycle file; a new provider is a case in the script and a row in the Providers table.
 **Alternatives rejetées:** A bash script (JSON and schema checks would need node anyway, and shell quoting caused this week's defects); an esq CLI verb (the CLI is git-only by contract and providers are reached from a skill, never the CLI). Both providers' blind counter-plans proposed the Node script.
+
+## D-the-owner-decides-when-to-cut — The owner decides when to cut a store build; esq reports the batch and never proposes one
+
+**Scope:** prod
+**Topic:** store-releases
+**Date:** 2026-12-06
+**Statut:** Active
+**Fondement:** user — brief docs/plans/2026-12-05-store-releases.brief.md (2026-12-05): « il faut que j'aie totale liberté de bundler comme je veux »
+
+**Contexte:** Once store state was written down, the assistant proposed a store build after every pushed fix; each review costs the owner a session and stacks submissions.
+**Décision:** No esq command, field or skill line offers, recommends, schedules or computes when to cut a store build; esq release status carries facts only (batch, age, holds) and /esq:release cut runs only when the owner invokes it.
+**Raison:** How to bundle depends on things esq does not see (review sessions, members' update habits, what is coming). A threshold or a nudge would be a verdict on the owner's call.
+**Tradeoff:** Gained: no unprompted release pressure. Accepted: a batch can grow old with no reminder beyond the facts the owner reads.
+**Conséquences:** esq release status has no offer/due/recommended field; /esq:land prints one batch fact line and never a cut in → Next or NEEDS YOU.
+**Alternatives rejetées:** A cadence or batch-size threshold in the ledger (rejected by the owner); a soft suggestion line after landing (the named failure).
+
+## D-notes-per-store-and-locale — Release notes are written per store and per declared listing locale, in a parsed paste-ready file
+
+**Scope:** func
+**Topic:** store-releases
+**Date:** 2026-12-06
+**Statut:** Active
+**Fondement:** user — brief docs/plans/2026-12-05-store-releases.brief.md (2026-12-05)
+
+**Contexte:** Play takes one box with every language wrapped in its tag (500 characters each); the App Store takes one What's New per localization (4000 each); a missing language shows the default language's notes.
+**Décision:** docs/releases/<version>.md holds one section per store, a block per locale the ledger's **Locales:** declares for that store, and esq release notes-check refuses a missing or undeclared locale, a non-store code, an over-limit block, markup either store shows raw, and internal references.
+**Raison:** The limits, tags and locale sets are deterministic and checkable; only the wording is the model's.
+**Tradeoff:** Gained: no English user reads French, no rejected upload for length. Accepted: locale code lists are dated constants to maintain.
+**Conséquences:** A third store kind means a code change with its own format; the module store-releases cites the store docs with an As of date.
+**Alternatives rejetées:** One notes text for every store and locale (wrong for Play's tags and per-store ranges); prose review of notes (a prose police, refused by esq's guard rule).
+
+## D-the-batch-is-computed-from-the-live-commit — A store's batch is computed from git since that store's live commit, never written down
+
+**Scope:** arch
+**Topic:** store-releases
+**Date:** 2026-12-06
+**Statut:** Active
+**Fondement:** user — brief docs/plans/2026-12-05-store-releases.brief.md (2026-12-05)
+
+**Contexte:** Notes cut from the last build instead of the last live version silently dropped two builds' changes.
+**Décision:** batch = git log --no-merges <store live commit>..<at> -- <bundled paths>, computed by esq release status per store (one log per distinct live commit), with notesBase = the live commit; an unresolvable live commit answers batch null, never empty.
+**Raison:** A written pending list is a second record that drifts from git under rebases, --at cuts and squashes; the live commit is the one fact that bounds what members have.
+**Tradeoff:** Gained: no drift, per-store ranges for free. Accepted: two git logs when the two stores sit on different live commits, instead of the brief's one.
+**Conséquences:** Each store's notes cover its own range; a version's notes differ between stores when their live versions differ.
+**Alternatives rejetées:** A pending-changes table appended at each landing (drifts); one git log partitioned by ancestry (more calls than it saves).
+
+## D-store-tagged-rollout-steps-wait-in-the-ledger — A (store) rollout step is owed in the ledger, not a landing stop
+
+**Scope:** arch
+**Topic:** store-releases
+**Date:** 2026-12-06
+**Statut:** Active
+**Fondement:** user — brief docs/plans/2026-12-05-store-releases.brief.md (2026-12-05); resume index settled under mandate after the plan's pre-mortem
+
+**Contexte:** Device-native checks of bundled code can only be observed on a store-signed install of a future build; they were kept as scattered memory notes with hand-written resume lines.
+**Décision:** A rollout step tagged (store) or (store: <stores>) is recorded by esq release owe as S-<hex> with its plan, step and resume /esq:land <plan> --from <N+1> (N the unit's last rollout step), /esq:land continues past it and never counts it as NEEDS YOU, and esq release settle closes it with what was observed.
+**Raison:** The check cannot be answered at landing; a stop there buys nothing. Resuming past the whole unit rollout avoids replaying esq steps the first pass already ran.
+**Tradeoff:** Gained: one list of owed checks, no stalled landings. Accepted: the resume line only closes the rollout; any later user step keeps its own --from.
+**Conséquences:** esq plan resolve-block accepts a (store) carried line; /esq:plan writes (store) steps last; the owe bookkeeping commit runs in the landing's destination checkout.
+**Alternatives rejetées:** Keep (user) steps for device checks (stops every landing); resume at n+1 as the brief drafted (replays later steps).
+
+## D-one-version-per-cut-across-stores — One version number per cut, across every store, from one commit
+
+**Scope:** func
+**Topic:** store-releases
+**Date:** 2026-12-06
+**Statut:** Active
+**Fondement:** user — brief docs/plans/2026-12-05-store-releases.brief.md (2026-12-05)
+
+**Contexte:** Android 1.2.14 and iOS 1.2.14 were built from two different commits, so notes, ledger and bug reports disagreed.
+**Décision:** esq release record refuses a version already recorded on another store at a different commit and a new version not greater than the store's highest; esq release bump refuses a version not greater than every store's highest; a cut at an earlier commit builds that commit on esq/release-<version>.
+**Raison:** A version must name one tree for every reader; the CLI can hold that invariant on every write.
+**Tradeoff:** Gained: one meaning per version. Accepted: a store skipped in a cut leaves a gap in its own numbering.
+**Conséquences:** A **Build:** command takes {ref} to build a non-HEAD cut; without it that store's build is printed, not run.
+**Alternatives rejetées:** Per-store version numbers (the bug).
+
+## D-never-submit-over-a-review — Never record a submission while the same store has a version pending review
+
+**Scope:** func
+**Topic:** store-releases
+**Date:** 2026-12-06
+**Statut:** Active
+**Fondement:** user — brief docs/plans/2026-12-05-store-releases.brief.md (2026-12-05)
+
+**Contexte:** A submission was nearly stacked on a version still in Apple review after a 5.6 rejection.
+**Décision:** esq release record refuses submitted or in-review for a store that already has a version submitted or in-review; building anyway is allowed and the newer build waits as built or internal.
+**Raison:** Apple refuses a second submission and Play silently replaces the first; the rule is esq's deliberate policy over what the stores tolerate.
+**Tradeoff:** Gained: no review lost or reset. Accepted: an urgent fix waits for the pending review or its withdrawal, recorded as such.
+**Conséquences:** esq release status reports holds; /esq:land's push ask warns when the unit touches **Hold while in review:** paths while a review is pending.
+**Alternatives rejetées:** Allow and warn (Play's silent replacement makes the warning too late).
+
+## D-the-release-ledger-lives-at-docs-releases — The release ledger lives at docs/RELEASES.md only; an existing ledger migrates through esq release import
+
+**Scope:** arch
+**Topic:** store-releases
+**Date:** 2026-12-06
+**Statut:** Active
+**Fondement:** user — AskUserQuestion, /esq:plan store-releases, 2026-12-05
+
+**Contexte:** The project this generalizes keeps its release ledger under its app shell directory.
+**Décision:** docs/RELEASES.md is the one location, written by esq release only; esq release import <path> migrates a legacy ledger once, refusing a state cell its fixed lexicon cannot place.
+**Raison:** One location keeps every reader (status, land, validate, the Stop hook, intake) free of a pointer to resolve.
+**Tradeoff:** Gained: no config indirection. Accepted: a one-time migration for projects with a ledger elsewhere.
+**Conséquences:** intake owns docs/RELEASES.md, and docs/releases/ only when the ledger exists.
+**Alternatives rejetées:** A **Ledger:** field pointing elsewhere (every reader resolves it).
+
+## D-cut-runs-declared-builds-after-the-push — /esq:release cut runs each declared Build command once, after the owner confirms the push in-session
+
+**Scope:** func
+**Topic:** store-releases
+**Date:** 2026-12-06
+**Statut:** Active
+**Fondement:** user — AskUserQuestion, /esq:plan store-releases, 2026-12-05
+
+**Contexte:** The build commands produce artifacts and publish nothing to members; submissions and releases stay the owner's.
+**Décision:** After the owner's in-session push confirmation, the cut runs each store's **Build:** command once, collects it under the collect-once rule, and records the build number; esq never pushes and never submits.
+**Raison:** Running a non-publishing command the owner declared saves a manual step without crossing esq's no-push boundary.
+**Tradeoff:** Gained: build numbers recorded without hand copying. Accepted: a project command that uploads to an internal track reaches internal testers.
+**Conséquences:** An uncertain dispatch is reported, never retried blindly.
+**Alternatives rejetées:** Print the commands only (the owner runs and reports them).
+
+## D-release-notes-stay-in-the-repo — Release notes are written to docs/releases/<version>.md only; any other publication is a project skill's
+
+**Scope:** prod
+**Topic:** store-releases
+**Date:** 2026-12-06
+**Statut:** Active
+**Fondement:** user — AskUserQuestion, /esq:plan store-releases, 2026-12-05
+
+**Contexte:** One project republishes its notes as a Claude artifact.
+**Décision:** esq writes notes in-repo only; republication elsewhere belongs to a project skill.
+**Raison:** In-repo notes are portable and reviewable; a publication channel is project-specific.
+**Tradeoff:** Gained: no outward publication from esq. Accepted: a project wanting a page adds its own skill.
+**Conséquences:** /esq:release publishes nothing.
+**Alternatives rejetées:** esq publishing an artifact beside the file.
