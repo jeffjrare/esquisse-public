@@ -370,6 +370,161 @@ test('bump writes the JSON version file once and refuses another format, a lower
   assert.equal(await readFile(path.join(flutter, 'pubspec.yaml'), 'utf8'), 'version: 1.2.14+7\n');
 });
 
+// ── Task 2.3: owe and settle ─────────────────────────────────────────────────────────────────
+
+// A unit of two plans on one branch: plan A's own rollout ends on a `(store)` step, its execution log
+// carries a later step, and plan B's rollout follows — so the unit's last step lies past all of them.
+const PLAN_A = 'docs/plans/2026-12-01-menu.md';
+const PLAN_B = 'docs/plans/2026-12-02-menu-fixes.md';
+
+function planText(title, rollout, logRollout = null) {
+  return [`# ${title}`, '', '**Branch:** esq/menu', '', '**Origin:** main', '', '## Phases', '', '### Phase 1 — one', '- task', '',
+    '## Rollout', ...rollout.map((step) => `- ${step}`), '', '## Execution log', '<!-- Appended by /esq:build -->', '',
+    ...(logRollout ? ['### Phase 1 — completed 2026-12-03', '', '**Plan committed at:** abc1234', '', '**Rollout:**', ...logRollout.map((step) => `- ${step}`), ''] : [])].join('\n');
+}
+
+async function unitRepo() {
+  const { root, c } = await repo();
+  await releaseInit(root, JSON.stringify(CONFIG));
+  await mkdir(path.join(root, 'docs/plans'), { recursive: true });
+  await writeFile(path.join(root, PLAN_A), planText('Menu', ['Run the migration', '(store) The full-screen menu clears the status bar'], ['Restart the worker']));
+  await writeFile(path.join(root, PLAN_B), planText('Menu fixes', ['(store: play) Two accounts: the second stays active', '(user) Install the APK and open the menu', 'Flush the cache']));
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-q', '-m', 'plan: menu']);
+  return { root, c };
+}
+
+test('owe writes a (store) step with the resume past the unit\'s last step, once, and refuses any other step', async () => {
+  const { root } = await unitRepo();
+  const first = cli(root, 'release', 'owe', PLAN_A, '2');
+  assert.equal(first.status, 0, first.stderr);
+  assert.equal(first.json.created, true);
+  assert.match(first.json.id, /^S-[0-9a-f]{6}$/);
+  assert.deepEqual(first.json.stores, ['play', 'app-store']);
+  // Steps: A's two, A's log step, B's three — six. Re-entry starts past every one of them.
+  assert.equal(first.json.resume, `/esq:land ${PLAN_A} --from 7`);
+  const second = cli(root, 'release', 'owe', PLAN_A, '4');
+  assert.deepEqual(second.json.stores, ['play']);
+  assert.equal(second.json.step, '4');
+  const before = await ledgerText(root);
+  const again = cli(root, 'release', 'owe', PLAN_A, '2');
+  assert.equal(again.status, 0);
+  assert.deepEqual({ created: again.json.created, id: again.json.id }, { created: false, id: first.json.id });
+  for (const [step, pattern] of [['1', /step 1 is not tagged `\(store\)`/], ['5', /step 5 is not tagged `\(store\)` .* `\(user\) Install the APK/], ['7', /has 6 rollout steps; there is no step 7/]]) {
+    const refused = cli(root, 'release', 'owe', PLAN_A, step);
+    assert.equal(refused.status, 1);
+    assert.match(refused.json.reason, pattern);
+  }
+  assert.equal(await ledgerText(root), before);
+  const { ledger } = parseLedger(before);
+  assert.deepEqual(ledger.owed.map((row) => [row.check, row.plan, row.step, row.resume]), [
+    ['The full-screen menu clears the status bar', PLAN_A, '2', `/esq:land ${PLAN_A} --from 7`],
+    ['Two accounts: the second stays active', PLAN_A, '4', `/esq:land ${PLAN_A} --from 7`],
+  ]);
+
+  // Settled out of order, each leaves the other's row intact, and a settled row is never deleted.
+  const late = cli(root, 'release', 'settle', second.json.id, '--observed', 'build 2.0.0 (31): the second account stayed active', '--date', '2026-12-06');
+  assert.equal(late.status, 0, late.stderr);
+  let parsed = parseLedger(await ledgerText(root)).ledger;
+  assert.deepEqual(parsed.owed.map((row) => row.id), [first.json.id]);
+  assert.deepEqual(parsed.settled.map((row) => [row.id, row.settled, row.observed]), [[second.json.id, '2026-12-06', 'build 2.0.0 (31): the second account stayed active']]);
+  assert.equal(cli(root, 'release', 'settle', first.json.id, '--observed', 'build 2.0.0 (31): the menu clears it').status, 0);
+  parsed = parseLedger(await ledgerText(root)).ledger;
+  assert.deepEqual(parsed.owed, []);
+  assert.deepEqual(parsed.settled.map((row) => row.id), [second.json.id, first.json.id]);
+  assert.match(cli(root, 'release', 'settle', 'S-000000', '--observed', 'x').json.reason, /no owed check S-000000/);
+  assert.match(cli(root, 'release', 'settle', first.json.id, '--observed', 'x').json.reason, /was settled on 2026-12-05/);
+  // A re-landing after settlement answers the settled row and owes nothing again.
+  const relanded = cli(root, 'release', 'owe', PLAN_A, '2');
+  assert.deepEqual({ created: relanded.json.created, owed: relanded.json.owed }, { created: false, owed: false });
+});
+
+test('owe after the merge, from a linked destination worktree with the branch deleted, numbers the same and writes there', async () => {
+  const { root } = await repo();
+  await releaseInit(root, JSON.stringify(CONFIG));
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-q', '-m', 'release: init']);
+  git(root, ['checkout', '-q', '-b', 'esq/menu']);
+  await mkdir(path.join(root, 'docs/plans'), { recursive: true });
+  await writeFile(path.join(root, PLAN_A), planText('Menu', ['Run the migration', '(store) The full-screen menu clears the status bar'], ['Restart the worker']));
+  await writeFile(path.join(root, PLAN_B), planText('Menu fixes', ['(store: play) Two accounts: the second stays active', '(user) Install the APK and open the menu', 'Flush the cache']));
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-q', '-m', 'plan: menu']);
+  const destination = await mkdtemp(path.join(os.tmpdir(), 'esq-releases-dest-'));
+  git(root, ['worktree', 'add', '-q', destination, 'main']);
+  git(destination, ['merge', '-q', '--no-ff', '-m', 'merge: menu', 'esq/menu']);
+  git(root, ['checkout', '-q', '--detach']);
+  git(root, ['branch', '-q', '-D', 'esq/menu']);
+  const source = await ledgerText(root);
+  const owed = cli(destination, 'release', 'owe', PLAN_A, '2');
+  assert.equal(owed.status, 0, owed.stderr);
+  assert.equal(owed.json.step, '2');
+  assert.equal(owed.json.resume, `/esq:land ${PLAN_A} --from 7`);
+  assert.deepEqual(parseLedger(await ledgerText(destination)).ledger.owed.map((row) => row.id), [owed.json.id]);
+  assert.equal(await ledgerText(root), source);
+});
+
+// ── The cut's deterministic sequence ─────────────────────────────────────────────────────────
+
+async function cutRepo() {
+  const { root, c } = await repo();
+  const build = { play: 'touch BUILT-play-{ref}', 'app-store': 'touch BUILT-ios-{ref}' };
+  await releaseInit(root, JSON.stringify({ ...CONFIG, build, live: { play: { version: '1.2.14', commit: c.E, date: '2026-11-29' }, 'app-store': { version: '1.2.14', commit: c.E, date: '2026-11-30' } } }));
+  await writeFile(path.join(root, 'notes.md'), await readFile(NOTES, 'utf8'));
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-q', '-m', 'release: init']);
+  return { root, c };
+}
+
+async function shipBoth(root, version, commit) {
+  for (const store of ['play', 'app-store']) {
+    const built = await releaseRecord(root, { store, version, state: 'built', commit });
+    assert.equal(built.recorded, true, built.reason);
+  }
+  for (const state of ['submitted', 'live']) {
+    for (const store of ['play', 'app-store']) assert.equal((await releaseRecord(root, { store, version, state })).recorded, true);
+  }
+}
+
+test('a cut at HEAD: notes pass, the version moves once, both stores record one commit, and the next batch starts at the cut', async () => {
+  const { root } = await cutRepo();
+  const status = await releaseStatus(root);
+  assert.deepEqual(status.stores.play.batch.commits.map((entry) => entry.subject), ['feat: j', 'feat: i', 'feat: h', 'feat: g']);
+  assert.equal((await notesCheck(root, 'notes.md')).ok, true);
+  await mkdir(path.join(root, 'shell'), { recursive: true });
+  await writeFile(path.join(root, 'shell/package.json'), PACKAGE);
+  assert.equal((await releaseBump(root, '2.0.0')).bumped, true);
+  assert.equal((await releaseBump(root, '2.0.0')).unchanged, true);
+  assert.equal((await readFile(path.join(root, 'shell/package.json'), 'utf8')).match(/2\.0\.0/g).length, 1);
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-q', '-m', 'release: cut 2.0.0']);
+  const cut = git(root, ['rev-parse', 'HEAD']);
+  await shipBoth(root, '2.0.0', cut);
+  const { ledger } = parseLedger(await ledgerText(root));
+  assert.deepEqual(['play', 'app-store'].map((store) => ledger.versions[store].find((entry) => entry.version === '2.0.0').commit), [short(cut), short(cut)]);
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-q', '-m', 'release: record 2.0.0']);
+  await commitFile(root, 'frontend/k.ts', 'feat: k', 20);
+  const next = await releaseStatus(root);
+  for (const store of ['play', 'app-store']) {
+    assert.equal(next.stores[store].notesBase, short(cut));
+    assert.deepEqual(next.stores[store].batch.commits.map((entry) => entry.subject), ['feat: k']);
+  }
+  // No verb dispatched a build: the declared commands would have left their marker files.
+  assert.deepEqual(git(root, ['ls-files', '--others', '--exclude-standard']).split('\n').filter((file) => file.startsWith('BUILT-')), []);
+});
+
+test('a cut at an earlier commit leaves the later commits in the next batch', async () => {
+  const { root, c } = await cutRepo();
+  const at = await releaseStatus(root, { at: c.H });
+  assert.deepEqual(at.stores.play.batch.commits.map((entry) => entry.subject), ['feat: h', 'feat: g']);
+  await shipBoth(root, '2.0.0', c.H);
+  const next = await releaseStatus(root);
+  assert.equal(next.stores['app-store'].notesBase, short(c.H));
+  assert.deepEqual(next.stores.play.batch.commits.map((entry) => entry.subject), ['feat: j', 'feat: i']);
+  assert.deepEqual(git(root, ['ls-files', '--others', '--exclude-standard']).split('\n').filter((file) => file.startsWith('BUILT-')), []);
+});
+
 // ── Task 1.5: validate ───────────────────────────────────────────────────────────────────────
 
 test('validate holds the ledger, and answers byte-identically without one', async () => {

@@ -942,6 +942,70 @@ export async function releaseBump(root, version) {
   return { bumped: true, file, version, previous };
 }
 
+// ── owe and settle ────────────────────────────────────────────────────────────────────────────
+
+// A rollout step owed on the next store build: `(store) <check>` for every ledger store, or
+// `(store: play, app-store) <check>` for the ones named. One definition, read by `owe` and by
+// `esq plan resolve-block`'s carried-line rule.
+export const STORE_TAG = /^\(store(?::\s*([a-z-]+(?:\s*,\s*[a-z-]+)*))?\)\s+(\S.*)$/;
+
+export function parseStoreTag(step) {
+  const match = STORE_TAG.exec(String(step ?? '').trim());
+  if (!match) return null;
+  return { stores: match[1] ? match[1].split(',').map((entry) => entry.trim()) : null, check: match[2].trim() };
+}
+
+// `rollout` is the unit's rollout as `esq branch check` numbers it (`unit.rollout`, 1…N), computed by
+// the caller from the plans in this checkout: after a merge, the destination's. The resume lies past
+// the unit's last step, so re-entry replays nothing already run.
+export async function releaseOwe(root, { plan, step, rollout }) {
+  const repository = repositoryRoot(root);
+  if (!repository) return refusal('esq release owe: not inside a git working tree. Nothing was written.');
+  const fail = (reason) => refusal(`esq release owe: ${reason}. Nothing was written.`);
+  const loaded = await loadLedger(repository, 'owe');
+  if (loaded.refused) return loaded.refused;
+  const { ledger } = loaded;
+  if (!/^[1-9]\d*$/.test(String(step))) return fail(`step \`${step}\` is not a rollout step number (1…N)`);
+  const n = Number(step);
+  const entry = rollout[n - 1];
+  if (!entry) return fail(`${plan}'s unit has ${rollout.length} rollout step${rollout.length === 1 ? '' : 's'}; there is no step ${n}`);
+  const tag = parseStoreTag(entry.step);
+  if (!tag) return fail(`rollout step ${n} is not tagged \`(store)\` or \`(store: <stores>)\` — \`${entry.step}\``);
+  const stores = tag.stores ?? [...ledger.stores];
+  for (const store of stores) if (!ledger.stores.includes(store)) return fail(`rollout step ${n} names store \`${store}\`, not in **Stores:** (${ledger.stores.join(', ')})`);
+  const id = owedId(entry.plan ?? plan, tag.check);
+  const resume = `/esq:land ${plan} --from ${rollout.length + 1}`;
+  const owed = ledger.owed.find((row) => row.id === id);
+  if (owed) return { owed: true, created: false, id, stores: owed.stores, step: owed.step, resume: owed.resume };
+  const settled = ledger.settled.find((row) => row.id === id);
+  if (settled) return { owed: false, created: false, id, settled: settled.settled, stores: settled.stores, step: settled.step };
+  ledger.owed.push({ id, check: tag.check, stores, plan, step: String(n), resume });
+  await writeLedger(repository, ledger);
+  return { owed: true, created: true, id, stores, step: String(n), resume };
+}
+
+export async function releaseSettle(root, { id, observed, date = null }) {
+  const repository = repositoryRoot(root);
+  if (!repository) return refusal('esq release settle: not inside a git working tree. Nothing was written.');
+  const fail = (reason) => refusal(`esq release settle: ${reason}. Nothing was written.`);
+  const loaded = await loadLedger(repository, 'settle');
+  if (loaded.refused) return loaded.refused;
+  const { ledger } = loaded;
+  if (!OWED_ID.test(id ?? '')) return fail(`\`${id}\` is not an owed id (S-<6 hex>)`);
+  if (typeof observed !== 'string' || observed.trim() === '' || /[\n\r]/.test(observed)) return fail('--observed must be one line: what was seen, on which build');
+  const when = date ?? today();
+  if (!DATE.test(when)) return fail('--date must be YYYY-MM-DD');
+  const index = ledger.owed.findIndex((row) => row.id === id);
+  if (index < 0) {
+    const settled = ledger.settled.find((row) => row.id === id);
+    return fail(settled ? `${id} was settled on ${settled.settled}` : `no owed check ${id}`);
+  }
+  const [row] = ledger.owed.splice(index, 1);
+  ledger.settled.push({ id: row.id, check: row.check, stores: row.stores, plan: row.plan, step: row.step, settled: when, observed: observed.trim() });
+  await writeLedger(repository, ledger);
+  return { settled: true, id, date: when, resume: row.resume || null };
+}
+
 // ── validate ──────────────────────────────────────────────────────────────────────────────────
 
 // `esq validate`'s findings for the ledger: parse errors, illegal state words, more than one pending
