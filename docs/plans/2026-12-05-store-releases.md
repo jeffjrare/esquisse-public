@@ -414,6 +414,13 @@ None. The brief's three were answered by the owner on 2026-12-05 (see Recommenda
 2. The rollout collection `owe` must share is planRollout/unitForPlan in cli.mjs; App Store Connect localization display names (for the notes headings) are not in releases.mjs yet.
 3. The owed table stores Plan and Resume backticked and Step as the 1-based rollout step the check sits at (a legacy `--from n` imports as Step n-1); keep that numbering when `owe` writes `--from <N+1>`.
 
+### Phase 1 — reverified 2026-12-06
+
+**Reverified by:** store-releases-fixes item 1
+
+**Verified:** cd01a2895cba930d5bddecc9040382a140c27368
+- `node --test tests/cli/releases.test.mjs`
+
 ### Phase 2 — completed 2026-12-05
 
 **Plan committed at:** b2f8b0b
