@@ -99,3 +99,20 @@ A module whose lines do not parse lands in `unread` and is never matched, silent
 relies on the match. The module author is the writer, so no skill template writes the shape and
 `check-conformance.sh` holds no clause for it: `scripts/check-plugin.sh` refuses a module missing a
 line or carrying a malformed one, and `tests/cli/expertise.test.mjs` pins the reading.
+
+## Scenario R-01 — the store-release ledger `esq release` reads
+
+`esq release init` writes `docs/RELEASES.md`: the config fields `**Stores:**`, `**Bundled paths:**`,
+`**Hold while in review:**`, `**Version file:**`, `**Build:**`, `**Notes:**` and `**Locales:**`, then one
+`## <Store name>` table per store (`Version | Build | Commit | State | History`), then `## Owed on the next
+store build` and `## Settled`. `parseLedger` finds each by that token, and `esq release status`, `record`,
+`owe` and `esq validate` read nothing else. The CLI is the one writer, so no skill template writes the
+shape and `check-conformance.sh` holds no clause for it: `tests/cli/releases.test.mjs` pins it.
+
+## Scenario R-02 — the notes file `esq release notes-check` parses
+
+`/esq:release cut` writes `docs/releases/<version>.md`. `notesCheck` maps a section to its store by the
+heading `## Google Play` or `## App Store`, reads Play's one fenced block as `<xx-YY>…</xx-YY>` language
+blocks, and reads each App Store localization from a `### <name> (<code>)` heading followed by its fenced
+block. Renamed in the template, a section is refused as no store, or every localization reads as missing,
+and the cut cannot pass its own guard.

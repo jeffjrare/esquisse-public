@@ -150,6 +150,11 @@ need P-05 roadmap 'git commit -m "roadmap: derive ' 'the Mode A commit subject `
 # --- `/esq:roadmap` writes the lens line `esq backlog rank --lens` sorts by --
 need P-06 roadmap '**Tiers:** ' 'the lens tiers line `parseTiers` reads above `## Now` — renamed, `rank --lens` refuses and capture falls back to the type level'
 
+# --- `/esq:release cut` writes the notes file `esq release notes-check` parses
+need R-02 release '## Google Play' 'the Play section heading `notesCheck` maps to the play store'
+need R-02 release '## App Store' 'the App Store section heading `notesCheck` maps to the app-store store'
+need R-02 release '### <App Store Connect name> (<code>)' 'the per-localization heading `notesCheck` reads an App Store locale code from'
+
 # --- the pass ---------------------------------------------------------------
 # Every target file is read once into memory and every clause is answered with
 # index(), which is the fixed-string, line-scoped compare `grep -F` performed.
