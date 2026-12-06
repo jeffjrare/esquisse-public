@@ -10,6 +10,7 @@
 
 import { open, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { isReleasesLedger } from './releases.mjs';
 
 // The bounds, stated before anything is read. Depth counts path segments under docs/ (a file
 // directly in docs/ is depth 1), and the entry limit counts every file and directory examined.
@@ -41,7 +42,6 @@ const FORMAT_OWNED = {
 // It is kept out of FORMAT_OWNED on purpose: `ledgers` would gain a key every project answers.
 const RELEASES = 'RELEASES.md';
 const RELEASES_NOTES = 'releases';
-const releasesLedger = (text) => /^\*\*Stores:\*\* /m.test(text) && /^## Owed on the next store build\s*$/m.test(text);
 
 // The format-owned names the hook's peek reads the head of.
 const PEEKED = new Set(['DECISIONS.md', 'BACKLOG.md', 'ROADMAP.md']);
@@ -120,7 +120,7 @@ export async function scanDocs(root, { peek = null } = {}) {
   let releases = false;
   try {
     const ledger = path.join(docs, RELEASES);
-    if ((await stat(ledger)).isFile()) releases = peek !== null || releasesLedger(await readFile(ledger, 'utf8'));
+    if ((await stat(ledger)).isFile()) releases = peek !== null || isReleasesLedger(await readFile(ledger, 'utf8'));
   } catch { releases = false; }
   const { files, deep, examined, overflow } = await walk(docs, releases ? new Set([RELEASES_NOTES]) : new Set());
   const ledgers = Object.fromEntries(Object.keys(FORMAT_OWNED).map((name) => [name, 'absent']));

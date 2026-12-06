@@ -296,6 +296,10 @@ export function renderLedger(ledger) {
 
 // ── read and write ────────────────────────────────────────────────────────────────────────────
 
+// The ledger is esq's when it carries the two lines `esq release init` always writes, never on its
+// name alone: a hand-kept changelog shares the name, and every reader but `init` treats one as absent.
+export const isReleasesLedger = (text) => /^\*\*Stores:\*\* /m.test(text) && /^## Owed on the next store build\s*$/m.test(text);
+
 export async function readLedgerText(repository) {
   try { return await readFile(path.join(repository, RELEASES_FILE), 'utf8'); }
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
@@ -693,7 +697,7 @@ function batchFor(repository, live, at, paths) {
 // Facts only: the answer carries no key that proposes, schedules or ranks a build.
 export async function releaseStatus(root, { at = null, merge = null } = {}) {
   const local = await readLedgerText(root);
-  if (local === null) return { ledger: false };
+  if (local === null || !isReleasesLedger(local)) return { ledger: false };
   const repository = repositoryRoot(root) ?? root;
   const { ledger, errors } = parseLedger(local);
   if (errors.length) throw new Error(`${RELEASES_FILE} does not parse — ${errors[0]}`);

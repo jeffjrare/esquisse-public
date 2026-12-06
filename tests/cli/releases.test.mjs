@@ -269,6 +269,17 @@ test('status --at stops the batch, --merge names the touched paths, and no ledge
   assert.deepEqual(json, { ledger: false });
 });
 
+test('a hand-kept docs/RELEASES.md changelog is not the ledger: validate and status read it as absent', async () => {
+  const { root } = await repo();
+  await mkdir(path.join(root, 'docs'), { recursive: true });
+  await writeFile(path.join(root, LEDGER), '# Releases\n\n## 1.4.0\n- Faster sync\n');
+  assert.deepEqual(await validate(root), await validate(root, { releases: false }));
+  assert.deepEqual(await releaseStatus(root), { ledger: false });
+  const { status, json } = cli(root, 'release', 'status');
+  assert.equal(status, 0);
+  assert.deepEqual(json, { ledger: false });
+});
+
 test('a live commit git cannot resolve answers batch: null with the reason, never an empty batch', async () => {
   const { root } = await imported();
   const text = (await ledgerText(root)).replace(/\| 1\.2\.14 \| 28677986 \| [0-9a-f]{12} \|/, '| 1.2.14 | 28677986 | 0123456789ab |');
