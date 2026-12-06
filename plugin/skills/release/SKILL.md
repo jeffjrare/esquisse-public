@@ -145,7 +145,7 @@ the dirty paths otherwise).
 
 ## Set up the ledger
 
-Only the owner starts this; no other command creates the ledger.
+Only the owner starts this: `/esq:release init`, or a yes to `/esq:harvest`'s ledger question, which runs the same `init`; no other command creates the ledger.
 
 - **`init`**: ask once, in one message, for what the repository cannot show: each store's live version, its commit and date,
   and each store's listing locales (default first). Propose the rest from the tree and let the owner correct it in the same

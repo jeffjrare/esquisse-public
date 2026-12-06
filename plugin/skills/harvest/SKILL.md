@@ -74,6 +74,8 @@ Read the following if they exist (pick the relevant one for this project):
 
 For each file, extract: which tool/library was chosen (scope `deps` or `infra`). Don't enumerate every dependency — only choices that were clearly deliberate or unusual (e.g., using Bun over Node, Biome over ESLint, Turborepo, a specific state management library).
 
+**App-store detection, in the same turn:** `git ls-files | esq expertise match --all --paths -`. A hit on `esq:store-releases` (a non-empty `stack` or `matched`) while `docs/RELEASES.md` does not exist marks the project as one that ships to an app store and earns one item in Phase 2's question round. No hit, or a ledger already there → nothing is asked about releases.
+
 ### 1D — Code comments
 
 Run the following greps from the project root:
@@ -149,6 +151,8 @@ Prepare at most **3 AskUserQuestion calls**, each with 2–4 options. Adapt to t
 - Generic questions ("any other decisions?") — make them specific
 - More than one question about the same topic
 
+**A store-release ledger, only on 1C's app-store hit:** one item in this same round, never a call of its own beyond the three: whether to keep the store ledger (`docs/RELEASES.md`, what each store has live and in review, read by `/esq:release`), and on yes, each store's live version with its commit, and each store's listing locales (default first). The rest of the ledger is proposed from the tree, as `/esq:release`'s § Set up the ledger does.
+
 Present each AskUserQuestion with clear options — include "Not a deliberate decision / just what was there" as an option where appropriate, so the user can dismiss a candidate without friction.
 
 **An answer is a citation, not a new question.** Keep each question as asked and the operative words of its answer: Phase 3 writes them into that entry's `**Fondement:**` rather than re-confirming them, and an answer of the dismissal shape drops the candidate or records it with no basis at all.
@@ -187,7 +191,7 @@ Proposed additions to docs/DECISIONS.md:
 2. **Scope registry edits to harvested decisions.** Add Topic to each new entry and consult relevant existing entries for conflicts or duplicates. Do not migrate unrelated historical entries merely because this run appends decisions.
 3. **Derive the ID from the title — it is a slug, never a number.** 3–5 lowercase words from the decision title, hyphen-joined (same convention as plan/brief/epic slugs), giving `D-<slug>`. If a `## D-<slug>` heading already exists, append `-2`, `-3`, … until unique. Numbered `D-NNN` entries predating this convention stay exactly as they are — never migrated, never renumbered.
 4. Write all confirmed entries: add rows to the table, append full entries below the `---` separator.
-5. `git add docs/DECISIONS.md`
+5. `git add docs/DECISIONS.md`. When the owner answered yes to the store-release ledger, first run one `esq release init -` with its JSON on stdin (as `/esq:release`'s § Set up the ledger builds it), then add `docs/RELEASES.md` to this same commit. A refusal names the field: report it with `/esq:release init` as the way to finish, and commit the decisions alone.
 6. `git commit -m "decisions: populate registry from archaeology (<N> decisions)"`
 7. Tell the user: how many decisions were written and under which IDs, which came from the interrogation versus the archaeology, and any candidate you dropped with the reason. Close with the undo — `git revert <commit>`, or name an entry and you'll rewrite or remove it in place — and suggest running `/esq:plan` or `/esq:build` with awareness that the registry is now live.
 8. **Elapsed, last, on its own line** — `9m18s`. One number, measured against the bound you announced in preflight. Not a report, and deliberately not the conclusion block.
@@ -246,5 +250,5 @@ An answer dismissing the candidate — "not a deliberate decision, just what was
 - Do NOT invent alternatives that weren't mentioned — "None documented" is honest; fabricated context is not.
 - Do NOT write entries for things already in DECISIONS.md.
 - Keep entries factual — write what was decided and why, not what you think *should* have been decided.
-- One commit: only `docs/DECISIONS.md` changes in this session, plus `docs/BACKLOG.md` (and the move of a foreign registry to `docs/DECISIONS.imported.md`) in an intake.
+- One commit: only `docs/DECISIONS.md` changes in this session, plus `docs/RELEASES.md` when the owner said yes to the store-release ledger, plus `docs/BACKLOG.md` (and the move of a foreign registry to `docs/DECISIONS.imported.md`) in an intake.
 - If the user says "stop" or "skip writing" at any point during the interrogation: do NOT write or commit. Respect the pause — that is them withdrawing the task, not you pausing to check.
