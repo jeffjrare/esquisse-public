@@ -449,3 +449,41 @@ None. The brief's three were answered by the owner on 2026-12-05 (see Recommenda
 **For Phase 3:** 1. The notes format notes-check parses is pinned by tests/cli/fixtures/releases/notes-clean.md (`## Google Play` + one ```text fence of <xx-YY> blocks; `## App Store` + one `### <name> (<code>)` heading and fence per localization); the skill template and R-02 should copy that shape.
 2. Verbs: `notes-check <file>` → {ok, stores:{store:{locale:chars}}} or {refuse, reason, problems:[{store, locale, problem}]}; `bump <v>` → {bumped, file, version, previous} | {unchanged}; `owe <plan> <n>` → {owed, created, id, stores, step, resume}; `settle <S-id> --observed <text> [--date]` → {settled, id, date, resume}. Every refusal exits 1.
 3. No CLI verb runs a **Build:** command; the skill alone dispatches it after the push confirmation, substituting {ref}.
+
+### Phase 3 — completed 2026-12-05
+
+**Plan committed at:** cab1de7
+
+**Commits:** e78f539, 5a329b6, a05a98a
+
+**Verified:** a05a98ab00729d80ed36b34e9c91b97a96dff1a6
+- `scripts/check-plugin.sh plugin`
+- `scripts/check-structure.sh plugin/skills README.md`
+- `scripts/check-conformance.sh plugin/skills`
+- `scripts/check-nopush.sh plugin`
+
+**What got built:** The user-invoked `/esq:release` skill (read-only status with the owner's pending store actions, record from a console event, cut on ask with per-store per-locale notes, bump, two commits, the push handed over and each store's build run once after it, init/import), the dated `esq:store-releases` expertise module with its store facts checked against the official Play Console and App Store Connect help, the README rows and paragraphs, and conformance scenarios R-01 and R-02 with R-02's three clauses on the release skill.
+
+**Verification:**
+- (auto) scripts/check-plugin.sh plugin — exit 0: 24 skills and 23 expertise modules validate; release carries disable-model-invocation: true (line 5); the module's description is within 460 characters
+- (auto) scripts/check-structure.sh plugin/skills README.md — exit 0: 24 commands and 23 expertise modules with README coverage, /esq:release in Commands and esq:store-releases in Expertise, every reference resolves
+- (auto) scripts/check-conformance.sh plugin/skills — exit 0: 7 scenarios, 16 clauses; mutation check once: renaming `## Google Play` and the `### <App Store Connect name> (<code>)` heading in the skill reds two R-02 clauses, source restored from git
+- (auto) scripts/check-nopush.sh plugin — exit 0: 86 files read, nothing runs or spells a push
+- (task test, blast radius: the new module's `ios/` path joins the iOS module's matches) node --test tests/cli/expertise.test.mjs tests/hooks/session-expertise.test.mjs — 16 pass after one repair; node --test tests/cli/esq.test.mjs — 92 pass
+
+**Decided for you:**
+- product: a cut with no version named takes the highest version recorded on any store with its last segment plus one — the owner's usual patch step, and bump refuses anything lower anyway — undo: the Defaults sentence of § Cut in plugin/skills/release/SKILL.md
+- architecture: a **Build:** command's {ref} is replaced by the cut's branch name (esq/release-<version> with --at, else the current branch), not a commit hash, since CI dispatchers such as `gh workflow run --ref` take a branch — undo: step 7 of § Cut in plugin/skills/release/SKILL.md
+- product: an owed check is named as the owner's to close only when one of its stores has a held or live build whose commit contains the owing plan's `merge: <branch> into` commit — undo: the second bullet of § Status in plugin/skills/release/SKILL.md
+
+**Surprises / decisions made during execution:** - Repair 1/3 (task 3.2): tests/cli/expertise.test.mjs pinned `ios/` to esq:capacitor-ios alone; the planned **Paths:** `ios/` of store-releases now matches too, so the assertion lists both. Fixed in the task's own commit.
+- Store facts, fetched 2026-12-05 from the official help: Play 500 Unicode characters per language with tags on their own lines; App Store 4000 per localization, localizable, unavailable on a first version; one app version submission under review per platform; Pending Developer Release vs Ready for Distribution; Play managed publishing holds approved changes. The brief's "Play silently replaces a release in review" is not what Play's help says: it refuses a new release while one is outstanding and a release in review must be removed first; the module states the verified form.
+- What Play shows for a listing language with no release-notes block is not stated in Play's help (three lookups): the module says so and keeps the rule to write every block.
+- With `--at`, bump on the release branch reads the ledger as of that commit; a commit older than the ledger is refused there, and the skill stops back on the origin branch.
+- Task 3.1 carried the README Commands row and Task 3.2 the Expertise row, since check-structure requires each beside its file.
+
+**Backlog candidates:** None.
+
+**For Phase 4:** 1. `/esq:release` is the only command that cuts; Phase 4's land, status, plan and harvest lines must stay facts and point at it only by name where they already would (land never names a cut).
+2. The R-02 template lives in plugin/skills/release/SKILL.md § Cut step 3; R-01 has no clause (CLI-written). The README CLI row now lists every `esq release` verb, so Phase 4 only touches the land, status, plan, build and harvest rows.
+3. The expertise module's `ios/` and `android/app/build.gradle` paths mean any phase touching those files now loads esq:store-releases too; harvest's detection (Task 4.4) reads it through `esq expertise match --all --paths -`.
