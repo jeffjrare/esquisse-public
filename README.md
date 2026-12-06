@@ -248,7 +248,7 @@ backlog row per module; `/esq:advance` then orders them and works the top. Run a
 | `/esq:build <plan>` | Implement and verify one phase, then stop, weighing the lessons earlier cycles left on its files and reading the expertise modules they touch or the plan names | Task commits and an execution-log entry; a repo fact in `docs/LESSONS.md` for a trap the phase hit and verified itself |
 | `/esq:review <plan-or-commit-or-range>` | Assess the delivered goal, what it removed, correctness, security, UX and design, against the expertise modules the change touches or its plan names | Review findings, each marked `(repeats L-<id>)` when it repeats a defect a lesson recorded; the calls build decided for you by hat; a corrective brief when needed; with `ESQ_CODEX=on`/`ESQ_GEMINI=on`, a blind review per provider (the filtered diff sent out, capped at 200 KB Codex / 120 KB Gemini, effort `medium`, ≤5 min background, waited for) judged into the findings |
 | `/esq:fix <fixes-brief> [--accept B-NNN,...]` | Apply safe corrections or record explicitly accepted findings | Verified fix commits and updated findings; a lesson in `docs/LESSONS.md` for a fix whose contrast recurs beyond its line |
-| `/esq:land <plan>` | Verify readiness and merge the work into the branch it started from | A local merge or an explained refusal, then every rollout step esq can run, and the next plan still in flight; never a push |
+| `/esq:land <plan>` | Verify readiness and merge the work into the branch it started from | A local merge or an explained refusal, then every rollout step esq can run, and the next plan still in flight; never a push. In a project with `docs/RELEASES.md`, one fact line on what the merge adds to each store's next build and the device checks it owes that build; never a build proposed |
 | `/esq:release [<store> <event> \| cut [<version>] [--at <commit>] [--stores …] \| init \| import <path>]` | In a project that ships to Google Play or the App Store: see what each store has live, in review and held, what has been pushed since each live version and which device checks wait on the next build; record what a store console said; cut a build only when you ask — never suggested, whatever the batch's size or age | `docs/RELEASES.md` facts and one `release:` commit per recorded event; a cut writes `docs/releases/<version>.md` with paste-ready notes per store and listing language, each store's covering everything since its own live version, bumps one version for every store, commits, hands you the push and, once you confirm it, runs each store's declared build command once; never pushes or submits |
 | `/esq:check <plan>` | Diagnose missed tasks, divergence and unplanned work phase by phase | A report and corrective brief; no review coverage |
 | `/esq:work [item-or-text] [route]` | Investigate one item; do it now if trivial, otherwise recommend the method | Code commit and backlog close for small work; otherwise the next command — `/esq:advance B-NNN` when it needs a plan, a grill or a screen direction |
@@ -425,7 +425,12 @@ done it, `/esq:land <plan> --from <n>` (or saying
 done in the same session) carries on. esquisse never pushes. A plan that lands into
 another plan's branch rather than your trunk has shipped nothing yet: the report
 says where that parent stands and points at its next step, and the deployment
-steps come when the parent lands. When another plan is still in flight — a sibling from
+steps come when the parent lands. In a project that ships to an app store
+(`docs/RELEASES.md` exists), the landing adds one fact line, how many changes since
+each store's live version now wait for the next build, and records each device check
+tagged `(store)` as owed on that build rather than asking you now; a push while a
+version is in review carries a warning that it restarts that review. It never
+proposes a store build: cutting one is yours, through `/esq:release cut`. When another plan is still in flight — a sibling from
 the same roadmap entry first — the landing ends on its next command rather than on
 "nothing to run".
 
