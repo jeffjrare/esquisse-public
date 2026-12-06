@@ -376,3 +376,40 @@ None. The brief's three were answered by the owner on 2026-12-05 (see Recommenda
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-05
+
+**Plan committed at:** 4485de0
+
+**Commits:** 5735198, dfda65b, 38d2134, b560bca, 49cd72c
+
+**Verified:** 49cd72c9bdfc4b2ef24b01d27d97b3473ed39b33
+- `node --test tests/cli/releases.test.mjs`
+- `node --test tests/cli/intake.test.mjs`
+- `node --test tests/hooks/hooks.test.mjs`
+
+**What got built:** plugin/lib/releases.mjs owns docs/RELEASES.md (parse, render, exclusive create, atomic write, the closed state machine), and `esq release init|import|record|status` read and write it; `esq validate` and the Stop hook hold it when present, and intake counts it and docs/releases/ as esq's only when it is in esq's format.
+
+**Verification:**
+- (auto) node --test tests/cli/releases.test.mjs — 12 pass: fixture import, status per store (live, in review 4 days, held, batch from each store's own live commit with merges and non-bundled paths excluded, notesBase = live commit, owed, holds, batchAge), the pending-review and cross-store refusals, the version and transition refusals byte-identical, live supersedes, 1.2.13 live after 1.2.15 built, unmappable legacy state refused, {ledger:false}, validate deep-equal with the reader disabled, no offer/due/recommend/next key, unresolvable live commit → batch null with a reason
+- (auto) node --test tests/cli/intake.test.mjs — 14 pass: an esq ledger and docs/releases/ are not inventoried; without it docs/releases/*.md is inventoried as before and `ledgers` keeps its keys
+- (auto) node --test tests/hooks/hooks.test.mjs — 45 pass: a dirty docs/RELEASES.md blocks once on its finding, a committed one does not, the early exits unchanged
+- (extra, blast radius: cli.mjs is imported by every suite) node --test tests/cli/*.test.mjs tests/hooks/*.test.mjs tests/audit/*.test.mjs — 546 pass, 17 s
+- Mutation check, once per new guard: the RELEASES.md pathspec, the pending-review refusal, notesBase = live commit and the docs/releases/ skip each reverted → its test red; sources restored and compared byte-for-byte
+
+**Decided for you:**
+- architecture: `import` keeps history as it happened, a version split across two commits on two stores included; the one-commit rule refuses only new writes (`record`, `init`) — the real ledger carries the 1.2.14 split this feature exists to prevent, and refusing it would block the migration — undo: call crossStoreConflict in releaseImport in plugin/lib/releases.mjs
+- architecture: docs/RELEASES.md is esq's by format (a `**Stores:**` line and the `## Owed on the next store build` heading), never by name, and is kept out of intake's FORMAT_OWNED so every project's `ledgers` answer keeps its keys; the hook's peek counts an existing RELEASES.md as esq's unread (silence over a false nudge) — undo: releasesLedger and the peek branch in plugin/lib/intake.mjs
+
+**Surprises / decisions made during execution:** - The five tasks were implemented and verified together, then committed one per task from staged slices of the finished files; the last stage is byte-identical to what was tested.
+- The legacy lexicon splits a state cell on commas outside parentheses and the last mapped segment wins: `internal, skipped` is skipped, `skipped (crashed at launch, internal only)` stays skipped, `live 2026-11-21 (superseded)` is superseded. An imported row's History is `built <Built>` plus the final state at the cell's last date.
+- `validate(root, { releases })` gained an options argument as the plan's test seam; the CLI never passes it.
+- `**Build:**` is a `- <store>: <command>` list under the field, since a command may contain the ` · ` the Locales line uses.
+- A status answer past 24 KB spills to `<git-dir>/esq/release-status.json` and names it `spilled`, because `file` is already the ledger path.
+- A smoke call of `esq release init` from this repository's root created an untracked docs/RELEASES.md here; it was removed at once, before any commit.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** 1. releases.mjs exports owedId(plan, text) (S-<6 hex>), the SETTLED_COLUMNS table `ID | Check | Stores | Plan | Step | Settled | Observed`, STORE_LOCALES with LOCALES_AS_OF, compareVersions, resolveCommit and writeLedger; owe/settle/bump/notes-check extend it, and the `release` dispatch block in cli.mjs takes one more branch each.
+2. The rollout collection `owe` must share is planRollout/unitForPlan in cli.mjs; App Store Connect localization display names (for the notes headings) are not in releases.mjs yet.
+3. The owed table stores Plan and Resume backticked and Step as the 1-based rollout step the check sits at (a legacy `--from n` imports as Step n-1); keep that numbering when `owe` writes `--from <N+1>`.
