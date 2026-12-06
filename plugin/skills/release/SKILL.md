@@ -51,7 +51,7 @@ Every mode but set-up first runs `[ -f docs/RELEASES.md ] && esq release status`
 
 ## Status (read-only)
 
-One `esq release status`. When its answer carries `file`, Read that file in the next turn. Print, per store, one fact line —
+One `esq release status`. When its answer carries `spilled`, Read that file in the next turn. Print, per store, one fact line —
 `<Store> · live <version> (<date>) · in review <version> <days>d · held <versions> · batch <count>, oldest <batchAge>d · owed <K>`,
 dropping a part that is empty — then the batch's commit subjects (at most 15 per store, the rest counted). A store with
 `batch: null` prints its `batchReason` instead. Identical batches of two stores print once.
@@ -82,7 +82,7 @@ an illegal transition, a version below the store's highest) is printed verbatim 
 store with its last segment plus one, `--at` is `HEAD`, the stores are every ledger store. Requires a clean tree (stop and name
 the dirty paths otherwise).
 
-1. **Facts.** `esq release status --at <commit>`. Each store's notes cover **its own** batch — everything since that store's
+1. **Facts.** `esq release status --at <commit>`. When its answer carries `spilled`, Read that file in the next turn. Each store's notes cover **its own** batch — everything since that store's
    live commit (`notesBase`), never since its last build (`D-notes-per-store-and-locale`). An empty batch is reported and the cut
    goes on: the owner asked.
 2. **Labels.** Read the app's locale files once (`git ls-files` for `locales/`, `i18n/`, `messages/`, `*.po`, `fr.json`,
