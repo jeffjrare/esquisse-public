@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { legacyState, parseLedger, releaseImport, releaseInit, releaseRecord, renderLedger } from '../../plugin/lib/releases.mjs';
+import { validate } from '../../plugin/lib/cli.mjs';
+import { legacyState, parseLedger, releaseImport, releaseInit, releaseRecord, releaseStatus, renderLedger } from '../../plugin/lib/releases.mjs';
 
 // `docs/RELEASES.md` in real throwaway repositories: every commit the ledger stores is resolved by
 // git and every batch is a real `git log`, so a stub would only agree with itself. The legacy fixture
@@ -216,4 +217,79 @@ test('live supersedes the previous live, and an older version still moves after 
   assert.equal((await releaseRecord(other, { store: 'play', version: '2.0.0', state: 'built', commit: c.H })).created, true);
   assert.deepEqual((await releaseRecord(other, { store: 'play', version: '2.0.0', state: 'built', build: '42' })).filled, ['build']);
   assert.equal((await releaseRecord(other, { store: 'play', version: '2.0.0', state: 'built', build: '42' })).unchanged, true);
+});
+
+// ── Task 1.4: status ─────────────────────────────────────────────────────────────────────────
+
+test('status answers each store\'s live, review, held, batch from its own live commit, owed and holds', async () => {
+  const { root, c } = await imported();
+  const status = await releaseStatus(root);
+  const play = status.stores.play;
+  assert.equal(play.live.version, '1.2.14');
+  assert.equal(play.notesBase, short(c.E));
+  assert.equal(play.inReview, null);
+  assert.deepEqual(play.held.map((entry) => [entry.version, entry.state]), [['1.2.15', 'built']]);
+  // From E, bundled paths only, merges excluded: not F (backend), not the merge commit.
+  assert.deepEqual(play.batch.commits.map((entry) => entry.subject), ['feat: j', 'feat: i', 'feat: h', 'feat: g']);
+  assert.equal(play.batch.empty, false);
+  assert.equal(play.batchAge, daysFrom('2026-11-08'));
+  assert.equal(play.owed.length, 3);
+  const apple = status.stores['app-store'];
+  assert.equal(apple.notesBase, short(c.A));
+  assert.deepEqual(apple.inReview, { version: '1.2.13', state: 'in-review', since: '2026-12-01', days: 4 });
+  assert.deepEqual(apple.held.map((entry) => entry.version), ['1.2.15']);
+  assert.equal(apple.batch.count, 8);
+  assert.equal(apple.owed.length, 1);
+  assert.deepEqual(status.holds, [{ store: 'app-store', version: '1.2.13', since: '2026-12-01', paths: ['backend/'] }]);
+  // No verdict: nothing that offers, schedules or ranks a build, at any depth.
+  const keys = [];
+  const walk = (value) => {
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === 'object') for (const [key, inner] of Object.entries(value)) { keys.push(key); walk(inner); }
+  };
+  walk(status);
+  assert.deepEqual(keys.filter((key) => /offer|due|recommend|next/i.test(key)), []);
+});
+
+function daysFrom(date) {
+  return Math.round((Date.parse('2026-12-05T00:00:00Z') - Date.parse(`${date}T00:00:00Z`)) / 86_400_000);
+}
+
+test('status --at stops the batch, --merge names the touched paths, and no ledger answers {ledger:false}', async () => {
+  const { root, c } = await imported();
+  const at = await releaseStatus(root, { at: c.H });
+  assert.deepEqual(at.stores.play.batch.commits.map((entry) => entry.subject), ['feat: h', 'feat: g']);
+  const merged = await releaseStatus(root, { merge: c.merge });
+  assert.deepEqual(merged.touched, ['frontend/j.ts']);
+  assert.deepEqual(merged.touchedHold, []);
+  const { root: bare } = await repo();
+  assert.deepEqual(await releaseStatus(bare), { ledger: false });
+  const { status, json } = cli(bare, 'release', 'status');
+  assert.equal(status, 0);
+  assert.deepEqual(json, { ledger: false });
+});
+
+test('a live commit git cannot resolve answers batch: null with the reason, never an empty batch', async () => {
+  const { root } = await imported();
+  const text = (await ledgerText(root)).replace(/\| 1\.2\.14 \| 28677986 \| [0-9a-f]{12} \|/, '| 1.2.14 | 28677986 | 0123456789ab |');
+  await writeFile(path.join(root, LEDGER), text);
+  const status = await releaseStatus(root);
+  assert.equal(status.stores.play.batch, null);
+  assert.match(status.stores.play.batchReason, /does not resolve in this clone/);
+  assert.equal(status.stores['app-store'].batch.count, 8);
+});
+
+test('the CLI dispatches each verb, exits 1 on a refusal and leaves the ledger byte-identical', async () => {
+  const { root, c } = await imported();
+  const before = await ledgerText(root);
+  const refused = cli(root, 'release', 'record', 'app-store', '1.2.15', 'submitted');
+  assert.equal(refused.status, 1);
+  assert.equal(refused.json.refuse, true);
+  assert.equal(await ledgerText(root), before);
+  const recorded = cli(root, 'release', 'record', 'play', '1.2.16', 'built', '--commit', c.I, '--build', '9', '--date', '2026-12-05');
+  assert.equal(recorded.status, 0, recorded.stderr);
+  assert.equal(recorded.json.recorded, true);
+  const status = cli(root, 'release', 'status', '--at', c.H);
+  assert.equal(status.json.stores.play.batch.count, 2);
+  assert.equal(cli(root, 'release', 'record', 'play').status, 2);
 });

@@ -670,3 +670,85 @@ export async function releaseRecord(root, { store, version, state, build = null,
   await writeLedger(repository, ledger);
   return { recorded: true, store, version, state, created, filled, superseded };
 }
+
+// ── status ────────────────────────────────────────────────────────────────────────────────────
+
+const lastDate = (entry) => entry.history.at(-1)?.date ?? null;
+const underPath = (file, prefix) => {
+  const base = prefix.replace(/\/+$/, '');
+  return file === base || file.startsWith(`${base}/`);
+};
+
+function batchFor(repository, live, at, paths) {
+  const range = live ? `${live}..${at}` : at;
+  const log = gitText(repository, ['log', '--no-merges', '--format=%H%x09%ct%x09%s', range, '--', ...paths]);
+  if (log === null) return null;
+  const commits = log.split('\n').filter(Boolean).map((line) => {
+    const [sha, seconds, ...subject] = line.split('\t');
+    return { sha: sha.slice(0, COMMIT_LENGTH), date: new Date(Number(seconds) * 1000).toISOString().slice(0, 10), subject: subject.join('\t') };
+  });
+  return { count: commits.length, empty: commits.length === 0, commits };
+}
+
+// Facts only: the answer carries no key that proposes, schedules or ranks a build.
+export async function releaseStatus(root, { at = null, merge = null } = {}) {
+  const local = await readLedgerText(root);
+  if (local === null) return { ledger: false };
+  const repository = repositoryRoot(root) ?? root;
+  const { ledger, errors } = parseLedger(local);
+  if (errors.length) throw new Error(`${RELEASES_FILE} does not parse — ${errors[0]}`);
+  const stop = gitText(repository, ['rev-parse', '--verify', '--quiet', `${at ?? 'HEAD'}^{commit}`]);
+  if (!stop) throw new Error(`--at ${at ?? 'HEAD'} does not resolve to a commit`);
+  const atOid = stop.trim();
+  const day = today();
+  const batches = new Map();
+  const stores = {};
+  const holds = [];
+  for (const store of ledger.stores) {
+    const rows = ledger.versions[store];
+    const liveRow = rows.find((entry) => entry.state === 'live') ?? null;
+    const pending = rows.find((entry) => PENDING.has(entry.state)) ?? null;
+    const held = rows
+      .filter((entry) => HELD.has(entry.state) && (!liveRow || compareVersions(entry.version, liveRow.version) > 0))
+      .sort((a, b) => compareVersions(b.version, a.version))
+      .map((entry) => ({ version: entry.version, build: entry.build || null, commit: entry.commit || null, state: entry.state, since: lastDate(entry) }));
+    let batch;
+    let batchReason = null;
+    if (liveRow && !liveRow.commit) {
+      batch = null;
+      batchReason = `${STORES[store].name} ${liveRow.version} has no recorded commit`;
+    } else {
+      const base = liveRow ? liveRow.commit : null;
+      const key = base ?? '(root)';
+      if (!batches.has(key)) {
+        const resolvable = base === null || gitText(repository, ['rev-parse', '--verify', '--quiet', `${base}^{commit}`]);
+        batches.set(key, resolvable ? batchFor(repository, base, atOid, ledger.bundledPaths) : null);
+      }
+      batch = batches.get(key);
+      if (batch === null) batchReason = `the live commit ${base} does not resolve in this clone (shallow, or rewritten history)`;
+    }
+    const oldest = batch && batch.commits.length ? batch.commits.at(-1).date : null;
+    const since = pending ? lastDate(pending) : null;
+    stores[store] = {
+      name: STORES[store].name,
+      live: liveRow ? { version: liveRow.version, build: liveRow.build || null, commit: liveRow.commit || null, since: lastDate(liveRow) } : null,
+      inReview: pending ? { version: pending.version, state: pending.state, since, days: since ? daysBetween(since, day) : null } : null,
+      held,
+      batch,
+      ...(batchReason ? { batchReason } : {}),
+      notesBase: liveRow?.commit || null,
+      batchAge: oldest ? daysBetween(oldest, day) : null,
+      owed: ledger.owed.filter((entry) => entry.stores.includes(store)).map((entry) => ({ id: entry.id, check: entry.check, plan: entry.plan || null, resume: entry.resume || null })),
+    };
+    if (pending) holds.push({ store, version: pending.version, since, paths: ledger.holdPaths });
+  }
+  const answer = { ledger: true, file: RELEASES_FILE, today: day, at: atOid.slice(0, COMMIT_LENGTH), bundledPaths: ledger.bundledPaths, stores, holds };
+  if (merge !== null) {
+    const changed = gitText(repository, ['diff', '--name-only', `${merge}^1`, merge]);
+    if (changed === null) throw new Error(`--merge ${merge} does not resolve to a commit with a first parent`);
+    const files = changed.split('\n').filter(Boolean);
+    answer.touched = files.filter((file) => ledger.bundledPaths.some((prefix) => underPath(file, prefix)));
+    answer.touchedHold = files.filter((file) => ledger.holdPaths.some((prefix) => underPath(file, prefix)));
+  }
+  return answer;
+}
