@@ -831,3 +831,19 @@ test('a device-only step is carried to the landing as a (user) rollout line, and
   const check = await branchCheck(fixture.root, fixture.relative);
   assert.ok(check.unit.rollout.some((entry) => entry.step === carried && entry.source === 'Phase 1'));
 });
+
+test('a store project carries a device-only step as a (store) rollout line, and a bare line is still refused', async () => {
+  const fixture = await unit([]);
+  const step = '[build on the phone] open the menu → expect: it clears the status bar';
+  await pauseForManual(fixture, [step]);
+  await assert.rejects(confirm(fixture, { phase: 1, manual: [{ step, carried: 'open the menu on the next build' }] }), /"\(user\) ", "\(store\) " or "\(store: <stores>\) "/);
+  const carried = '(store: play, app-store) Open the menu: it clears the status bar';
+  const written = await confirm(fixture, { phase: 1, manual: [{ step, carried }] });
+  assert.equal(written.status, 'completed');
+  assert.deepEqual(written.manualCarried, [carried]);
+  const text = await readFile(fixture.file, 'utf8');
+  assert.ok(text.includes(`- ${step} — → rollout (store: play, app-store): device-native, carried to the landing`));
+  assert.ok(text.includes(`**Rollout:**\n- ${carried}`));
+  const check = await branchCheck(fixture.root, fixture.relative);
+  assert.ok(check.unit.rollout.some((entry) => entry.step === carried && entry.source === 'Phase 1'));
+});

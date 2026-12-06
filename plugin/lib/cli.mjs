@@ -9,7 +9,7 @@ import { ABANDONED_LINE, AMENDMENT_LINE, REVIEWED_AT_LINE, atomicWrite, autoStep
 import { canonicalPlanSlug, telemetryOptedOut } from '../scripts/hook-io.mjs';
 import { expertiseMatch, expertiseRead } from './expertise.mjs';
 import { intakeInventory, scanDocs } from './intake.mjs';
-import { RELEASES_FILE, ledgerFindings, notesCheck, readLedgerText, releaseBump, releaseImport, releaseInit, releaseOwe, releaseRecord, releaseSettle, releaseStatus, repositoryRoot } from './releases.mjs';
+import { RELEASES_FILE, STORE_TAG, ledgerFindings, notesCheck, readLedgerText, releaseBump, releaseImport, releaseInit, releaseOwe, releaseRecord, releaseSettle, releaseStatus, repositoryRoot } from './releases.mjs';
 import { MIN_SAMPLE_RUNS, compareTelemetry, discoverTelemetryFiles, renderTelemetrySummary, repoKey, summarizeTelemetry, trendWindow } from './telemetry.mjs';
 
 // The expertise reader lives in its own module so a hook can import it without this file; the CLI
@@ -1834,8 +1834,9 @@ export function planContext(plan, next) {
 // both halves of a pause states them the same way.
 //
 // A step only the user's own device can show is settled the other way: `carried` is the `(user)`
-// rollout line that puts it to them once, after the merge. The CLI checks the shape — exactly one of
-// the two, and a carried line tagged `(user)` — never whether the step is device-native; that
+// rollout line that puts it to them once, after the merge — or, in a store project, the `(store)` line
+// owed on the next store build. The CLI checks the shape — exactly one of the two, and a carried line
+// tagged `(user)`, `(store)` or `(store: <stores>)` — never whether the step is device-native; that
 // judgment is the caller's. Before this, a pause on such a step had no exit but an observation the
 // user could not make where they stood, or abandoning a plan whose work had shipped.
 function validateManual(value) {
@@ -1856,8 +1857,8 @@ function validateManual(value) {
     if (observed && !fieldText(item.observed)) {
       throw new Error(structuralOffender(item.observed) ? `--confirm manual "observed" ${STRUCTURAL_REFUSAL}` : '--confirm manual "observed" must be what you actually saw, naming the instrument that saw it — never a restatement of the step');
     }
-    if (carried && (!fieldText(item.carried) || !/^\(user\)\s+\S/.test(item.carried))) {
-      throw new Error(structuralOffender(item.carried) ? `--confirm manual "carried" ${STRUCTURAL_REFUSAL}` : '--confirm manual "carried" must be one rollout line starting "(user) ", worded as the result the user confirms on their device');
+    if (carried && (!fieldText(item.carried) || !(/^\(user\)\s+\S/.test(item.carried) || STORE_TAG.test(item.carried)))) {
+      throw new Error(structuralOffender(item.carried) ? `--confirm manual "carried" ${STRUCTURAL_REFUSAL}` : '--confirm manual "carried" must be one rollout line starting "(user) ", "(store) " or "(store: <stores>) ", worded as the result the user confirms on their device');
     }
   }
 }
@@ -2073,7 +2074,7 @@ export async function resolveBlock(root, planPath, confirmJson = null) {
     next.splice(manualField.line, manualField.last - manualField.line + 1,
       `**Manual verification:** confirmed ${today}`,
       ...observations.map((item) => (Object.hasOwn(item, 'carried')
-        ? `- ${item.step} — → rollout (user): device-native, carried to the landing`
+        ? `- ${item.step} — → rollout ${item.carried.match(/^\([^)]*\)/)[0]}: device-native, carried to the landing`
         : `- ${item.step} — ${item.observed}`)));
     // A carried step lands in the entry's own `**Rollout:**` list, which `esq branch check` collects
     // into `unit.rollout` — so `/esq:land` asks it once, after the merge, with the unit's other steps.
