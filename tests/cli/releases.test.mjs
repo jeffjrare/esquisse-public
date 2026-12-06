@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { parseLedger, renderLedger } from '../../plugin/lib/releases.mjs';
+import { legacyState, parseLedger, releaseImport, releaseInit, renderLedger } from '../../plugin/lib/releases.mjs';
 
 // `docs/RELEASES.md` in real throwaway repositories: every commit the ledger stores is resolved by
 // git and every batch is a real `git log`, so a stub would only agree with itself. The legacy fixture
@@ -107,4 +107,66 @@ test('a rendered ledger parses back to the same data, and a bad cell is named', 
   assert.match(found, /State `shipped` is not one of/);
   assert.match(found, /locale `fr` is not one of Google Play's listing codes \(list as of 2026-12-05\) — Google Play spells it fr-CA or fr-FR/);
   assert.match(parseLedger(text.replace('**Stores:** play, app-store', '**Stores:** play, amazon')).errors.join('\n'), /unknown store `amazon`/);
+});
+
+// ── Task 1.2: init and import ────────────────────────────────────────────────────────────────
+
+test('init writes the header and each live baseline, and refuses a second init or a non-store locale', async () => {
+  const { root, c } = await repo();
+  const result = await releaseInit(root, JSON.stringify({ ...CONFIG, live: { play: { version: '1.2.14', commit: c.E, build: 28677986, date: '2026-11-29' } } }));
+  assert.equal(result.initialized, true);
+  const text = await ledgerText(root);
+  assert.match(text, /\*\*Locales:\*\* play: fr-CA \(default\), en-CA, en-US · app-store: fr-CA \(primary\), en-US/);
+  assert.match(text, new RegExp(`\\| 1\\.2\\.14 \\| 28677986 \\| ${short(c.E)} \\| live \\| live 2026-11-29 \\|`));
+  assert.match((await releaseInit(root, JSON.stringify(CONFIG))).reason, /already exists/);
+  const { root: other } = await repo();
+  const refused = await releaseInit(other, JSON.stringify({ ...CONFIG, locales: { play: ['fr'] } }));
+  assert.match(refused.reason, /Google Play spells it fr-CA or fr-FR/);
+  assert.match((await releaseInit(other, JSON.stringify({ ...CONFIG, stores: ['play', 'amazon'] }))).reason, /unknown store `amazon`/);
+  await assert.rejects(readFile(path.join(other, LEDGER)), { code: 'ENOENT' });
+});
+
+test('the legacy lexicon maps leading words and refuses what it cannot place', () => {
+  assert.equal(legacyState('built — held'), 'built');
+  assert.equal(legacyState('live 2026-11-29'), 'live');
+  assert.equal(legacyState('live (superseded)'), 'superseded');
+  assert.equal(legacyState('live 2026-11-21 (superseded)'), 'superseded');
+  assert.equal(legacyState('internal (TestFlight), held'), 'internal');
+  assert.equal(legacyState('internal, skipped'), 'skipped');
+  assert.equal(legacyState('in review — rejected 5.6 2026-12-01, resubmitted same day'), 'in-review');
+  assert.equal(legacyState('skipped (crashed at launch, internal only)'), 'skipped');
+  assert.equal(legacyState('waiting on the owner'), null);
+});
+
+test('import reads the legacy tables into the ledger, and an unmappable state is refused byte-identically', async () => {
+  const { root, c } = await imported();
+  const { ledger, errors } = parseLedger(await ledgerText(root));
+  assert.deepEqual(errors, []);
+  const play = Object.fromEntries(ledger.versions.play.map((entry) => [entry.version, entry]));
+  assert.equal(play['1.2.14'].state, 'live');
+  assert.equal(play['1.2.14'].commit, short(c.E));
+  assert.deepEqual(play['1.2.14'].history, [{ state: 'built', date: '2026-11-28' }, { state: 'live', date: '2026-11-29' }]);
+  assert.equal(play['1.2.13'].state, 'superseded');
+  assert.equal(play['1.2.6'].commit, '');
+  const apple = Object.fromEntries(ledger.versions['app-store'].map((entry) => [entry.version, entry]));
+  assert.equal(apple['1.2.13'].state, 'in-review');
+  assert.equal(apple['1.2.13'].history.at(-1).date, '2026-12-01');
+  assert.equal(apple['1.2.14'].state, 'skipped');
+  assert.equal(apple['1.2.7'].state, 'superseded');
+  assert.equal(ledger.owed.length, 3);
+  assert.deepEqual(ledger.owed[0].stores, ['play', 'app-store']);
+  assert.equal(ledger.owed[0].step, '4');
+  assert.equal(ledger.owed[0].resume, '/esq:land docs/plans/2026-11-28-menu-full-screen.md --from 5');
+  assert.equal(ledger.owed[2].plan, '');
+
+  const { root: fresh, c: commits } = await repo();
+  await releaseInit(fresh, JSON.stringify(CONFIG));
+  const before = await ledgerText(fresh);
+  const legacy = (await readFile(LEGACY, 'utf8')).replace(/\{\{([A-J])\}\}/g, (_, key) => commits[key].slice(0, 8)).replace('| internal, skipped |', '| parked for later |');
+  await writeFile(path.join(fresh, 'legacy.md'), legacy);
+  const refused = await releaseImport(fresh, 'legacy.md');
+  assert.equal(refused.refuse, true);
+  assert.match(refused.reason, /line \d+: State `parked for later` maps to none of/);
+  assert.equal(await ledgerText(fresh), before);
+  assert.match((await releaseImport(root, 'legacy.md')).reason, /already holds rows/);
 });

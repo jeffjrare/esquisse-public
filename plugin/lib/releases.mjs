@@ -314,3 +314,282 @@ export async function writeLedger(repository, ledger, { create = false } = {}) {
   try { await link(temporary, file); }
   finally { await unlink(temporary).catch(() => {}); }
 }
+
+// ── git ───────────────────────────────────────────────────────────────────────────────────────
+
+function gitText(repository, args) {
+  try {
+    return execFileSync('git', ['-C', repository, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  } catch { return null; }
+}
+
+export function repositoryRoot(root) {
+  const top = gitText(root, ['rev-parse', '--show-toplevel']);
+  return top === null ? null : top.trim();
+}
+
+// A commit stored in the ledger: resolved at write time, kept as a 12-hex abbreviation.
+export function resolveCommit(repository, value) {
+  if (typeof value !== 'string' || value.trim() === '' || value.startsWith('-')) return null;
+  const oid = gitText(repository, ['rev-parse', '--verify', '--quiet', `${value.trim()}^{commit}`]);
+  return oid ? oid.trim().slice(0, COMMIT_LENGTH) : null;
+}
+
+function refusal(reason) {
+  return { refuse: true, reason };
+}
+
+async function loadLedger(repository, verb) {
+  const text = await readLedgerText(repository);
+  if (text === null) return { refused: refusal(`esq release ${verb}: no ${RELEASES_FILE} — run \`esq release init\` first. Nothing was written.`) };
+  const { ledger, errors } = parseLedger(text);
+  if (errors.length) return { refused: refusal(`esq release ${verb}: ${RELEASES_FILE} does not parse — ${errors[0]}${errors.length > 1 ? ` (and ${errors.length - 1} more; run \`esq validate\`)` : ''}. Nothing was written.`) };
+  return { ledger };
+}
+
+export const owedId = (plan, text) => `S-${createHash('sha1').update(`${plan}\n${text}`).digest('hex').slice(0, 6)}`;
+
+// ── init ──────────────────────────────────────────────────────────────────────────────────────
+
+const INIT_KEYS = ['stores', 'bundledPaths', 'holdPaths', 'versionFile', 'build', 'notes', 'locales', 'live'];
+const LIVE_KEYS = ['version', 'commit', 'build', 'date'];
+
+export async function releaseInit(root, json) {
+  const repository = repositoryRoot(root);
+  if (!repository) return refusal('esq release init: not inside a git working tree. Nothing was written.');
+  const fail = (reason) => refusal(`esq release init: ${reason}. Nothing was written.`);
+  if (await readLedgerText(repository) !== null) return fail(`${RELEASES_FILE} already exists`);
+  let value;
+  try { value = JSON.parse(json); } catch (error) { return fail(`invalid JSON — ${error.message}`); }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return fail('the payload must be one object');
+  for (const key of Object.keys(value)) if (!INIT_KEYS.includes(key)) return fail(`unknown key "${key}" — accepted: ${INIT_KEYS.join(', ')}`);
+  const stores = value.stores;
+  if (!Array.isArray(stores) || stores.length === 0) return fail('"stores" must be a non-empty array');
+  for (const store of stores) if (!STORES[store]) return fail(`unknown store \`${store}\` — known: ${Object.keys(STORES).join(', ')}`);
+  if (new Set(stores).size !== stores.length) return fail('"stores" names a store twice');
+  const paths = (key) => {
+    const entries = value[key] ?? [];
+    if (!Array.isArray(entries) || !entries.every((entry) => typeof entry === 'string' && entry.trim() !== '' && !/[`,|]/.test(entry))) return null;
+    return entries.map((entry) => entry.trim());
+  };
+  const bundledPaths = paths('bundledPaths');
+  const holdPaths = paths('holdPaths');
+  if (bundledPaths === null) return fail('"bundledPaths" must be an array of repository paths');
+  if (holdPaths === null) return fail('"holdPaths" must be an array of repository paths');
+  if (value.versionFile !== undefined && (typeof value.versionFile !== 'string' || /[`|]/.test(value.versionFile))) return fail('"versionFile" must be a repository path');
+  const build = value.build ?? {};
+  if (typeof build !== 'object' || Array.isArray(build)) return fail('"build" must be an object of store → command');
+  for (const [store, command] of Object.entries(build)) {
+    if (!stores.includes(store)) return fail(`"build" names store \`${store}\`, not in "stores"`);
+    if (typeof command !== 'string' || command.trim() === '' || /[\n\r]/.test(command)) return fail(`"build".${store} must be a one-line command`);
+  }
+  if (value.notes !== undefined && (typeof value.notes !== 'string' || /[`|\n]/.test(value.notes))) return fail('"notes" must be a path pattern');
+  const locales = value.locales ?? {};
+  if (typeof locales !== 'object' || Array.isArray(locales)) return fail('"locales" must be an object of store → [codes], the default first');
+  for (const [store, codes] of Object.entries(locales)) {
+    if (!stores.includes(store)) return fail(`"locales" names store \`${store}\`, not in "stores"`);
+    if (!Array.isArray(codes) || codes.length === 0) return fail(`"locales".${store} must be a non-empty array`);
+    for (const code of codes) {
+      const problem = typeof code === 'string' ? localeRefusal(store, code) : 'a locale must be a string';
+      if (problem) return fail(`${STORES[store].name}: ${problem}`);
+    }
+  }
+  const ledger = {
+    stores,
+    bundledPaths,
+    holdPaths,
+    versionFile: value.versionFile ? value.versionFile.trim() : null,
+    build: Object.fromEntries(Object.entries(build).map(([store, command]) => [store, command.trim()])),
+    notes: value.notes ? value.notes.trim() : DEFAULT_NOTES,
+    locales,
+    versions: Object.fromEntries(stores.map((store) => [store, []])),
+    owed: [],
+    settled: [],
+  };
+  const live = value.live ?? {};
+  if (typeof live !== 'object' || Array.isArray(live)) return fail('"live" must be an object of store → {version, commit, build?, date?}');
+  for (const [store, entry] of Object.entries(live)) {
+    if (!stores.includes(store)) return fail(`"live" names store \`${store}\`, not in "stores"`);
+    if (entry === null || typeof entry !== 'object') return fail(`"live".${store} must be an object`);
+    for (const key of Object.keys(entry)) if (!LIVE_KEYS.includes(key)) return fail(`"live".${store}: unknown key "${key}" — accepted: ${LIVE_KEYS.join(', ')}`);
+    if (!VERSION.test(entry.version ?? '')) return fail(`"live".${store}.version must be a dotted number`);
+    const commit = resolveCommit(repository, entry.commit);
+    if (!commit) return fail(`"live".${store}.commit ${JSON.stringify(entry.commit ?? null)} does not resolve to a commit`);
+    if (entry.build !== undefined && !/^\d+$/.test(String(entry.build))) return fail(`"live".${store}.build must be a number`);
+    const date = entry.date ?? today();
+    if (!DATE.test(date)) return fail(`"live".${store}.date must be YYYY-MM-DD`);
+    ledger.versions[store].push({ version: entry.version, build: entry.build === undefined ? '' : String(entry.build), commit, state: 'live', history: [{ state: 'live', date }] });
+  }
+  const crossed = crossStoreConflict(ledger);
+  if (crossed) return fail(crossed);
+  await writeLedger(repository, ledger, { create: true });
+  return { initialized: true, file: RELEASES_FILE, stores, live: Object.fromEntries(Object.entries(ledger.versions).map(([store, rows]) => [store, rows[0]?.version ?? null])) };
+}
+
+function crossStoreConflict(ledger) {
+  const seen = new Map();
+  for (const store of ledger.stores) {
+    for (const entry of ledger.versions[store] ?? []) {
+      if (!entry.commit) continue;
+      const prior = seen.get(entry.version);
+      if (prior && !sameCommit(prior.commit, entry.commit)) return `version ${entry.version} is ${prior.store} at ${prior.commit} and ${store} at ${entry.commit} — one version is one commit across stores`;
+      if (!prior) seen.set(entry.version, { store, commit: entry.commit });
+    }
+  }
+  return null;
+}
+
+const sameCommit = (a, b) => a.startsWith(b) || b.startsWith(a);
+
+// ── import ────────────────────────────────────────────────────────────────────────────────────
+
+// The legacy state lexicon: each comma-separated segment (commas in parentheses excepted) of a state cell is matched on its leading
+// words, and the cell's state is the last segment that maps. `live (superseded)` — with or without a
+// date between the two words — is one entry. A cell no segment maps is refused, never guessed.
+const LEXICON = [
+  [/^live\b[^,]*\(superseded\)/i, 'superseded'],
+  [/^in[ -]review\b/i, 'in-review'],
+  [/^built\b/i, 'built'],
+  [/^internal\b/i, 'internal'],
+  [/^submitted\b/i, 'submitted'],
+  [/^rejected\b/i, 'rejected'],
+  [/^approved\b/i, 'approved'],
+  [/^live\b/i, 'live'],
+  [/^skipped\b/i, 'skipped'],
+];
+
+export function legacyState(text) {
+  let state = null;
+  // Commas inside parentheses are the cell's aside, never a segment boundary.
+  const segments = [];
+  let depth = 0;
+  let current = '';
+  for (const char of text) {
+    if (char === '(') depth += 1;
+    if (char === ')') depth = Math.max(0, depth - 1);
+    if (char === ',' && depth === 0) { segments.push(current); current = ''; continue; }
+    current += char;
+  }
+  segments.push(current);
+  for (const segment of segments) {
+    const trimmed = segment.trim();
+    const found = LEXICON.find(([pattern]) => pattern.test(trimmed));
+    if (found) state = found[1];
+  }
+  return state;
+}
+
+const LEGACY_STORE = [[/google play|\bplay\b|android/i, 'play'], [/app store|\bios\b|apple|testflight/i, 'app-store']];
+const LEGACY_OWED_STORE = [[/^(?:both|all)$/i, null], [/^(?:android|play|google play)$/i, 'play'], [/^(?:ios|app store|app-store|apple)$/i, 'app-store']];
+const LEGACY_CLOSE = /^`?\/esq:land (\S+) --from (\d+)`?$/;
+
+function legacyTables(lines) {
+  const sections = [];
+  let heading = null;
+  lines.forEach((line, index) => {
+    const match = line.match(/^#{2,3} (.+?)\s*$/);
+    if (match) { heading = { text: match[1], line: index + 1, table: null }; sections.push(heading); return; }
+    if (heading && heading.table === null && line.trim().startsWith('|')) {
+      const header = splitRow(line);
+      const rows = [];
+      let at = index + 2;
+      for (; at < lines.length && lines[at].trim().startsWith('|'); at += 1) rows.push({ line: at + 1, cells: splitRow(lines[at]) });
+      heading.table = { header, rows };
+    }
+  });
+  return sections.filter((section) => section.table);
+}
+
+export async function releaseImport(root, legacyPath) {
+  const repository = repositoryRoot(root);
+  if (!repository) return refusal('esq release import: not inside a git working tree. Nothing was written.');
+  const fail = (reason) => refusal(`esq release import: ${reason}. Nothing was written.`);
+  const loaded = await loadLedger(repository, 'import');
+  if (loaded.refused) return loaded.refused;
+  const { ledger } = loaded;
+  if (Object.values(ledger.versions).some((rows) => rows.length > 0) || ledger.owed.length || ledger.settled.length) {
+    return fail(`${RELEASES_FILE} already holds rows — import needs an initialized, empty ledger (\`esq release init\` with no "live")`);
+  }
+  let text;
+  try { text = await readFile(path.resolve(root, legacyPath), 'utf8'); }
+  catch (error) { return fail(`cannot read ${legacyPath} — ${error.code ?? error.message}`); }
+  const lines = text.split('\n');
+  const imported = Object.fromEntries(ledger.stores.map((store) => [store, []]));
+  let owedRows = 0;
+  for (const section of legacyTables(lines)) {
+    const { header, rows } = section.table;
+    const column = (...names) => header.findIndex((name) => names.some((candidate) => candidate.toLowerCase() === name.toLowerCase()));
+    if (/owed/i.test(section.text) && column('Check') >= 0) {
+      const checkAt = column('Check');
+      const storeAt = column('Store', 'Stores');
+      const closeAt = column('Close with', 'Resume');
+      if (storeAt < 0 || closeAt < 0) return fail(`the owed table under \`${section.text}\` (line ${section.line}) needs Store and Close with columns`);
+      for (const { line, cells } of rows) {
+        const check = cells[checkAt] ?? '';
+        const storeCell = (cells[storeAt] ?? '').trim();
+        const mapped = LEGACY_OWED_STORE.find(([pattern]) => pattern.test(storeCell));
+        if (!mapped) return fail(`line ${line}: store \`${storeCell}\` is not both, Android or iOS`);
+        const stores = mapped[1] === null ? [...ledger.stores] : [mapped[1]];
+        if (!stores.every((store) => ledger.stores.includes(store))) return fail(`line ${line}: store \`${storeCell}\` is not in **Stores:**`);
+        const close = (cells[closeAt] ?? '').trim();
+        let plan = '';
+        let step = '';
+        let resume = '';
+        if (!blank(close)) {
+          const match = close.match(LEGACY_CLOSE);
+          if (!match) return fail(`line ${line}: Close with \`${close}\` is not \`/esq:land <plan> --from <n>\` or —`);
+          plan = match[1];
+          step = String(Number(match[2]) - 1);
+          resume = `/esq:land ${match[1]} --from ${match[2]}`;
+        }
+        ledger.owed.push({ id: owedId(plan, check), check, stores, plan, step, resume });
+        owedRows += 1;
+      }
+      continue;
+    }
+    const versionAt = column('Version');
+    const stateAt = column('State');
+    if (versionAt < 0 || stateAt < 0) continue;
+    const storeMatch = LEGACY_STORE.find(([pattern]) => pattern.test(section.text));
+    if (!storeMatch) return fail(`the table under \`${section.text}\` (line ${section.line}) names no known store in its heading`);
+    const store = storeMatch[1];
+    if (!ledger.stores.includes(store)) return fail(`the table under \`${section.text}\` (line ${section.line}) is ${STORES[store].name}, not in **Stores:**`);
+    const buildAt = column('Build', 'versionCode');
+    const commitAt = column('Commit', 'main');
+    const builtAt = column('Built');
+    for (const { line, cells } of rows) {
+      const version = (cells[versionAt] ?? '').trim();
+      if (!VERSION.test(version)) return fail(`line ${line}: Version \`${version}\` is not a dotted number`);
+      const stateCell = (cells[stateAt] ?? '').trim();
+      const state = legacyState(stateCell);
+      if (!state) return fail(`line ${line}: State \`${stateCell}\` maps to none of ${LEXICON.map(([, name]) => name).filter((name, index, all) => all.indexOf(name) === index).join(', ')}`);
+      const buildCell = buildAt < 0 ? '' : (cells[buildAt] ?? '').trim();
+      if (!blank(buildCell) && !/^\d+$/.test(buildCell)) return fail(`line ${line}: build \`${buildCell}\` is not a number`);
+      const commitCell = commitAt < 0 ? '' : (cells[commitAt] ?? '').trim();
+      let commit = '';
+      if (!blank(commitCell)) {
+        commit = resolveCommit(repository, commitCell);
+        if (!commit) return fail(`line ${line}: commit \`${commitCell}\` does not resolve in this repository`);
+      }
+      const built = builtAt < 0 ? '' : (cells[builtAt] ?? '').trim();
+      const history = [];
+      if (DATE.test(built)) history.push({ state: 'built', date: built });
+      const dates = stateCell.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
+      const stamp = dates.at(-1) ?? (DATE.test(built) ? built : null);
+      if (state !== 'built' && stamp) history.push({ state, date: stamp });
+      if (imported[store].some((entry) => entry.version === version)) return fail(`line ${line}: version ${version} appears twice for ${STORES[store].name}`);
+      imported[store].push({ version, build: blank(buildCell) ? '' : buildCell, commit, state, history });
+    }
+  }
+  for (const store of ledger.stores) {
+    const pending = imported[store].filter((entry) => PENDING.has(entry.state));
+    if (pending.length > 1) return fail(`${STORES[store].name} would have ${pending.length} versions pending review (${pending.map((entry) => entry.version).join(', ')})`);
+    const live = imported[store].filter((entry) => entry.state === 'live');
+    if (live.length > 1) return fail(`${STORES[store].name} would have ${live.length} versions live (${live.map((entry) => entry.version).join(', ')})`);
+  }
+  // History is imported as it happened, a version split across two commits included: the one-commit
+  // rule guards every new write (`record`), never the record of the past it exists to prevent.
+  ledger.versions = imported;
+  await writeLedger(repository, ledger);
+  return { imported: true, file: RELEASES_FILE, versions: Object.fromEntries(ledger.stores.map((store) => [store, imported[store].length])), owed: owedRows };
+}
