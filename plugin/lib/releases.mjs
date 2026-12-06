@@ -593,3 +593,80 @@ export async function releaseImport(root, legacyPath) {
   await writeLedger(repository, ledger);
   return { imported: true, file: RELEASES_FILE, versions: Object.fromEntries(ledger.stores.map((store) => [store, imported[store].length])), owed: owedRows };
 }
+
+// ── record ────────────────────────────────────────────────────────────────────────────────────
+
+export async function releaseRecord(root, { store, version, state, build = null, commit = null, date = null, note = null }) {
+  const repository = repositoryRoot(root);
+  if (!repository) return refusal('esq release record: not inside a git working tree. Nothing was written.');
+  const fail = (reason) => refusal(`esq release record: ${reason}. Nothing was written.`);
+  const loaded = await loadLedger(repository, 'record');
+  if (loaded.refused) return loaded.refused;
+  const { ledger } = loaded;
+  if (!ledger.stores.includes(store)) return fail(`store \`${store}\` is not in **Stores:** (${ledger.stores.join(', ')})`);
+  if (!VERSION.test(version ?? '')) return fail(`version \`${version}\` is not a dotted number`);
+  if (!STATES.includes(state) || state === 'superseded') return fail(`state \`${state}\` is not one of ${STATES.filter((name) => name !== 'superseded').join(', ')}`);
+  if (build !== null && !/^\d+$/.test(build)) return fail(`--build \`${build}\` is not a number`);
+  const when = date ?? today();
+  if (!DATE.test(when)) return fail('--date must be YYYY-MM-DD');
+  if (note !== null && (note.trim() === '' || /[|·()\n\r]/.test(note))) return fail('--note must be one line without `|`, `·` or parentheses');
+  let resolved = null;
+  if (commit !== null) {
+    resolved = resolveCommit(repository, commit);
+    if (!resolved) return fail(`--commit \`${commit}\` does not resolve to a commit`);
+  }
+  const rows = ledger.versions[store];
+  const existing = rows.find((entry) => entry.version === version);
+  // One version is one commit across stores, checked before anything about this store.
+  const effective = resolved ?? existing?.commit ?? '';
+  if (effective) {
+    for (const other of ledger.stores) {
+      if (other === store) continue;
+      const twin = ledger.versions[other].find((entry) => entry.version === version);
+      if (twin?.commit && !sameCommit(twin.commit, effective)) return fail(`${STORES[other].name} ${version} is at ${twin.commit}, not ${effective} — one version is one commit across stores`);
+    }
+  }
+  if (PENDING.has(state)) {
+    const pending = rows.find((entry) => entry.version !== version && PENDING.has(entry.state));
+    if (pending) {
+      const since = pending.history.at(-1)?.date;
+      return fail(`${STORES[store].name} ${pending.version} is ${pending.state}${since ? ` since ${since}` : ''} — a store takes one review at a time`);
+    }
+  }
+  let created = false;
+  let target = existing;
+  if (!existing) {
+    if (!ENTRY_STATES.includes(state)) return fail(`${STORES[store].name} has no ${version} — a new version enters as ${ENTRY_STATES.join(' or ')}`);
+    const highest = rows.reduce((top, entry) => (top === null || compareVersions(entry.version, top) > 0 ? entry.version : top), null);
+    if (highest !== null && compareVersions(version, highest) <= 0) return fail(`${version} is not greater than ${STORES[store].name}'s highest, ${highest}`);
+    target = { version, build: '', commit: '', state, history: [] };
+    created = true;
+  } else if (existing.state !== state && !TRANSITIONS[existing.state].includes(state)) {
+    const legal = TRANSITIONS[existing.state];
+    return fail(`${STORES[store].name} ${version} is ${existing.state}; ${existing.state} → ${state} is not a legal transition${legal.length ? ` (legal: ${legal.join(', ')})` : ''}`);
+  }
+  // A filled Build or Commit cell never changes; a blank one is filled.
+  if (build !== null && target.build && target.build !== build) return fail(`${STORES[store].name} ${version}'s Build is ${target.build}, not ${build} — a filled cell is never changed`);
+  if (resolved !== null && target.commit && !sameCommit(target.commit, resolved)) return fail(`${STORES[store].name} ${version}'s Commit is ${target.commit}, not ${resolved} — a filled cell is never changed`);
+  const filled = [];
+  if (build !== null && !target.build) { target.build = build; filled.push('build'); }
+  if (resolved !== null && !target.commit) { target.commit = resolved; filled.push('commit'); }
+  const transitioned = created || target.state !== state;
+  let superseded = null;
+  if (transitioned) {
+    target.state = state;
+    target.history.push({ state, date: when, ...(note ? { note } : {}) });
+    if (state === 'live') {
+      const previous = rows.find((entry) => entry !== target && entry.state === 'live');
+      if (previous) {
+        previous.state = 'superseded';
+        previous.history.push({ state: 'superseded', date: when });
+        superseded = previous.version;
+      }
+    }
+  }
+  if (created) rows.push(target);
+  if (!transitioned && filled.length === 0) return { recorded: false, unchanged: true, store, version, state };
+  await writeLedger(repository, ledger);
+  return { recorded: true, store, version, state, created, filled, superseded };
+}

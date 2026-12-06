@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { legacyState, parseLedger, releaseImport, releaseInit, renderLedger } from '../../plugin/lib/releases.mjs';
+import { legacyState, parseLedger, releaseImport, releaseInit, releaseRecord, renderLedger } from '../../plugin/lib/releases.mjs';
 
 // `docs/RELEASES.md` in real throwaway repositories: every commit the ledger stores is resolved by
 // git and every batch is a real `git log`, so a stub would only agree with itself. The legacy fixture
@@ -169,4 +169,51 @@ test('import reads the legacy tables into the ledger, and an unmappable state is
   assert.match(refused.reason, /line \d+: State `parked for later` maps to none of/);
   assert.equal(await ledgerText(fresh), before);
   assert.match((await releaseImport(root, 'legacy.md')).reason, /already holds rows/);
+});
+
+// ── Task 1.3: record ─────────────────────────────────────────────────────────────────────────
+
+test('record refuses a submission over a pending review, and a version at another commit on another store', async () => {
+  const { root, c } = await imported();
+  const before = await ledgerText(root);
+  const stacked = await releaseRecord(root, { store: 'app-store', version: '1.2.15', state: 'submitted' });
+  assert.equal(stacked.refuse, true);
+  assert.match(stacked.reason, /App Store 1\.2\.13 is in-review since 2026-12-01 — a store takes one review at a time/);
+  const split = await releaseRecord(root, { store: 'play', version: '1.2.15', state: 'built', commit: c.I });
+  assert.match(split.reason, /App Store 1\.2\.15 is at [0-9a-f]{12}, not [0-9a-f]{12} — one version is one commit across stores/);
+  assert.equal((await releaseRecord(root, { store: 'play', version: '1.2.16', state: 'built', commit: c.I })).recorded, true);
+  assert.match((await releaseRecord(root, { store: 'app-store', version: '1.2.16', state: 'built', commit: c.J })).reason, /Google Play 1\.2\.16 is at/);
+  assert.notEqual(await ledgerText(root), before);
+});
+
+test('record refuses a version not above the highest, an illegal transition and an unresolvable commit, byte-identically', async () => {
+  const { root } = await imported();
+  const before = await ledgerText(root);
+  assert.equal((await releaseRecord(root, { store: 'play', version: '1.2.15', state: 'internal' })).recorded, true);
+  const after = await ledgerText(root);
+  assert.match((await releaseRecord(root, { store: 'play', version: '1.2.14.1', state: 'built' })).reason, /1\.2\.14\.1 is not greater than Google Play's highest, 1\.2\.15/);
+  assert.match((await releaseRecord(root, { store: 'play', version: '1.2.15', state: 'live' })).reason, /internal → live is not a legal transition \(legal: submitted, skipped\)/);
+  assert.match((await releaseRecord(root, { store: 'play', version: '1.3.0', state: 'submitted' })).reason, /a new version enters as built or internal/);
+  assert.match((await releaseRecord(root, { store: 'play', version: '1.3.0', state: 'built', commit: 'deadbeefdead' })).reason, /does not resolve to a commit/);
+  assert.match((await releaseRecord(root, { store: 'play', version: '1.2.15', state: 'internal', build: '1' })).reason, /a filled cell is never changed/);
+  assert.equal(await ledgerText(root), after);
+  assert.notEqual(before, after);
+});
+
+test('live supersedes the previous live, and an older version still moves after a newer one is built', async () => {
+  const { root } = await imported();
+  const result = await releaseRecord(root, { store: 'app-store', version: '1.2.13', state: 'live', date: '2026-12-04' });
+  assert.equal(result.recorded, true);
+  assert.equal(result.superseded, '1.2.10');
+  const { ledger } = parseLedger(await ledgerText(root));
+  const apple = Object.fromEntries(ledger.versions['app-store'].map((entry) => [entry.version, entry]));
+  assert.equal(apple['1.2.13'].state, 'live');
+  assert.equal(apple['1.2.10'].state, 'superseded');
+  assert.deepEqual(apple['1.2.10'].history.at(-1), { state: 'superseded', date: '2026-12-04' });
+  // Repeating the current state fills a blank cell only.
+  const { root: other, c } = await repo();
+  await releaseInit(other, JSON.stringify(CONFIG));
+  assert.equal((await releaseRecord(other, { store: 'play', version: '2.0.0', state: 'built', commit: c.H })).created, true);
+  assert.deepEqual((await releaseRecord(other, { store: 'play', version: '2.0.0', state: 'built', build: '42' })).filled, ['build']);
+  assert.equal((await releaseRecord(other, { store: 'play', version: '2.0.0', state: 'built', build: '42' })).unchanged, true);
 });
