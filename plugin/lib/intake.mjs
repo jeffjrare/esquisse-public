@@ -35,6 +35,14 @@ const FORMAT_OWNED = {
   'ROADMAP.md': (text) => /^## Now\b/m.test(text),
 };
 
+// The store-release ledger is esq's when it carries the two lines `esq release init` always writes,
+// never on its name alone: a hand-kept release log shares the name. Only then is `releases/` (its
+// notes) esq's too, so a project keeping its own docs/releases/ without the ledger reads as before.
+// It is kept out of FORMAT_OWNED on purpose: `ledgers` would gain a key every project answers.
+const RELEASES = 'RELEASES.md';
+const RELEASES_NOTES = 'releases';
+const releasesLedger = (text) => /^\*\*Stores:\*\* /m.test(text) && /^## Owed on the next store build\s*$/m.test(text);
+
 // The format-owned names the hook's peek reads the head of.
 const PEEKED = new Set(['DECISIONS.md', 'BACKLOG.md', 'ROADMAP.md']);
 
@@ -52,7 +60,7 @@ function leadingCode(text) {
   return match ? { code: match[0], index: text.length - stripped.length } : null;
 }
 
-async function walk(docs) {
+async function walk(docs, skipped = new Set()) {
   const files = [];
   const deep = [];
   let examined = 0;
@@ -72,7 +80,7 @@ async function walk(docs) {
       examined += 1;
       const name = relative ? `${relative}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
-        if (depth === 1 && OWNED_DIRECTORIES.has(entry.name)) continue;
+        if (depth === 1 && (OWNED_DIRECTORIES.has(entry.name) || skipped.has(entry.name))) continue;
         if (depth < INTAKE_DEPTH) queue.push({ directory: path.join(directory, entry.name), relative: name, depth: depth + 1 });
         else deep.push(`docs/${name}/`);
       } else if (entry.isFile()) {
@@ -107,14 +115,21 @@ export async function scanDocs(root, { peek = null } = {}) {
   const docs = path.join(root, 'docs');
   try { if (!(await stat(docs)).isDirectory()) return null; }
   catch { return null; }
-  const { files, deep, examined, overflow } = await walk(docs);
+  // The hook's peek never reads the ledger: an existing RELEASES.md counts as esq's unread, so the
+  // nudge errs toward silence, as it does for the other unread names.
+  let releases = false;
+  try {
+    const ledger = path.join(docs, RELEASES);
+    if ((await stat(ledger)).isFile()) releases = peek !== null || releasesLedger(await readFile(ledger, 'utf8'));
+  } catch { releases = false; }
+  const { files, deep, examined, overflow } = await walk(docs, releases ? new Set([RELEASES_NOTES]) : new Set());
   const ledgers = Object.fromEntries(Object.keys(FORMAT_OWNED).map((name) => [name, 'absent']));
   const foreign = [];
   const nonMarkdown = [];
   for (const file of files) {
     const relative = `docs/${file.name}`;
     const top = file.depth === 1;
-    if (top && OWNED_FILES.has(file.name)) continue;
+    if (top && (OWNED_FILES.has(file.name) || (releases && file.name === RELEASES))) continue;
     let bytes;
     try { bytes = (await stat(file.absolute)).size; } catch { continue; }
     if (top && FORMAT_OWNED[file.name]) {
