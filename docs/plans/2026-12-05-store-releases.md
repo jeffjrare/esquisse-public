@@ -413,3 +413,39 @@ None. The brief's three were answered by the owner on 2026-12-05 (see Recommenda
 **For Phase 2:** 1. releases.mjs exports owedId(plan, text) (S-<6 hex>), the SETTLED_COLUMNS table `ID | Check | Stores | Plan | Step | Settled | Observed`, STORE_LOCALES with LOCALES_AS_OF, compareVersions, resolveCommit and writeLedger; owe/settle/bump/notes-check extend it, and the `release` dispatch block in cli.mjs takes one more branch each.
 2. The rollout collection `owe` must share is planRollout/unitForPlan in cli.mjs; App Store Connect localization display names (for the notes headings) are not in releases.mjs yet.
 3. The owed table stores Plan and Resume backticked and Step as the 1-based rollout step the check sits at (a legacy `--from n` imports as Step n-1); keep that numbering when `owe` writes `--from <N+1>`.
+
+### Phase 2 — completed 2026-12-05
+
+**Plan committed at:** b2f8b0b
+
+**Commits:** a3628d3, 1c3dd6a, f6a02a5, 23e313a
+
+**Verified:** 23e313a1c2e2a2f7a25ef21a99c97e524c7867dd
+- `node --test tests/cli/releases.test.mjs`
+- `node --test tests/cli/resolve-block.test.mjs`
+
+**What got built:** `esq release notes-check` guards a cut's notes file (locales, store-native codes, 500/4000 code points, no Markdown, HTML or internal references), `esq release bump` writes the JSON Version file's version once, `esq release owe|settle` keep the checks owed on the next store build, and `esq plan resolve-block` carries a `(store)` line beside `(user)`.
+
+**Verification:**
+- (auto) node --test tests/cli/releases.test.mjs — 20 pass (8 new): a clean two-store, five-locale notes file passes with its counts; notes-check refuses the six Done-looks-like cases (missing <en-CA>, 501 characters, <fr>, missing App Store en-US, **bold**, B-767) plus HTML, a commit-like token and a path, each naming store and locale; 500 code points pass and 501 fail with an emoji counted as one; bump writes shell/package.json once, answers unchanged on a repeat, refuses pubspec.yaml, a lower version and one recorded at another commit; owe writes S-<id> with resume --from 7 past plan A's own step, its log step and plan B's steps, a repeat is a no-op, a (user) step, an untagged step and a step past the end are refused byte-identically; two checks settled out of order each leave the other's row; owe after the merge from a linked destination worktree with the branch deleted answers the same step and resume and writes there only; the cut sequence at HEAD and at an earlier commit (status --at excludes later commits, notes pass, the version moves once, both stores record one commit, the next batch starts at the cut), with no BUILT-* marker from the declared build commands
+- (auto) node --test tests/cli/resolve-block.test.mjs — 25 pass: a (store: play, app-store) carried line lands in the entry's **Rollout:** and in unit.rollout, and a bare carried line is still refused naming all three tags
+- (extra, blast radius: shippingUnit in cli.mjs now reads unitRollout and serves every branch-check caller) node --test tests/cli/*.test.mjs tests/hooks/*.test.mjs tests/audit/*.test.mjs — 555 pass, 31 s
+- Mutation check, once per new guard: Play's limit, code-point counting, the resume past the unit's last step, bump's highest-version refusal, owe's tag refusal, the B-NNN guard, owe's repeat no-op, settle's removal and the (store) carried rule each broken → its test red; sources restored and compared byte-for-byte. Running owe from `root` instead of the toplevel did not red: every test runs from the toplevel
+
+**Decided for you:**
+- architecture: an owed check's S-id hashes the plan that wrote the step, not the plan `owe` was handed, so a re-landing through any plan of the unit answers the same row — undo: owedId(plan, tag.check) in releaseOwe in plugin/lib/releases.mjs
+- product: a re-landing that meets a settled check answers the settled row and owes nothing again — a settled check stays settled — undo: drop the `settled` lookup in releaseOwe in plugin/lib/releases.mjs
+- product: Play's 500 and the App Store's 4000 are counted on each block trimmed of its own leading and trailing whitespace, so the line breaks around a language tag never count — undo: `[...body.trim()]` in notesCheck in plugin/lib/releases.mjs
+
+**Surprises / decisions made during execution:** - The four tasks were implemented and tested together, then committed one per task from slices of the finished files built by script; each slice passed the suites before its commit, and the last one is byte-identical to the tested tree.
+- `owe` reports `owed: false, created: false` with the settled date for a check already settled, rather than refusing.
+- `bump` re-run at the commit a version is already recorded at answers `unchanged` instead of refusing, so a resumed cut does not stop on its own bump.
+- Inside a Play language block, any other tag is left to the HTML guard, so `<b>` is refused once, as HTML.
+- The resolved entry's history line names the carried tag (`→ rollout (store: play): …`); a `(user)` line reads exactly as before.
+- App Store Connect localization display names are still not in releases.mjs: notes-check reads only the code in `### <name> (<code>)`.
+
+**Backlog candidates:** None.
+
+**For Phase 3:** 1. The notes format notes-check parses is pinned by tests/cli/fixtures/releases/notes-clean.md (`## Google Play` + one ```text fence of <xx-YY> blocks; `## App Store` + one `### <name> (<code>)` heading and fence per localization); the skill template and R-02 should copy that shape.
+2. Verbs: `notes-check <file>` → {ok, stores:{store:{locale:chars}}} or {refuse, reason, problems:[{store, locale, problem}]}; `bump <v>` → {bumped, file, version, previous} | {unchanged}; `owe <plan> <n>` → {owed, created, id, stores, step, resume}; `settle <S-id> --observed <text> [--date]` → {settled, id, date, resume}. Every refusal exits 1.
+3. No CLI verb runs a **Build:** command; the skill alone dispatches it after the push confirmation, substituting {ref}.
