@@ -904,6 +904,44 @@ export async function notesCheck(root, file) {
   return { ok: true, file, stores: counts };
 }
 
+// ── bump ──────────────────────────────────────────────────────────────────────────────────────
+
+// One version serves every store of a cut (D-one-version-per-cut-across-stores): the JSON Version
+// file's top-level `version` is written once, and only to a number above every store's highest. Any
+// other format is the owner's to bump by hand.
+export async function releaseBump(root, version) {
+  const repository = repositoryRoot(root);
+  if (!repository) return refusal('esq release bump: not inside a git working tree. Nothing was written.');
+  const fail = (reason) => refusal(`esq release bump: ${reason}. Nothing was written.`);
+  const loaded = await loadLedger(repository, 'bump');
+  if (loaded.refused) return loaded.refused;
+  const { ledger } = loaded;
+  if (!VERSION.test(version ?? '')) return fail(`version \`${version}\` is not a dotted number`);
+  if (!ledger.versionFile) return fail('the ledger has no **Version file:** — bump the version by hand');
+  const file = ledger.versionFile;
+  if (!/\.json$/i.test(file)) return fail(`**Version file:** ${file} is not a JSON file — bump it by hand`);
+  let text;
+  try { text = await readFile(path.join(repository, file), 'utf8'); }
+  catch (error) { return fail(`cannot read ${file} — ${error.code ?? error.message}`); }
+  let value;
+  try { value = JSON.parse(text); } catch (error) { return fail(`${file} does not parse as JSON — ${error.message}`); }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return fail(`${file} is not a JSON object`);
+  const head = resolveCommit(repository, 'HEAD');
+  const recorded = ledger.stores.flatMap((store) => ledger.versions[store].filter((entry) => entry.version === version).map((entry) => ({ store, ...entry })));
+  const elsewhere = recorded.find((entry) => !entry.commit || !head || !sameCommit(entry.commit, head));
+  if (elsewhere) return fail(`${STORES[elsewhere.store].name} ${version} is already recorded${elsewhere.commit ? ` at ${elsewhere.commit}` : ''} — one version is one commit across stores`);
+  if (recorded.length === 0) {
+    const highest = ledger.stores.flatMap((store) => ledger.versions[store]).reduce((top, entry) => (top === null || compareVersions(entry.version, top.version) > 0 ? entry : top), null);
+    if (highest && compareVersions(version, highest.version) <= 0) return fail(`${version} is not greater than every store's highest, ${highest.version}`);
+  }
+  const previous = typeof value.version === 'string' ? value.version : null;
+  if (previous === version) return { bumped: false, unchanged: true, file, version };
+  const indent = text.match(/^\{\r?\n([ \t]+)"/)?.[1] ?? 2;
+  value.version = version;
+  await atomicWrite(path.join(repository, file), `${JSON.stringify(value, null, indent)}${text.endsWith('\n') ? '\n' : ''}`);
+  return { bumped: true, file, version, previous };
+}
+
 // ── validate ──────────────────────────────────────────────────────────────────────────────────
 
 // `esq validate`'s findings for the ledger: parse errors, illegal state words, more than one pending

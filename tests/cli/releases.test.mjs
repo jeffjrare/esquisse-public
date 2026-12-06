@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { validate } from '../../plugin/lib/cli.mjs';
-import { legacyState, notesCheck, parseLedger, releaseImport, releaseInit, releaseRecord, releaseStatus, renderLedger } from '../../plugin/lib/releases.mjs';
+import { legacyState, notesCheck, parseLedger, releaseBump, releaseImport, releaseInit, releaseRecord, releaseStatus, renderLedger } from '../../plugin/lib/releases.mjs';
 
 // `docs/RELEASES.md` in real throwaway repositories: every commit the ledger stores is resolved by
 // git and every batch is a real `git log`, so a stub would only agree with itself. The legacy fixture
@@ -344,6 +344,30 @@ test('notes-check counts code points: 500 pass and 501 fail, an emoji counted as
   assert.equal(fits.ok, true, fits.reason);
   assert.equal(fits.stores.play['en-US'], 500);
   assert.match((await check(block(`${'a'.repeat(500)}😀`))).reason, /Google Play en-US: 501 characters/);
+});
+
+// ── Task 2.2: bump ───────────────────────────────────────────────────────────────────────────
+
+const PACKAGE = '{\n  "name": "app",\n  "version": "1.2.14",\n  "private": true\n}\n';
+
+test('bump writes the JSON version file once and refuses another format, a lower version or a recorded one', async () => {
+  const { root, c } = await repo();
+  await releaseInit(root, JSON.stringify({ ...CONFIG, live: { play: { version: '1.2.14', commit: c.E }, 'app-store': { version: '1.2.13', commit: c.D } } }));
+  await mkdir(path.join(root, 'shell'), { recursive: true });
+  await writeFile(path.join(root, 'shell/package.json'), PACKAGE);
+  assert.match((await releaseBump(root, '1.2.14')).reason, /Google Play 1\.2\.14 is already recorded at [0-9a-f]{12}/);
+  assert.match((await releaseBump(root, '1.2.13.9')).reason, /1\.2\.13\.9 is not greater than every store's highest, 1\.2\.14/);
+  assert.equal(await readFile(path.join(root, 'shell/package.json'), 'utf8'), PACKAGE);
+  const bumped = await releaseBump(root, '1.3.0');
+  assert.deepEqual(bumped, { bumped: true, file: 'shell/package.json', version: '1.3.0', previous: '1.2.14' });
+  assert.equal(await readFile(path.join(root, 'shell/package.json'), 'utf8'), PACKAGE.replace('1.2.14', '1.3.0'));
+  assert.equal((await releaseBump(root, '1.3.0')).unchanged, true);
+
+  const { root: flutter } = await repo();
+  await releaseInit(flutter, JSON.stringify({ ...CONFIG, versionFile: 'pubspec.yaml' }));
+  await writeFile(path.join(flutter, 'pubspec.yaml'), 'version: 1.2.14+7\n');
+  assert.match((await releaseBump(flutter, '1.3.0')).reason, /\*\*Version file:\*\* pubspec\.yaml is not a JSON file — bump it by hand/);
+  assert.equal(await readFile(path.join(flutter, 'pubspec.yaml'), 'utf8'), 'version: 1.2.14+7\n');
 });
 
 // ── Task 1.5: validate ───────────────────────────────────────────────────────────────────────
