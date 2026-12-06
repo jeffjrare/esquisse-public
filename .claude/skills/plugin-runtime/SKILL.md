@@ -53,6 +53,11 @@ description: Rules for the esq CLI and hooks — read before editing plugin/bin,
   counts and verdicts inline and naming `ranges` that each fit one `Read` — *why:* Claude Code persists a large result and
   `Read` truncates near 43 KB, each costing turns. A new verb that can grow with history reuses that path; a file it writes
   in the tree is a dirty file the Stop hook and the gate then judge.
+- **`plugin/lib/releases.mjs` is `docs/RELEASES.md`'s one writer, and the file is esq's by format, never by name** — one
+  shared check (a `**Stores:**` line, the owed-checks heading) answers for validate, `release status` and intake, so a project's
+  own changelog at that path reads as no ledger. `release status` answers facts only: no `offer`, `due`, `recommended` or
+  `next` key (`tests/cli/releases.test.mjs` pins it), and no ledger → `{ledger:false}` with no git call — *why:* when to cut is
+  the owner's (`D-the-owner-decides-when-to-cut`), and a project without a ledger must pay nothing.
 - **Every file write goes through `atomicWrite`** (temp file beside the target, same mode, rename) — a half-written ledger is a
   broken stop for every later session.
 - **Output is JSON, one object, via `output()`; errors are `{error}` on stderr with exit 2; `validate` exits 1 on findings.** A
