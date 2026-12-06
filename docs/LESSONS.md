@@ -37,3 +37,10 @@ The Gemini command was written without a workspace pin, while every Codex call p
 - **Confidence:** high <!-- L-e3c5119a95 -->
 - **Date:** 2026-11-27 <!-- L-e3c5119a95 -->
 adversary.mjs spawned the provider detached in its own process group and enforced the bound with a setTimeout in the script; a harness stop that SIGKILLs the script cannot be forwarded, so Codex or Gemini kept running with no bound. The fix spawns the provider under GNU timeout --kill-after, which owns the bound in a process the parent's death does not reach. It recurs for any long-running child a script detaches. <!-- L-e3c5119a95 -->
+
+## L-3e04bac4fb · lesson — A skill sentence that branches on a CLI answer key: naming a key every answer carries (file) instead of the one the spill sets (spilled) never reads the spill
+- **Paths:** `plugin/skills/release/SKILL.md` <!-- L-3e04bac4fb -->
+- **Evidence:** `docs/plans/2026-12-05-store-releases-fixes.brief.md@eedb3bb289c89dd1986be5130907bb52c52e01cc:9` · fix `882b4fc5f10435143b714e40c66f0e1032f1c2bb` <!-- L-3e04bac4fb -->
+- **Confidence:** medium <!-- L-3e04bac4fb -->
+- **Date:** 2026-12-06 <!-- L-3e04bac4fb -->
+/esq:release's status and cut steps said 'when its answer carries file, Read that file', but every release status answer carries file: docs/RELEASES.md while a spill is named spilled; the skill re-read the ledger each run and never read a spilled batch. The sentence now keys on spilled, in both modes. It recurs wherever a skill branches on a CLI answer: the key must be one only that case emits, checked against the verb's output call. <!-- L-3e04bac4fb -->
