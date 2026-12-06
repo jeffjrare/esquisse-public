@@ -185,6 +185,31 @@ test('stop validation waits for background work and ignores non-repositories', a
   assert.equal(await validateStop({ hook_event_name: 'Stop', cwd: root, stop_hook_active: false }), null);
 });
 
+test('stop validation runs on a dirty docs/RELEASES.md, and not once it is committed', async () => {
+  const saved = { NODE_ENV: process.env.NODE_ENV, ESQ_TEST_GIT_ROOT: process.env.ESQ_TEST_GIT_ROOT };
+  delete process.env.NODE_ENV;
+  delete process.env.ESQ_TEST_GIT_ROOT;
+  const git = (root, ...args) => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' } });
+  try {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'esq-stop-releases-'));
+    git(root, 'init', '-q', '-b', 'main');
+    await writeFile(path.join(root, 'README.md'), 'x\n');
+    git(root, 'add', '-A');
+    git(root, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'start');
+    await mkdir(path.join(root, 'docs'), { recursive: true });
+    await writeFile(path.join(root, 'docs/RELEASES.md'), '# Releases\n\n**Stores:** play\n\n## Google Play\n\n| Version | Build | Commit | State | History |\n|---|---|---|---|---|\n| 1.0.0 | — | — | shipped | — |\n\n## Owed on the next store build\n\n| ID | Check | Stores | Plan | Step | Resume |\n|---|---|---|---|---|---|\n');
+    const input = { hook_event_name: 'Stop', cwd: root, stop_hook_active: false, background_tasks: [], session_crons: [] };
+    const blocked = await validateStop(input);
+    assert.equal(blocked.decision, 'block');
+    assert.match(blocked.reason, /RELEASES\.md.*State `shipped`/);
+    git(root, 'add', '-A');
+    git(root, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'ledger');
+    assert.equal(await validateStop(input), null);
+  } finally {
+    for (const [key, value] of Object.entries(saved)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  }
+});
+
 test('hook entrypoints read the harness payload from stdin end to end', async () => {
   const scripts = path.join(fileURLToPath(new URL('.', import.meta.url)), '../../plugin/scripts');
   // timeout: a sandbox that is slow (not dead) at nested spawns kills the child

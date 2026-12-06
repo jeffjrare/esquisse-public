@@ -293,3 +293,25 @@ test('the CLI dispatches each verb, exits 1 on a refusal and leaves the ledger b
   assert.equal(status.json.stores.play.batch.count, 2);
   assert.equal(cli(root, 'release', 'record', 'play').status, 2);
 });
+
+// ── Task 1.5: validate ───────────────────────────────────────────────────────────────────────
+
+test('validate holds the ledger, and answers byte-identically without one', async () => {
+  const { root } = await repo();
+  assert.deepEqual(await validate(root), await validate(root, { releases: false }));
+  const { root: led } = await imported();
+  const missing = await validate(led);
+  assert.equal(missing.valid, false);
+  assert.deepEqual(missing.findings.filter((finding) => finding.includes('RELEASES')).length, 2);
+  assert.match(missing.findings.join('\n'), /owed S-[0-9a-f]{6} names plan docs\/plans\/2026-11-28-menu-full-screen\.md, which does not exist/);
+  for (const plan of ['docs/plans/2026-11-28-menu-full-screen.md', 'docs/plans/2026-11-07-pushes-astray-fixes.md']) {
+    await mkdir(path.dirname(path.join(led, plan)), { recursive: true });
+    await writeFile(path.join(led, plan), '# A plan\n');
+  }
+  assert.equal((await validate(led)).valid, true);
+  const text = await ledgerText(led);
+  await writeFile(path.join(led, LEDGER), text.replace('| built |', '| shipped |').replace(/\| 1\.2\.15 \| 29263860 \| ([0-9a-f]{12}) \| internal \|/, '| 1.2.15 | 29263860 | $1 | submitted |'));
+  const broken = (await validate(led)).findings.join('\n');
+  assert.match(broken, /State `shipped` is not one of/);
+  assert.match(broken, /2 versions pending review \(1\.2\.15, 1\.2\.13\) — at most one/);
+});

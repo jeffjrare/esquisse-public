@@ -752,3 +752,18 @@ export async function releaseStatus(root, { at = null, merge = null } = {}) {
   }
   return answer;
 }
+
+// ── validate ──────────────────────────────────────────────────────────────────────────────────
+
+// `esq validate`'s findings for the ledger: parse errors, illegal state words, more than one pending
+// review per store, and an owed row whose plan file does not exist. No git call.
+export async function ledgerFindings(repository, text) {
+  const { ledger, errors } = parseLedger(text);
+  const findings = errors.map((error) => `${RELEASES_FILE}: ${error}`);
+  for (const entry of ledger.owed) {
+    if (!entry.plan) continue;
+    try { await stat(path.join(repository, entry.plan)); }
+    catch { findings.push(`${RELEASES_FILE}: owed ${entry.id} names plan ${entry.plan}, which does not exist`); }
+  }
+  return findings;
+}

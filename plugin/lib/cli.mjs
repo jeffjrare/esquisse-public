@@ -9,7 +9,7 @@ import { ABANDONED_LINE, AMENDMENT_LINE, REVIEWED_AT_LINE, atomicWrite, autoStep
 import { canonicalPlanSlug, telemetryOptedOut } from '../scripts/hook-io.mjs';
 import { expertiseMatch, expertiseRead } from './expertise.mjs';
 import { intakeInventory, scanDocs } from './intake.mjs';
-import { releaseImport, releaseInit, releaseRecord, releaseStatus } from './releases.mjs';
+import { RELEASES_FILE, ledgerFindings, readLedgerText, releaseImport, releaseInit, releaseRecord, releaseStatus } from './releases.mjs';
 import { MIN_SAMPLE_RUNS, compareTelemetry, discoverTelemetryFiles, renderTelemetrySummary, repoKey, summarizeTelemetry, trendWindow } from './telemetry.mjs';
 
 // The expertise reader lives in its own module so a hook can import it without this file; the CLI
@@ -6388,7 +6388,7 @@ export async function applyRoute(root, inputs, { skillsDir = SKILLS_DIR } = {}) 
   return { routes };
 }
 
-export async function validate(root) {
+export async function validate(root, { releases = true } = {}) {
   const findings = [];
   // An open row with no priority is triage the user owes, never a broken ledger: finders file rows
   // with the priority blank on purpose, so counting it as a finding made esq's own writes fail the
@@ -6478,6 +6478,12 @@ export async function validate(root) {
       nextPhase(plan);
     }
     catch (error) { findings.push(`${relative}: ${error.message}`); }
+  }
+  // The store-release ledger, when the project keeps one: an absent file is one failed read and no
+  // finding, so a project without it answers exactly as before. `releases: false` is the test seam.
+  if (releases) {
+    const ledger = await readLedgerText(repository).catch((error) => { findings.push(`${RELEASES_FILE}: ${error.message}`); return null; });
+    if (ledger !== null) findings.push(...await ledgerFindings(repository, ledger));
   }
   // The lessons ledger only ever advises: a stale or unreadable entry never decides `valid`.
   advisories.push(...await lessonsAdvisories(repository).catch(() => []));
