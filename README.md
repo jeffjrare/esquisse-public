@@ -447,7 +447,10 @@ to you as a decision — and `land` refuses while any of them is unaccounted for
 build makes it with a browser tool when one is available: a "phone" check runs at a
 phone-sized viewport. A native phone behavior (install, push, haptics, camera) never
 stops the run: the build prepares the artifact (the APK, the link) and `land` asks you,
-once and after the merge, only whether the result is right on your device. Any other
+once and after the merge, only whether the result is right on your device. In a project
+with `docs/RELEASES.md`, `plan` and `build` write such a check on app code as a `(store)`
+step instead: it reaches users with the next store build, so `land` records it as owed on
+that build and `/esq:release` shows it until you settle it. Any other
 step left unobserved pauses the phase; resume with `/esq:build <plan>`, which picks up
 from the log and existing commits.
 
