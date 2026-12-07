@@ -150,6 +150,13 @@ need P-05 roadmap 'git commit -m "roadmap: derive ' 'the Mode A commit subject `
 # --- `/esq:roadmap` writes the lens line `esq backlog rank --lens` sorts by --
 need P-06 roadmap '**Tiers:** ' 'the lens tiers line `parseTiers` reads above `## Now` — renamed, `rank --lens` refuses and capture falls back to the type level'
 
+# --- `/esq:roadmap` writes the state span and the tokens `esq roadmap refresh` reads
+need P-07 roadmap '**state:** <!-- GENERATED -->' 'the state-line opening marker `esq roadmap refresh` rewrites the span after — renamed, every entry reads as legacy and the agent spawns on every run'
+need P-07 roadmap 'parked — ' 'the parked token `esq roadmap refresh` rolls an entry up `parked` on'
+need P-07 roadmap 'acceptance unmet' 'an acceptance verdict token that settles an `acceptance` judgment'
+need P-07 roadmap 'acceptance unproved' 'an acceptance verdict token that settles an `acceptance` judgment'
+need P-07 roadmap 'acceptance evidenced' 'an acceptance verdict token that settles an `acceptance` judgment'
+
 # --- `/esq:release cut` writes the notes file `esq release notes-check` parses
 need R-02 release '## Google Play' 'the Play section heading `notesCheck` maps to the play store'
 need R-02 release '## App Store' 'the App Store section heading `notesCheck` maps to the app-store store'
