@@ -140,3 +140,29 @@ None.
 **For Phase 2:** 1. `esq roadmap refresh` answers `{file, written, changed, refreshed, evicted[{slug,line}], judgments[{slug,kind,facts?}], missing[{slug,message}], contradictions[{slug,message}], blocked, nowEmpty, rederive{shipped,notice}, subject, entries[{slug,horizon,rollup}]}`; `--write` never commits, so the caller chains `git add docs/ROADMAP.md && git commit -m "<subject>"`.
 2. A legacy line's split must produce `**state:** <!-- GENERATED --> <facts> <!-- /GENERATED --> <prose>`, with a single space before the prose kept as part of the prose; re-running `--write` then makes the facts canonical.
 3. P-07 pins `**state:** <!-- GENERATED -->`, `parked — ` and three acceptance tokens in plugin/skills/roadmap/SKILL.md, so the Mode B rewrite must keep them (the template line especially).
+
+### Phase 2 — completed 2026-12-06
+
+**Plan committed at:** c868709
+
+**Commits:** df42b73, ee1bd3a
+
+**Verified:** ee1bd3a50447d0576fee5b85db620d30da9601be
+- `grep -c "esq roadmap refresh" plugin/skills/advance/SKILL.md plugin/skills/roadmap/SKILL.md README.md`
+- `./scripts/audit.sh`
+
+**What got built:** `/esq:roadmap` Mode B now runs `esq roadmap refresh --write` and settles only the `legacy` and `acceptance` judgments it returns (Modes A and C run the same verb after placement), and `/esq:advance` commits a judgment-free refresh itself, spawning `esq:roadmap` only when judgments remain; README's bare `/esq:roadmap` sentence and `/esq:advance` paragraph say so.
+
+**Verification:**
+- (auto) grep -c "esq roadmap refresh" plugin/skills/advance/SKILL.md plugin/skills/roadmap/SKILL.md README.md — 4, 7, 2: every file at least 1
+- (auto) ./scripts/audit.sh — PASS, Clean — 7 checks (structure, package, no push, conformance 8 scenarios / 21 clauses with P-07, version, bounded runner, product suites) in 31 s
+
+**Surprises / decisions made during execution:** - `plugin/skills/status/SKILL.md` left unchanged: `esq state` strips every `<!-- … -->` comment from a state line, so its `roadmap.head.state` row already holds for the closing marker.
+- `acceptance met` was not added to the roadmap skill's prose: the skill keeps writing only `unmet|unproved|evidenced`, matching P-07.
+- Mode B's read list drops the per-plan and per-epic reads the CLI now does; it reads detail only for an `acceptance` judgment.
+- `/esq:advance`'s "Orchestrate only" constraint now names its one commit of its own: the CLI-written `roadmap: refresh state` commit.
+- `docs/ARCHITECTURE.md`'s `docs/` table still names `/esq:roadmap` as ROADMAP.md's only writer; that file is `/esq:arch`'s to refresh, so this phase left it (the decision is already D-roadmap-state-facts-are-the-clis).
+
+**Backlog candidates:** None.
+
+**For Phase 3:** Last phase: the plan is complete. Run `/esq:review docs/plans/2026-12-06-advance-roadmap-refresh-cli.md`, then `/esq:arch` to refresh the ROADMAP.md writer row before landing. The first real `/esq:advance` on a free-prose roadmap spawns the roadmap agent once for the legacy split; later runs should spawn none.
