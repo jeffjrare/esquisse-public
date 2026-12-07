@@ -128,6 +128,8 @@ Then read the code in the repo now, not the plan's word for it. The places below
 - Authn/authz: access control on new endpoints, token handling, sessions.
 - Secrets: hardcoded credentials, secrets in logs or commit history.
 - External calls: SSRF, untrusted URL fetches.
+- What the product gives away: credits, rewards, referrals, refunds on failure, free tier, quotas — a script claiming twice, farming accounts or failing a run on purpose (`esq expertise read esq:credits-and-abuse`).
+- Files the server decodes: images, SVG, video — type from the bytes, limits before decoding, ffmpeg held to local files, a crash isolated from the API (`esq expertise read esq:uploads-and-media`).
 - **The plan's `## Security notes`, if any**, is a claim about the trust boundary: read the code against it as against a **Règle métier**. A promised boundary the code doesn't enforce is a finding at its own severity.
 
 **UX & design** (skip only if the diff renders nothing a person looks at) — `TaskUpdate`: `"Security"` `completed`, `"UX & design"` `in_progress`.
