@@ -231,14 +231,16 @@ The execution proposal is [ROADMAP.md](ROADMAP.md). Rank projects its sequence; 
 | B-212 | 2026-12-07 | 💡 idea | user | app | hi? | 1300 | Why is it like this: decision trail for a file or topic | ideas: 2026-12-06-harness-inspiration.md #3 |  |  | Open |
 | B-213 | 2026-12-07 | ✨ improvement | user | app | hi? | 700 | A new test is seen failing before the code makes it pass | ideas: 2026-12-06-harness-inspiration.md #4 |  |  | Open |
 | B-214 | 2026-12-07 | 💡 idea | user | app | hi? | 1400 | Browse decisions, plans and backlog as a linked vault | ideas: 2026-12-06-harness-inspiration.md #5 |  |  | Open |
-| B-215 | 2026-12-07 | ✨ improvement | user | app | hi? | 400 | README shows a 30-second proof: one feature recorded from plan to merge | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
-| B-216 | 2026-12-07 | ✨ improvement | user | app | hi? | 200 | README first screen sells: the pain, the fix, install, one command | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
-| B-217 | 2026-12-07 | ✨ improvement | user | app | hi? | 300 | README leads with one entry point; the 24 commands move to reference | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
+| B-215 | 2026-12-07 | ✨ improvement | user | app | hi? |  | README shows a 30-second proof: one feature recorded from plan to merge | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) · Planned by readme-front-door · Done by readme-front-door |  |  | Done |
+| B-216 | 2026-12-07 | ✨ improvement | user | app | hi? |  | README first screen sells: the pain, the fix, install, one command | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) · Planned by readme-front-door · Done by readme-front-door |  |  | Done |
+| B-217 | 2026-12-07 | ✨ improvement | user | app | hi? |  | README leads with one entry point; the 24 commands move to reference | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) · Planned by readme-front-door · Done by readme-front-door |  |  | Done |
 | B-218 | 2026-12-07 | 💡 idea | user | app | hi? | 1100 | Publish a measured before/after cost per command in the README | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
 | B-219 | 2026-12-07 | ☑️ todo | user | app | hi? | 800 | Move maintainer-only files out of a visitor's first view of the repo | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
 | B-220 | 2026-12-07 | ☑️ todo | user | app | hi? | 1500 | docs/SPEC.md headings in English, matching the rest of the repo | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
 | B-221 | 2026-12-07 | ☑️ todo | user | app | hi? | 1000 | GitHub page: topics, a tagged release, a social preview, a changelog | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
 | B-222 | 2026-12-07 | ☑️ todo | user | app | hi? | 900 | Name an author or maintainer a visitor can trust | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
+| B-223 | 2026-12-07 | ✨ improvement | user | app | hi? | 3300 | README opens on an animated capture of one real session, plan to merge (B-215 follow-up: the text record shipped first; needs asciinema+agg or VHS, absent here, and a live Claude Code session; no trace of another project) | plan: readme-front-door |  |  | Open |
+| B-224 | 2026-12-07 | ✨ improvement | internal | app | lo? | 3400 | Expertise candidate: public README and onboarding copy — the unit needed first-screen order, pain-first lead and a proof block for a project's front door | plan: readme-front-door |  |  | Open |
 
 ---
 
@@ -1155,15 +1157,21 @@ spending anything on hooks.
 **Why it matters:** A visitor deciding in under a minute whether to install sees esq work instead of reading about it; today `README.md` is 643 lines with no image.
 **Notes:** Both reference READMEs open with a visual (banner, lifecycle diagram). The recording must carry no trace of another project. Size S–M.
 
+**Resolution:** README shows the real plan-to-merge commits of cut-build-fixed-context-load between proof markers, every hash resolving (1d66cbc, phase 1 auto steps); animated capture stays B-223
+
 ## B-216 — README first screen sells: the pain, the fix, install, one command
 **What:** Reorder the top of `README.md`: the failure it fixes in the reader's terms, what they get, install, then one command to run. The principles list moves below.
 **Why it matters:** A visitor reaches install at line 46 and a first feature at line 104 today; the reference READMEs reach a "30-second setup" on the first screen.
 **Notes:** Every command paragraph stays in the README (CLAUDE.md § README is public); this is an order and lead change, not a cut of documented behavior. Size M. Next: `/esq:promise --copy README` or `/esq:grill`.
 
+**Resolution:** README first screen names the pain, the fix, install by line 24 and /esq:advance (5d24ac2, phase 1 auto steps)
+
 ## B-217 — README leads with one entry point; the 24 commands move to reference
 **What:** The first-use path names `/esq:advance` (and at most two or three others); the exhaustive Commands table stays, lower, as reference.
 **Why it matters:** A newcomer is not asked to learn 24 command names before getting value; esq already routes for them.
 **Notes:** `check-structure.sh` holds the Commands table exhaustive: the table moves, it is not trimmed. "Your first feature" currently teaches four commands with `/clear` between. Size S–M. Related: B-216.
+
+**Resolution:** First-use path names /esq:advance plus /esq:work and /esq:status; all command sections moved whole under Command reference, table unchanged (89f4766, phase 1 auto steps)
 
 ## B-218 — Publish a measured before/after cost per command in the README
 **What:** A small dated table in the README: per command, median tokens, duration and tool calls from esq's own telemetry, with the before/after of the optimizations already measured. Smallest slice: the three or four commands with a confirmed sample.
