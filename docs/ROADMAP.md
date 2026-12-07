@@ -2,7 +2,7 @@
 
 <!-- Managed only by /esq:roadmap. Durable order/reasons change through plan or an explicit edit. -->
 <!-- State is generated from backlog rows, plan logs and epic status on every run. -->
-<!-- Latest derive: 2026-12-06 — default lens recorded; B-197 (the one open user-value row) promoted to Now, B-205 to Next; the five parked/conditional Later entries keep their order. -->
+<!-- Latest derive: 2026-12-07 — default lens kept; 13 rows captured 2026-12-06 placed: README front door joins Now behind B-197, the security audit leads Next, the CLI split moves ahead of the two new CLI verbs it shrinks; parked Later entries keep their order. -->
 
 **Lens:** user and business value first (default) — 2026-12-06
 **Tiers:** user:hi · security:med · legal:med · bug:med · checks:lo · ops:lo · debt:lo · internal:lo · deps:lo
@@ -16,16 +16,62 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 ### ai-features-expertise
 **covers:** B-197
 **why now:** the only open row a user of esq gets directly, asked for by the user (2026-10-23) and drawn from two real projects (events-tracker ai-import, assets-prospection smart-ai); batches 1–4 shipped the same way (ship-expertise-batch-2/3/4), so it is a known-size, low-risk unit that lands whole
-**state:** <!-- GENERATED --> not started — B-197 Open [med] <!-- /GENERATED -->
+**state:** <!-- GENERATED --> not started — B-197 Open [hi] <!-- /GENERATED -->
+
+### readme-front-door
+**covers:** B-216, B-217, B-215
+**why now:** the public README is where every future user decides in under a minute; today install sits at line 46, the first feature at line 104, 24 commands are taught before value and there is no visual proof — one README change lands the three together, cheap and certain, and every later feature is only worth what this page converts
+**state:** <!-- GENERATED --> not started — B-216 Open [hi?]; B-217 Open [hi?]; B-215 Open [hi?] <!-- /GENERATED -->
 
 ## Next
+
+### security-audit
+**covers:** B-210
+**why now:** the largest new capability for esq's users: findings on code no plan touched, which diff-scoped review and path-matched expertise never reach (B-093); it reuses review, the expertise catalog and /esq:fix, so it leads the new features at moderate size
+**state:** <!-- GENERATED --> not started — B-210 Open [hi?] <!-- /GENERATED -->
+
+### plan-fresh-eyes
+**covers:** B-211
+**why now:** protects the cost of every multi-phase build for users with no vendor gate on (Gemini off, Codex quota-bound); placed after the audit because it reopens D-codex-adversary-opt-in-input-only and needs a grill first
+**state:** <!-- GENERATED --> not started — B-211 Open [hi?] <!-- /GENERATED -->
+
+### test-seen-red
+**covers:** B-213
+**why now:** makes each ✅ PASS a build reports trustworthy for the user's own tests at one targeted run per task; a build rule change of known shape, after the two features because it improves rather than adds
+**state:** <!-- GENERATED --> not started — B-213 Open [hi?] <!-- /GENERATED -->
+
+### repo-front-polish
+**covers:** B-219, B-222, B-221
+**why now:** the rest of a visitor's first view after the README (workshop files at the root, an anonymous author, no topics or release); small, but B-222 and B-221 hinge on the owner's own name and GitHub settings, so it follows the work esq can finish alone
+**state:** <!-- GENERATED --> not started — B-219 Open [hi?]; B-222 Open [hi?]; B-221 Open [hi?] <!-- /GENERATED -->
+
+### measured-cost-table
+**covers:** B-218
+**why now:** the one claim the popular skill sets cannot make with numbers, worth most once the README front door exists to carry it; needs a grill on which commands have a confirmed sample and how one machine's telemetry is labelled
+**state:** <!-- GENERATED --> not started — B-218 Open [hi?] <!-- /GENERATED -->
 
 ### cli-module-split
 **covers:** B-205
 **why now:** internal debt, placed behind the feature because it protects every later CLI feature's cost: `plugin/lib/cli.mjs` is 7,288 lines with if-chain dispatch, so each change reads and risks the whole file; this unit's roadmap-refresh verb already had to keep its logic in a separate pure module to stay testable
+**shrinks:** decision-trail, ledger-vault
 **state:** <!-- GENERATED --> not started — B-205 Open [lo?] <!-- /GENERATED -->
 
+### decision-trail
+**covers:** B-212
+**why now:** answers the architect's "why is it like this?" in seconds over a 6,000-line registry; a new CLI verb, so it follows the split that makes adding one cheaper
+**state:** <!-- GENERATED --> not started — B-212 Open [hi?] <!-- /GENERATED -->
+
 ## Later
+
+### ledger-vault
+**covers:** B-214
+**why now:** a read-only export with no parser change, useful once decision-trail has defined how references resolve; lower value than the queue above because the trail answers the same question from the terminal
+**state:** <!-- GENERATED --> not started — B-214 Open [hi?] <!-- /GENERATED -->
+
+### spec-english
+**covers:** B-220
+**why now:** polish for visitors, but a parsed-format change (`Vue d'ensemble` is read by name by the CLI and skills) that existing French specs must survive; the cost is out of proportion to the gain until a visitor actually trips on it
+**state:** <!-- GENERATED --> not started — B-220 Open [hi?] <!-- /GENERATED -->
 
 ### autonomy-remainder
 **covers:** B-169, epic:esq-decides-implementation-detail
@@ -37,13 +83,13 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 **covers:** B-085, B-087
 **why now:** Conditional follow-up, not another implementation of the shipped collection protocol. Preserve B-085 confirmed hi, but defer its unproved savings and harness-registration claim: the 2026-09-08 owner choice explicitly left both open after shipping process cleanup.
 **acceptance:** Only a concrete recurrence or relevant harness capability change earns new work; distinguish process teardown, delayed delivery and actual revival, retaining the original operational acceptance as unproved.
-**state:** <!-- GENERATED --> planned — B-085 Planned [hi]; plan background-task-lifecycle missing; B-087 Planned [med] <!-- /GENERATED --> upstream completed four phases and left both operational acceptances open, unproved: no recurrence or harness change recorded. No active execution.
+**state:** <!-- GENERATED --> planned — B-085 Planned [lo]; plan background-task-lifecycle missing; B-087 Planned [med] <!-- /GENERATED --> upstream completed four phases and left both operational acceptances open, unproved: no recurrence or harness change recorded. No active execution.
 
 ### conditional-lab
 **covers:** B-094, B-133, B-095, B-118, B-047
 **why now:** Select only for a current question: mutation overlays and promotion guidance are useful when extending journeys; wider coverage and interactive-model readings have no present delivery dependency. A generic fresh-project install -> change -> review -> land walkthrough can locate adoption friction when that goal is selected.
 **acceptance:** Bound any paid run before spending; no reinstated lane, mandatory model assertion, outcome gate or whole-registry purchase merely to refresh evidence. Release audit alone never proves a user journey.
-**state:** <!-- GENERATED --> not started — B-094 Open [lo?]; B-133 Open [lo?]; B-095 Open [lo?]; B-118 Open [med?]; B-047 Open [med] <!-- /GENERATED --> Remaining B-133 gap is the point-of-use version/cost warning; no new live runs purchased.
+**state:** <!-- GENERATED --> not started — B-094 Open [lo?]; B-133 Open [lo?]; B-095 Open [lo?]; B-118 Open [med?]; B-047 Open [lo] <!-- /GENERATED --> Remaining B-133 gap is the point-of-use version/cost warning; no new live runs purchased.
 
 ### codex-option
 **covers:** B-006
