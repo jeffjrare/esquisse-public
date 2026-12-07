@@ -65,3 +65,43 @@ None.
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-06
+
+**Plan committed at:** 9a774ce
+
+**Commits:** 89f4766, 5d24ac2, 1d66cbc
+
+**Verified:** 1d66cbc3ec95e6bd3df79fb05344c53a4de79ac8
+- `./scripts/audit.sh`
+- `diff <(git show 6f7628e:README.md | awk '/^## Commands/{f=1;next} f&&/^## /{exit} f&&/^\|/') <(awk '/^## Commands/{f=1;next} f&&/^## /{exit} f&&/^\|/' README.md)`
+- `git show 6f7628e:README.md | sed -n '64,240p' | grep -vE '^(#|$)' | grep -vxFf README.md`
+- `awk '/^## Commands/{exit} {print}' README.md | grep -oE '/esq:[a-z]+' | sort -u`
+- `awk '/plugin install esq@esquisse/ && !n{n=NR} /^## What it optimizes for/{w=NR} /<!-- proof:start -->/{p=NR} END{exit !(n && n<=30 && p && p<=60 && w>n)}' README.md`
+- `awk '/<!-- proof:start -->/,/<!-- proof:end -->/' README.md | grep -oE '[0-9a-f]{7,40}' | sort -u | xargs -n1 git cat-file -e`
+- `awk '/<!-- proof:start -->/,/<!-- proof:end -->/' README.md | LC_ALL=C.UTF-8 grep -nE '^.{73,}'`
+- `grep -ciE 'events-tracker|assets-prospection|propulse|paysagiste|tamival|tamialog|prosperia|synergie' README.md docs/plans/2026-12-05-cut-build-fixed-context-load.md`
+
+**What got built:** README.md now opens on the pain, the fix, the two install lines (line 24) and `/esq:advance` as the one command, then a recorded plan-to-merge run of cut-build-fixed-context-load (proof block at line 54), then the principles; the new-project, first-feature and per-command sections sit whole under `## Command reference` below the unchanged Commands table.
+
+**Verification:**
+- (auto) ./scripts/audit.sh — exit 0, Clean — 7 checks (product), structure: 24 commands, 23 expertise modules, README coverage; 30 s
+- (auto) Commands table rows vs 6f7628e — diff empty, exit 0
+- (auto) old lines 64–240 non-heading lines all present verbatim — no output, exit 1
+- (auto) /esq: names before ## Commands — /esq:advance, /esq:status, /esq:work (advance + 2)
+- (auto) install at line 24 ≤ 30, proof:start at line 54 ≤ 60, principles after install — exit 0
+- (auto) proof hashes (9) all resolve via git cat-file -e — exit 0
+- (auto) no proof line wider than 72 characters — no output, exit 1
+- (auto) other-project trace grep — README.md:0, cut-build plan:0, exit 1
+
+**Decided for you:**
+- product: the opening names the pain as an AI session that loses the plan, calls the work done without proof and leaves you to click through the app — the reader's failure before any esq vocabulary — undo: rewrite lines 3–5 of README.md
+- design: the proof block lists each step's role (plan, build, verify, review, close, land) beside its hash, with subjects wrapped under the hash column to stay within 72 characters — undo: edit the fenced block between the proof markers in README.md
+- design: the moved reference sits under a new `## Command reference` heading with `### Starting a new project`, `### Your first feature` and an added `### More commands` before the per-command paragraphs — undo: rename or remove those headings in README.md
+
+**Surprises / decisions made during execution:** - The first-use path names `/esq:advance` plus two others (`/esq:work`, `/esq:status`); `/esq:grill` stayed in the reference, since the plan made it optional.
+- Commit subjects longer than 72 characters with their hash are wrapped onto a continuation line rather than shortened, so every subject stays as `git log` prints it.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** Last phase. Review should judge the opening copy against `## Done looks like`; the table-identity and verbatim checks diff against 6f7628e and must be re-pointed, not weakened, if main edits a Commands row or a moved paragraph before landing.
