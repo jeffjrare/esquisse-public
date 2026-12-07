@@ -61,7 +61,59 @@ version later, run `/plugin marketplace update esquisse`, then restart.
 Want to hack on esquisse itself? Clone the repository and see
 [docs/MAINTAINING.md](docs/MAINTAINING.md).
 
-## Starting a new project
+## Run one command
+
+`/esq:advance` is the entry point. It plans, builds, reviews and merges locally,
+and stops only for what is yours to decide: intent, priority, a tradeoff.
+
+- **New project:** commit your brief to `docs/` and run `/esq:advance docs/brief.md`.
+  It turns the brief into a backlog and a roadmap, then works the first items.
+- **Existing codebase:** `/esq:work <what you want>` records the item and does it
+  when it is small; otherwise it hands you `/esq:advance B-NNN`, which takes it
+  from plan to local merge.
+- **Lost?** `/esq:status` shows where things stand and the next step, and changes
+  nothing.
+
+Nothing is pushed: publishing stays yours. Each step `/esq:advance` runs is also a
+command of its own, in the [reference](#command-reference) below.
+
+## Commands
+
+| Command | Purpose | Main result |
+|---|---|---|
+| `/esq:grill <idea>` | Resolve scope and consequential choices before planning; a choice your reference stack covers is not asked | A brief in `docs/plans/`; with `ESQ_CODEX=on`/`ESQ_GEMINI=on`, a blind pass per provider (the task text sent out, effort `medium`, ≤5 min background, waited for) for at most 8 hidden assumptions, edge cases or contradictions with the code, folded into the rounds or the brief |
+| `/esq:plan <brief-or-task>` | Design the work and its verifiable phases, starting architecture choices from your reference stack and reading the expertise modules its files or its stack touch | A plan committed on its own branch, its checks tried against the repository first, citing any lesson from `docs/LESSONS.md` that changed its design, each phase naming the expertise it loads, and a backlog row for a domain no module or project skill covers; when it replaces a surface, the inventory of what that surface did, any drop asked first |
+| `/esq:build <plan>` | Implement and verify one phase, then stop, weighing the lessons earlier cycles left on its files and reading the expertise modules they touch or the plan names | Task commits and an execution-log entry; a repo fact in `docs/LESSONS.md` for a trap the phase hit and verified itself |
+| `/esq:review <plan-or-commit-or-range>` | Assess the delivered goal, what it removed, correctness, security, UX and design, against the expertise modules the change touches or its plan names | Review findings, each marked `(repeats L-<id>)` when it repeats a defect a lesson recorded; the calls build decided for you by hat; a corrective brief when needed; with `ESQ_CODEX=on`/`ESQ_GEMINI=on`, a blind review per provider (the filtered diff sent out, capped at 200 KB Codex / 120 KB Gemini, effort `medium`, ≤5 min background, waited for) judged into the findings |
+| `/esq:fix <fixes-brief> [--accept B-NNN,...]` | Apply safe corrections or record explicitly accepted findings | Verified fix commits and updated findings; a lesson in `docs/LESSONS.md` for a fix whose contrast recurs beyond its line |
+| `/esq:land <plan>` | Verify readiness and merge the work into the branch it started from | A local merge or an explained refusal, then every rollout step esq can run, and the next plan still in flight; never a push. In a project with `docs/RELEASES.md`, one fact line on what the merge adds to each store's next build and the device checks it owes that build; never a build proposed |
+| `/esq:release [<store> <event> \| cut [<version>] [--at <commit>] [--stores …] \| init \| import <path>]` | In a project that ships to Google Play or the App Store: see what each store has live, in review and held, what has been pushed since each live version and which device checks wait on the next build; record what a store console said; cut a build only when you ask — never suggested, whatever the batch's size or age | `docs/RELEASES.md` facts and one `release:` commit per recorded event; a cut writes `docs/releases/<version>.md` with paste-ready notes per store and listing language, each store's covering everything since its own live version, bumps one version for every store, commits, hands you the push and, once you confirm it, runs each store's declared build command once; never pushes or submits |
+| `/esq:check <plan>` | Diagnose missed tasks, divergence and unplanned work phase by phase | A report and corrective brief; no review coverage |
+| `/esq:work [item-or-text] [route]` | Investigate one item; do it now if trivial, otherwise recommend the method | Code commit and backlog close for small work; otherwise the next command — `/esq:advance B-NNN` when it needs a plan, a grill or a screen direction |
+| `/esq:backlog [text-or-IDs]` | Capture, list, prioritize and update tasks, each classified by type, concern and layer (`app`/`infra`) when it is filed; `publish` exports them | `docs/BACKLOG.md`; `publish` writes a CSV, and a Google Sheet when a connector is available |
+| `/esq:sweep` | Reconcile backlog items against evidence of delivery | Backlog closures; questions only for unresolved cases |
+| `/esq:roadmap [plan-or-edit]` | Show and refresh the queue; `plan` derives its order under your recorded criterion (lens) and shows what the open work is made of | `docs/ROADMAP.md`; backlog concern, layer, priority and rank updates when ordering; a concern × layer and type table above the order, and a rebalance proposal when the head of the queue is short on user value |
+| `/esq:advance [Now-entry-or-B-NNN-or-docs/<brief>.md]` | The one entry point: set up a new project from its brief, then work the roadmap's `Now` items, or any one backlog item by its ID, render UI directions, and ask you once what only you can settle | For a project esq has not set up (imported specs in `docs/`, or the brief you name), the `/esq:harvest` intake and a first roadmap before the walk; inline fixes, plans, rendered directions; grills you accept, each followed by its UI render; each plan it wrote built, reviewed and landed locally; never pushes |
+| `/esq:autopilot <plan>` | Build remaining phases sequentially, one worker per phase | Code and execution logs |
+| `/esq:converge <plan-or-fixes-brief>` | Run review → fix, then plan → build → review any 🟡 left, or resume an existing brief | Readiness report, and a lesson for a 🟡 its corrective round closed whose contrast recurs; no merge |
+| `/esq:epic [new title-or-slug]` | Group a theme spanning several plans and backlog items | `docs/epics/<slug>.md` |
+| `/esq:worktree [name-or-action]` | Create, list, remove or merge linked worktrees | Separate working directories and reserved backlog ID blocks |
+| `/esq:status` | Orient without changing anything | Plan, backlog, pending briefs, roadmap, whether the spec and architecture still describe the code (the verdict `/esq:land` uses), in a project with `docs/RELEASES.md` one fact line per app store (live, in review, batch, owed checks), and next action — `/esq:advance` when `docs/` holds imported specs esq has not adopted and no plan is under way |
+| `/esq:harvest` | Recover decisions from the code, history and discussion; adopt a folder of imported specs in one pass | `docs/DECISIONS.md`, and in a project that ships to an app store, the offer to start `docs/RELEASES.md` in the same question round; for imported specs, also an overview, the contradictions settled in one question round, and a backlog row per module and per blocking gate |
+| `/esq:spec` | Describe the product's live features and business rules | `docs/SPEC.md`, free of dated history comments; what a refresh changed goes in its commit message |
+| `/esq:arch` | Refresh architecture and project instructions from the code | `CLAUDE.md`, project skills and `docs/ARCHITECTURE.md` |
+| `/esq:ideas [focus] [features\|adjust\|content\|container]`, `/esq:ideas capture <n,…>` | Propose grounded ideas, user value first: new features, adjustments, content and container (architecture, structure, surfaces) | A ranked slate you pick from in one question; picked ideas become backlog rows with a suggested priority, the rest kept for a later `capture`; with `ESQ_CODEX=on`/`ESQ_GEMINI=on`, a blind slate per provider (the focus sent out, ≤15 min background, waited for) joins the pool before the cut |
+| `/esq:promise [page-or-feature] [--sense \| --copy] [--all]` | Check that what the product promises works in the running app; sweep it for UX nonsense; write or improve page copy | `docs/PROMISES.md` verdicts with evidence and a backlog row per promise that does not hold, per defect seen on the way and for the part of the ask it cannot judge; `--sense` backlog rows; `--copy` a before/after page, then approved copy committed page by page |
+| `/esq:ui [screen-problem-spec-or-B-NNN] [--greenfield <brief-or-copy>]` | Inspect an existing interface (the journeys through a screen and every screen a change reaches, sliced when large, or a spec document of several journeys) or one screen a user misread, or explore one before implementation | A rendered recommended direction across the screens it changes (two in `--greenfield`, or when the choice is yours), each drawn from a territory of the product's own domain (its documents, tools, materials, places) and, when the choice is yours, from references outside software it finds and cites itself (up to 3 captures, within 16 in all), developed from a sketch sheet of 4–6 takes it shows you, each direction's palette, type and layout written down and revised wherever any similar product would land on the same, never asking you for inspiration, live, animated and walkable, built against the UI craft and accessibility expertise modules, gated on contrast, focus, target size, phone width, reduced motion and states, component states, control contrast and accessible names, a comparison page, each direction's HTML source committed beside a planning brief; each next slice filed as a backlog row holding its share of the mandate (the source, not the page, is what `/esq:build` builds from); backlog rows for the defects outside the work |
+
+In every example, use the actual paths the previous command reported. `review` and
+`check` need an explicit target and ask for one when it is missing.
+
+## Command reference
+
+What `/esq:advance` runs for you, and every command you can run yourself.
+
+### Starting a new project
 
 An empty repository and a brief from your product owner is enough. You never pick
 between `harvest`, `roadmap`, `grill` and `ui`: `/esq:advance` takes the brief and
@@ -101,7 +153,7 @@ chooses the path itself.
 From then on, `/esq:advance` again works the next `Now` items. A brief split over
 several files works the same way: put them all in `docs/` and run `/esq:advance`.
 
-## Your first feature
+### Your first feature
 
 Run these in your project, clearing context between steps. Use the plan path that
 `plan` reports:
@@ -134,6 +186,8 @@ walk through the app counts as proof only when it starts where you do (signed in
 your existing data, the link you actually click).
 `land` confirms the whole branch is ready, then merges it locally into the branch
 the plan started from.
+
+### More commands
 
 **Not sure what to build yet?** Start with `/esq:grill <idea>`. It questions you
 until the scope is clear and writes a brief that `plan` picks up. Asking for it in
@@ -238,38 +292,6 @@ specs written elsewhere into `docs/`? `/esq:advance` hands it to `/esq:harvest`,
 and the contradictions it found, asks one round of questions, and turns it into decisions and one
 backlog row per module; `/esq:advance` then orders them and works the top. Run alone,
 `/esq:harvest` does the same adoption and stops there.
-
-## Commands
-
-| Command | Purpose | Main result |
-|---|---|---|
-| `/esq:grill <idea>` | Resolve scope and consequential choices before planning; a choice your reference stack covers is not asked | A brief in `docs/plans/`; with `ESQ_CODEX=on`/`ESQ_GEMINI=on`, a blind pass per provider (the task text sent out, effort `medium`, ≤5 min background, waited for) for at most 8 hidden assumptions, edge cases or contradictions with the code, folded into the rounds or the brief |
-| `/esq:plan <brief-or-task>` | Design the work and its verifiable phases, starting architecture choices from your reference stack and reading the expertise modules its files or its stack touch | A plan committed on its own branch, its checks tried against the repository first, citing any lesson from `docs/LESSONS.md` that changed its design, each phase naming the expertise it loads, and a backlog row for a domain no module or project skill covers; when it replaces a surface, the inventory of what that surface did, any drop asked first |
-| `/esq:build <plan>` | Implement and verify one phase, then stop, weighing the lessons earlier cycles left on its files and reading the expertise modules they touch or the plan names | Task commits and an execution-log entry; a repo fact in `docs/LESSONS.md` for a trap the phase hit and verified itself |
-| `/esq:review <plan-or-commit-or-range>` | Assess the delivered goal, what it removed, correctness, security, UX and design, against the expertise modules the change touches or its plan names | Review findings, each marked `(repeats L-<id>)` when it repeats a defect a lesson recorded; the calls build decided for you by hat; a corrective brief when needed; with `ESQ_CODEX=on`/`ESQ_GEMINI=on`, a blind review per provider (the filtered diff sent out, capped at 200 KB Codex / 120 KB Gemini, effort `medium`, ≤5 min background, waited for) judged into the findings |
-| `/esq:fix <fixes-brief> [--accept B-NNN,...]` | Apply safe corrections or record explicitly accepted findings | Verified fix commits and updated findings; a lesson in `docs/LESSONS.md` for a fix whose contrast recurs beyond its line |
-| `/esq:land <plan>` | Verify readiness and merge the work into the branch it started from | A local merge or an explained refusal, then every rollout step esq can run, and the next plan still in flight; never a push. In a project with `docs/RELEASES.md`, one fact line on what the merge adds to each store's next build and the device checks it owes that build; never a build proposed |
-| `/esq:release [<store> <event> \| cut [<version>] [--at <commit>] [--stores …] \| init \| import <path>]` | In a project that ships to Google Play or the App Store: see what each store has live, in review and held, what has been pushed since each live version and which device checks wait on the next build; record what a store console said; cut a build only when you ask — never suggested, whatever the batch's size or age | `docs/RELEASES.md` facts and one `release:` commit per recorded event; a cut writes `docs/releases/<version>.md` with paste-ready notes per store and listing language, each store's covering everything since its own live version, bumps one version for every store, commits, hands you the push and, once you confirm it, runs each store's declared build command once; never pushes or submits |
-| `/esq:check <plan>` | Diagnose missed tasks, divergence and unplanned work phase by phase | A report and corrective brief; no review coverage |
-| `/esq:work [item-or-text] [route]` | Investigate one item; do it now if trivial, otherwise recommend the method | Code commit and backlog close for small work; otherwise the next command — `/esq:advance B-NNN` when it needs a plan, a grill or a screen direction |
-| `/esq:backlog [text-or-IDs]` | Capture, list, prioritize and update tasks, each classified by type, concern and layer (`app`/`infra`) when it is filed; `publish` exports them | `docs/BACKLOG.md`; `publish` writes a CSV, and a Google Sheet when a connector is available |
-| `/esq:sweep` | Reconcile backlog items against evidence of delivery | Backlog closures; questions only for unresolved cases |
-| `/esq:roadmap [plan-or-edit]` | Show and refresh the queue; `plan` derives its order under your recorded criterion (lens) and shows what the open work is made of | `docs/ROADMAP.md`; backlog concern, layer, priority and rank updates when ordering; a concern × layer and type table above the order, and a rebalance proposal when the head of the queue is short on user value |
-| `/esq:advance [Now-entry-or-B-NNN-or-docs/<brief>.md]` | The one entry point: set up a new project from its brief, then work the roadmap's `Now` items, or any one backlog item by its ID, render UI directions, and ask you once what only you can settle | For a project esq has not set up (imported specs in `docs/`, or the brief you name), the `/esq:harvest` intake and a first roadmap before the walk; inline fixes, plans, rendered directions; grills you accept, each followed by its UI render; each plan it wrote built, reviewed and landed locally; never pushes |
-| `/esq:autopilot <plan>` | Build remaining phases sequentially, one worker per phase | Code and execution logs |
-| `/esq:converge <plan-or-fixes-brief>` | Run review → fix, then plan → build → review any 🟡 left, or resume an existing brief | Readiness report, and a lesson for a 🟡 its corrective round closed whose contrast recurs; no merge |
-| `/esq:epic [new title-or-slug]` | Group a theme spanning several plans and backlog items | `docs/epics/<slug>.md` |
-| `/esq:worktree [name-or-action]` | Create, list, remove or merge linked worktrees | Separate working directories and reserved backlog ID blocks |
-| `/esq:status` | Orient without changing anything | Plan, backlog, pending briefs, roadmap, whether the spec and architecture still describe the code (the verdict `/esq:land` uses), in a project with `docs/RELEASES.md` one fact line per app store (live, in review, batch, owed checks), and next action — `/esq:advance` when `docs/` holds imported specs esq has not adopted and no plan is under way |
-| `/esq:harvest` | Recover decisions from the code, history and discussion; adopt a folder of imported specs in one pass | `docs/DECISIONS.md`, and in a project that ships to an app store, the offer to start `docs/RELEASES.md` in the same question round; for imported specs, also an overview, the contradictions settled in one question round, and a backlog row per module and per blocking gate |
-| `/esq:spec` | Describe the product's live features and business rules | `docs/SPEC.md`, free of dated history comments; what a refresh changed goes in its commit message |
-| `/esq:arch` | Refresh architecture and project instructions from the code | `CLAUDE.md`, project skills and `docs/ARCHITECTURE.md` |
-| `/esq:ideas [focus] [features\|adjust\|content\|container]`, `/esq:ideas capture <n,…>` | Propose grounded ideas, user value first: new features, adjustments, content and container (architecture, structure, surfaces) | A ranked slate you pick from in one question; picked ideas become backlog rows with a suggested priority, the rest kept for a later `capture`; with `ESQ_CODEX=on`/`ESQ_GEMINI=on`, a blind slate per provider (the focus sent out, ≤15 min background, waited for) joins the pool before the cut |
-| `/esq:promise [page-or-feature] [--sense \| --copy] [--all]` | Check that what the product promises works in the running app; sweep it for UX nonsense; write or improve page copy | `docs/PROMISES.md` verdicts with evidence and a backlog row per promise that does not hold, per defect seen on the way and for the part of the ask it cannot judge; `--sense` backlog rows; `--copy` a before/after page, then approved copy committed page by page |
-| `/esq:ui [screen-problem-spec-or-B-NNN] [--greenfield <brief-or-copy>]` | Inspect an existing interface (the journeys through a screen and every screen a change reaches, sliced when large, or a spec document of several journeys) or one screen a user misread, or explore one before implementation | A rendered recommended direction across the screens it changes (two in `--greenfield`, or when the choice is yours), each drawn from a territory of the product's own domain (its documents, tools, materials, places) and, when the choice is yours, from references outside software it finds and cites itself (up to 3 captures, within 16 in all), developed from a sketch sheet of 4–6 takes it shows you, each direction's palette, type and layout written down and revised wherever any similar product would land on the same, never asking you for inspiration, live, animated and walkable, built against the UI craft and accessibility expertise modules, gated on contrast, focus, target size, phone width, reduced motion and states, component states, control contrast and accessible names, a comparison page, each direction's HTML source committed beside a planning brief; each next slice filed as a backlog row holding its share of the mandate (the source, not the page, is what `/esq:build` builds from); backlog rows for the defects outside the work |
-
-In every example, use the actual paths the previous command reported. `review` and
-`check` need an explicit target and ask for one when it is missing.
 
 ## Expertise
 
