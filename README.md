@@ -46,6 +46,36 @@ and stops only for what is yours to decide: intent, priority, a tradeoff.
 Nothing is pushed: publishing stays yours. Each step `/esq:advance` runs is also a
 command of its own, in the [reference](#command-reference) below.
 
+## One feature, plan to merge
+
+A real feature of this repository, taken by esq from its plan to a local
+merge: four task commits, a verified phase, a review, then the merge.
+
+<!-- proof:start -->
+```text
+plan     82ce63a  plan: cut-build-fixed-context-load
+build    d7f6818  feat(expertise): esq expertise read answers
+                  a module's chosen sections
+build    ca58374  feat(next-phase): the preflight answers only
+                  the keys build reads
+build    8b15428  feat(build): manual-verification and
+                  visual-craft load at the walk
+build    a5c326c  feat(hook): the session note points at
+                  section reads
+verify   29ca304  plan(cut-build-fixed-context-load): log phase 1
+                  execution
+review   18b7374  plan(reviewed): cut-build-fixed-context-load
+                  at 29ca304
+close    6ffa1fe  backlog: close 1 row(s) delivered by
+                  cut-build-fixed-context-load
+land     53faa55  merge: esq/cut-build-fixed-context-load into main
+```
+<!-- proof:end -->
+
+Its [plan file](docs/plans/2026-12-05-cut-build-fixed-context-load.md) keeps
+the execution log: what the phase verified, at which commit, and the one
+call it made for you, with how to undo it.
+
 ## What it optimizes for
 
 **The most shipped features you actually value.** Everything else is a constraint
