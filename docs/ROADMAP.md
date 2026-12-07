@@ -18,11 +18,6 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 **why now:** the only open row a user of esq gets directly, asked for by the user (2026-10-23) and drawn from two real projects (events-tracker ai-import, assets-prospection smart-ai); batches 1–4 shipped the same way (ship-expertise-batch-2/3/4), so it is a known-size, low-risk unit that lands whole
 **state:** <!-- GENERATED --> not started — B-197 Open [hi] <!-- /GENERATED -->
 
-### readme-front-door
-**covers:** B-216, B-217, B-215
-**why now:** the public README is where every future user decides in under a minute; today install sits at line 46, the first feature at line 104, 24 commands are taught before value and there is no visual proof — one README change lands the three together, cheap and certain, and every later feature is only worth what this page converts
-**state:** <!-- GENERATED --> planned — B-216 Planned (on esq/readme-front-door) [hi?]; B-217 Planned (on esq/readme-front-door) [hi?]; B-215 Planned (on esq/readme-front-door) [hi?] <!-- /GENERATED -->
-
 ## Next
 
 ### security-audit
@@ -109,8 +104,8 @@ The remaining ranked backlog work has no committed implementation position: B-15
 
 ## Shipped
 <!-- Implemented work, newest first, recent entries retained; this does not assert publication. Individual dispositions are in BACKLOG.md. -->
+- 2026-12-07 · readme-front-door — B-216, B-217, B-215 (done)
 - 2026-10-20 · reread-cost — B-070 (done: Dropped, closing condition unproducible; reopen on a named re-read)
 - 2026-09-30 · sigpipe-site-check — B-078 (done)
 - 2026-09-30 · preparation-concision — B-182 (done: Dropped as accepted limit)
 - 2026-09-30 · verdict-under-mandate — B-190 (done)
-- 2026-09-29 · preparation-fidelity — B-189, B-188 (done)
