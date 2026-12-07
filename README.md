@@ -479,7 +479,10 @@ only operates on planned work.
   concern × layer and by type (`esq backlog distribution`, read-only). When more than half of the
   first five items in the queue are known not to serve users and a user item could move up, one line says so and
   proposes the commands that would rebalance it; nothing moves until you run them.
-  Bare `/esq:roadmap` refreshes state without reordering; `/esq:roadmap <edit>`
+  Bare `/esq:roadmap` refreshes state without reordering, through `esq roadmap refresh`: the CLI
+  rewrites each entry's generated facts and moves finished entries to `## Shipped`, and the model
+  judges only what it hands back (an older free-text state line to split, an item's acceptance once
+  its plan completes). `/esq:roadmap <edit>`
   applies one edit per line (`add`, `X before Y`, `why X: …`) in one run and one commit. A finished plan does
   not close its items by itself: `/esq:sweep` closes one only with evidence of its
   whole outcome.
@@ -492,7 +495,9 @@ only operates on planned work.
   or later (one grill per roadmap entry, however many of its items need it), and which
   rendered direction to keep. A grill you accept runs right there; a screen it left
   unsettled is rendered right after it and its direction asked while you are still
-  there. What the round settled gets one more plan. Last, each plan the run wrote is
+  there. What the round settled gets one more plan. The roadmap is then refreshed by
+  `esq roadmap refresh` and committed, with no agent spent unless an entry needs a
+  judgment (an older state line to split, an item's acceptance). Last, each plan the run wrote is
   built with `/esq:autopilot`, reviewed with `/esq:converge` and landed with
   `/esq:land`, in the same session, each announcing its own bound and asking you at its
   own gates. The merge is local and nothing is pushed: publishing stays yours. Anything

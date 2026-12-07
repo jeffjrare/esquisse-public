@@ -75,6 +75,21 @@ whole retained tail, nagging after every derive (B-191).
 row given none. Rename the token and the derive is refused, while capture silently falls back to the
 type's level.
 
+## Scenario P-07 — the state span and the judgment tokens `esq roadmap refresh` reads
+
+`/esq:roadmap`'s template writes each entry's state line as `**state:** <!-- GENERATED -->`. `esq roadmap
+refresh` rewrites only the span between `<!-- GENERATED -->` and `<!-- /GENERATED -->`, keeps every byte
+after the closing marker, fills a bare opening marker without a judgment, and hands back as `legacy` a
+line with text after the opening marker and no closing one. The closing marker is written by the CLI
+alone, so no template carries it. In the prose, `parked — ` makes the entry roll up `parked`, and a
+verdict scoped to one plan, `acceptance unmet (<plan-slug>)`, `acceptance unproved (<plan-slug>)` or
+`acceptance evidenced (<plan-slug>)` (and `acceptance met (<plan-slug>)`, which the CLI also reads but
+no template writes yet), settles the `acceptance` judgment for that plan alone. The slug is the one the
+facts render as `plan <slug> complete`. An unscoped verdict settles nothing: one plan's verdict must
+never silence a second item's plan, or a follow-up plan, completing under the same entry later. Rename
+the marker and every entry reads as legacy, so the agent is spawned on every run. Rename a verdict
+token, or drop its scope, and the same acceptance judgment comes back on every refresh.
+
 ## Scenario L-01 — the lessons entry `esq lessons match` reads
 
 `esq lessons add` writes each entry of `docs/LESSONS.md` as `## L-<10 hex> · <kind> — <cue>`, then a

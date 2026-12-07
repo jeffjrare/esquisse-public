@@ -5,6 +5,7 @@
 
 | # | Date | Scope | Topic | Décision | Statut |
 |---|------|-------|-------|----------|--------|
+| D-roadmap-state-facts-are-the-clis | 2026-12-07 | arch | roadmap | `esq roadmap refresh [--write]` owns each state line's span between `<!-- GENERATED -->` and `<!-- /GENERATED -->` and the Shipped eviction; prose after the closing marker stays the model's; advance commits a judgment-free refresh itself and spawns /esq:roadmap only for the `legacy` or `acceptance` judgments the verb returns. | Active |
 | D-release-notes-stay-in-the-repo | 2026-12-06 | prod | store-releases | esq writes notes in-repo only; republication elsewhere belongs to a project skill. | Active |
 | D-cut-runs-declared-builds-after-the-push | 2026-12-06 | func | store-releases | After the owner's in-session push confirmation, the cut runs each store's **Build:** command once, collects it under the collect-once rule, and records the build number; esq never pushes and never submits. | Active |
 | D-the-release-ledger-lives-at-docs-releases | 2026-12-06 | arch | store-releases | docs/RELEASES.md is the one location, written by esq release only; esq release import <path> migrates a legacy ledger once, refusing a state cell its fixed lexicon cannot place. | Active |
@@ -6069,3 +6070,18 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** Gained: no outward publication from esq. Accepted: a project wanting a page adds its own skill.
 **Conséquences:** /esq:release publishes nothing.
 **Alternatives rejetées:** esq publishing an artifact beside the file.
+
+## D-roadmap-state-facts-are-the-clis — The roadmap's generated state facts and Shipped eviction are the CLI's
+
+**Scope:** arch
+**Topic:** roadmap
+**Date:** 2026-12-07
+**Statut:** Active
+**Fondement:** mandate — B-193 plan request (2026-12-06): move the deterministic rollup and Shipped eviction into the CLI, keep parked/acceptance prose, spawn the roadmap agent only when a judgment remains
+
+**Contexte:** /esq:advance spawned an Opus /esq:roadmap agent after every walk to rewrite GENERATED state lines and evict shipped entries, work the CLI already had every input for.
+**Décision:** `esq roadmap refresh [--write]` owns each state line's span between `<!-- GENERATED -->` and `<!-- /GENERATED -->` and the Shipped eviction; prose after the closing marker stays the model's; advance commits a judgment-free refresh itself and spawns /esq:roadmap only for the `legacy` or `acceptance` judgments the verb returns.
+**Raison:** Rollup and eviction are mechanical reads of backlog cells, plan logs and epic status; re-deriving them by a model on every run is paid again each time. A bounded span lets the CLI rewrite facts without touching parked or acceptance judgment.
+**Tradeoff:** Gained an agent-free common refresh and one rollup implementation shared by both callers; accepted that ROADMAP.md now has a CLI writer beside /esq:roadmap, and that each project's legacy free-prose lines cost one agent pass to split.
+**Conséquences:** ARCHITECTURE's docs/ table (ROADMAP.md writer) and /esq:roadmap's template sentence name the CLI as the span's writer; P-07 in CONFORMANCE pins the tokens the CLI reads.
+**Alternatives rejetées:** A cheaper model for the same agent (still a model re-deriving the rollup each run); separate parked/assessment fields beside a fully generated state line (schema migration for every roadmap and three readers).
