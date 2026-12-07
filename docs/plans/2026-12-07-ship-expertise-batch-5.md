@@ -158,3 +158,46 @@ None: scope and order were set by the user on 2026-12-07 (expertise batch before
 **Backlog candidates:** None.
 
 **For Phase 2:** 1. web-security now owns every non-Stripe webhook and the bounded-fetch rule (§ Outbound requests); uploads-and-media should point there for import-from-URL and attacker-hosted media, not restate it. 2. payments-stripe's webhooks/ span also matches webhook handlers, so Phase 2's payments-stripe scope edit should say Stripe only. 3. sharp limitInputPixels default is 268402689 (0x3FFF²), unlimited defaults false, failOn 'warning' kept for untrusted input (sharp constructor docs, checked 2026-12-07).
+
+### Phase 2 — completed 2026-12-07
+
+**Plan committed at:** f778c23
+
+**Commits:** 6564ad7, 38cde08, 98ee9b9
+
+**Verified:** 98ee9b979ee9bfb563be79e948628d1c0ad84ba9
+- `git grep -niE 'tamialog|events-tracker|goprosperia|prospection|synergie|B-[0-9]{3}|\bD-[a-z]+(-[a-z]+)+' -- plugin/expertise/uploads-and-media.md plugin/expertise/credits-and-abuse.md`
+- `plugin/bin/esq expertise match backend/src/app/uploads/thumbnail.ts backend/src/app/credits/claimReferral.ts backend/src/app/billing/refundFailedRun.ts backend/src/auth/credentials.ts frontend/src/components/ImageCard.tsx`
+- `d=$(mktemp -d) && printf '{"dependencies":{"sharp":"1","fluent-ffmpeg":"1"}}' > "$d/package.json" && printf '{"hook_event_name":"SessionStart","source":"startup","cwd":"%s"}' "$d" | node plugin/scripts/session-expertise.mjs`
+- `d=$(mktemp -d) && printf '{"dependencies":{"react":"1","next":"1","express":"1","tailwindcss":"1","zod":"1"}}' > "$d/package.json" && printf '{"hook_event_name":"SessionStart","source":"startup","cwd":"%s"}' "$d" | node plugin/scripts/session-expertise.mjs`
+- `./scripts/audit.sh`
+
+**What got built:** Two new expertise modules, uploads-and-media (type from bytes, loader allow-list, limits before decoding, SVG, ffmpeg held to local files and allowed containers, isolated decoding, patched decoders, separate-domain serving, upload quotas) and credits-and-abuse (one-time grants, referrals, ledger, refunds on failure, estimates, free tiers, free public publishing); payments-stripe points to both scopes and gains a check for its server-computed amount; review's security pass asks about giveaways and decoded files, naming each module.
+
+**Verification:**
+- (auto) git grep (project/person/ID names) over both new modules — no match, exit 1
+- (auto) esq expertise match — uploads-and-media lists thumbnail.ts; credits-and-abuse lists claimReferral.ts and refundFailedRun.ts; neither lists credentials.ts or ImageCard.tsx (payments-stripe also matches refundFailedRun.ts via billing/); unread []
+- (auto) session-expertise with sharp + fluent-ffmpeg — additionalContext names uploads-and-media.md and no other module
+- (auto) session-expertise with react/next/express/tailwindcss/zod — names accessibility, design-system, forms-and-failures, visual-craft, web-security; neither new module
+- (auto) ./scripts/audit.sh — Clean, 7 checks: structure (24 commands, 25 expertise modules, README coverage), package (24 skills, 25 modules), conformance, product suites within 120 s; exit 0, about 1 min
+- Attack map 13 forged payment webhooks → payments-stripe § Webhooks (signature on the raw body; complete)
+- Attack map 14 invalid or invented prices → payments-stripe § Checkout, PaymentIntents and what gets granted (amount computed on the server; Check added this phase)
+- Attack map 15 repeated welcome and referral claims → credits-and-abuse § One-time grants are granted once (unique constraint; referral on a costly action)
+- Attack map 16 refunds on failed runs and quote endpoint as free compute → credits-and-abuse § Refunds for failures the server caused, § Estimates cost nothing
+- Attack map 17 disposable-account chains → credits-and-abuse § Free tiers tied to something scarcer than an account, and the referral rule
+- Attack map 18 internal addresses in file downloads → web-security § Outbound requests to a URL a user gave (SSRF; uploads-and-media points there)
+- Attack map 19 HLS manifests disguised as .mp4 → uploads-and-media § Video through ffmpeg
+- Attack map 23 crafted HEIF/AVIF crashing the reader and API → uploads-and-media § Limits before decoding, § Decoding apart from the API
+- Attack map 24 SVG with nested XML inclusions → uploads-and-media § SVG
+- Attack map 25 format-mismatched images and decompression bombs → uploads-and-media § What the file is, § Limits before decoding
+- Attack map 26 AVI with old codecs → uploads-and-media § What the file is (only the loaders the product needs), § Decoding apart from the API (patched decoders)
+- Attack map 28 junk uploads and junk published as public tools → uploads-and-media § How much an account may upload, credits-and-abuse § Free tiers (public publishing capped and unindexed)
+- Sources checked 2026-12-07: OWASP File Upload cheat sheet (magic bytes not sufficient alone, rewriting, separate host); sharp constructor (limitInputPixels 268402689, failOn warning for untrusted input, unlimited false) and utilities (block/unblock since 0.32.4, VIPS_BLOCK_UNTRUSTED); ffmpeg protocols (protocol_whitelist, all allowed by default) and formats (format_whitelist, hls allowed_extensions, concat safe=1)
+
+**Surprises / decisions made during execution:** - credits-and-abuse cites no external source: no single reference owns the domain, and its preamble says so instead of inventing one.
+- OWASP's File Upload cheat sheet calls magic-number checks insufficient alone; the type rule therefore also requires the decoder to agree under limits, and an allow-list of loaders (sharp block/unblock, ImageMagick policy, ffmpeg format_whitelist).
+- payments-stripe's scope paragraph also now says its webhook rules are Stripe's only (Phase 1's hand-off); its As of stays 2026-10-26 since no Stripe source was re-checked.
+
+**Backlog candidates:** None.
+
+**For Phase 3:** Last phase: the unit is ready for /esq:review.
