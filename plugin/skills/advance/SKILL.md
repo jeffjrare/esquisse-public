@@ -281,11 +281,15 @@ A walk with neither skips this section. Without `AskUserQuestion`, print the sam
 
 **At most one refresh, after the walk and only on the starting branch**, when an item's status changed or a plan was written. Skip if nothing changed or the walk halted on another branch.
 
-Spawn one synchronous `general-purpose` agent, description `esq:roadmap`, `model: opus`:
+Run `esq roadmap refresh` (read-only) and branch on its answer — the CLI owns the facts, the rollups and the Shipped eviction, so a refresh with nothing to judge costs no agent:
 
-> Invoke the `/esq:roadmap` slash command via the `Skill` tool with no argument — show & refresh only, never reorder. Follow its procedure exactly. This walk changed `<backlog IDs>` and wrote `<plan paths and branches>`: use these as a reading hint, never to omit the rest of the required scan. Report what you refreshed, evicted or flagged in one line.
+- **`changed: false` and `judgments` empty** → nothing to write: report `○ roadmap unchanged`.
+- **`changed: true` and `judgments` empty** → `esq roadmap refresh --write && git add docs/ROADMAP.md && git commit -m "<its subject>"`, chained in one call; report `✔ roadmap` with its `refreshed` and `evicted`.
+- **`judgments` non-empty** → spawn one synchronous `general-purpose` agent, description `esq:roadmap`, `model: opus`:
 
-Relay contradictions and their `/esq:roadmap` recovery command; never reorder, promote or re-derive the queue yourself.
+  > Invoke the `/esq:roadmap` slash command via the `Skill` tool with no argument — show & refresh only, never reorder. Follow its procedure exactly. `esq roadmap refresh` returned these judgments: `<slug — kind>, …`; settle only those entries. This walk changed `<backlog IDs>` and wrote `<plan paths and branches>`. Report what you refreshed, evicted, settled or flagged in one line.
+
+Relay the answer's `missing` and `contradictions` with their `/esq:roadmap` recovery command, `nowEmpty`, and, when `rederive.notice` is true, `Order derived against an older state — /esq:roadmap plan to re-derive.` A refusal (no horizon headings) is relayed with its line to fix. Never reorder, promote or re-derive the queue yourself.
 
 ## Build, review and land what this run planned, last
 
@@ -329,7 +333,7 @@ Always produce this, even on an early halt:
   [3/3] redis-queue
     B-153                 ⏸ Needs-decision — entry skipped
 
-  ✔ roadmap    <what the refresh actually updated>
+  ✔ roadmap    <what the refresh actually updated — CLI, or settled by esq:roadmap on its judgments>
   ✔ build      alias-sweep — 2/2 phases   (18m)
   ✔ review     alias-sweep — converged   (9m)
   ✔ land       alias-sweep → main, merge 4c1d2e7 — local, not pushed   (3m)
@@ -363,7 +367,7 @@ Send a `PushNotification`: `"esq:advance — <C> closed, <P> planned, <L> landed
 
 ## Constraints
 
-- **Orchestrate only.** You write no code, no commits, and no files — including `docs/BACKLOG.md` and `docs/ROADMAP.md`, which you read but never edit. Every mutation comes from a subagent following `/esq:work`, `/esq:ui`, `/esq:plan` or `/esq:roadmap`, or from a command you run in this session: `/esq:grill` on a grill the user accepted, `/esq:autopilot`, `/esq:converge` and `/esq:land` in the build stage. Your git actions of your own are switching to a plan's branch for the build stage and returning to the starting branch — never forced, never over a dirty tree.
+- **Orchestrate only.** You write no code and no files by hand — including `docs/BACKLOG.md` and `docs/ROADMAP.md`, which you read but never edit — and your one commit is the CLI-written roadmap refresh. Every mutation comes from a subagent following `/esq:work`, `/esq:ui`, `/esq:plan` or `/esq:roadmap`, from the one judgment-free refresh you write and commit yourself (`esq roadmap refresh --write` and its `roadmap: refresh state` commit), or from a command you run in this session: `/esq:grill` on a grill the user accepted, `/esq:autopilot`, `/esq:converge` and `/esq:land` in the build stage. Your git actions of your own are switching to a plan's branch for the build stage and returning to the starting branch — never forced, never over a dirty tree.
 - **Never fix, patch, or work around** what an item agent escalated — except an option the *user* chose, applied verbatim by a subagent.
 - **Build and land only what this run planned**, through `/esq:autopilot`, `/esq:converge` then `/esq:land` in this session — never `/esq:build`, never a push, never a plan found in flight. **Never split** (`/esq:epic`), **never grill unasked** — a grill runs only on the user's `Grill <B-a>, … now`, once per entry — and **never pick a direction**: the render is yours, the pick theirs.
 - **The roadmap's `Now` order is the input**, never re-derived, re-sorted or skipped ahead; nothing outside `Now` is targetable but one backlog item named by its ID.
