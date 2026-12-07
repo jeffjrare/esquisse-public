@@ -4,6 +4,8 @@
 
 **Origin:** main
 
+**Reviewed at:** edf08d1077622e234b28cdd43e3ad03e3389f7e0
+
 ## Context
 esq ships an opt-in Gemini adversary next to Codex: `adversary.mjs` drives the Antigravity CLI `agy` unattended on the
 user's Google account under `ESQ_GEMINI=on`, with `agy-readonly.json`, a probe script, hook and CLI tests, a 120 KB diff cap
