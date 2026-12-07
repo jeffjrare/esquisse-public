@@ -44,3 +44,10 @@ adversary.mjs spawned the provider detached in its own process group and enforce
 - **Confidence:** medium <!-- L-3e04bac4fb -->
 - **Date:** 2026-12-06 <!-- L-3e04bac4fb -->
 /esq:release's status and cut steps said 'when its answer carries file, Read that file', but every release status answer carries file: docs/RELEASES.md while a spill is named spilled; the skill re-read the ledger each run and never read a spilled batch. The sentence now keys on spilled, in both modes. It recurs wherever a skill branches on a CLI answer: the key must be one only that case emits, checked against the verb's output call. <!-- L-3e04bac4fb -->
+
+## L-89f02049e7 · lesson — A settled-marker read entry-wide silences later units: key each verdict to the unit it judged (plan slug), not to the container it sits in
+- **Paths:** `plugin/lib/roadmap.mjs`, `tests/cli/roadmap-refresh.test.mjs` <!-- L-89f02049e7 -->
+- **Evidence:** `B-209` · fix `8f102c01356857cdaf73aae5327b2d64a2c2ec69` <!-- L-89f02049e7 -->
+- **Confidence:** high <!-- L-89f02049e7 -->
+- **Date:** 2026-12-07 <!-- L-89f02049e7 -->
+esq roadmap refresh first treated any `acceptance <verdict>` token in an entry's prose as settling the whole entry, so once one covered plan was judged, a second plan finishing later under the same entry (or a follow-up plan on the same row) never raised a judgment again. The fix scoped the token to the plan it judged — `acceptance <verdict> (<plan-slug>)` — and raises one judgment per finished plan without its own verdict; an unscoped verdict settles nothing. The pattern recurs wherever a deterministic pass skips model work on seeing a 'done' marker in a container that holds several units: the marker must name its unit, or a key coarser than the unit (here the row) silences follow-ups. <!-- L-89f02049e7 -->
