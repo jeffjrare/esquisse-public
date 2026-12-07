@@ -9,6 +9,7 @@ import { ABANDONED_LINE, AMENDMENT_LINE, REVIEWED_AT_LINE, atomicWrite, autoStep
 import { canonicalPlanSlug, telemetryOptedOut } from '../scripts/hook-io.mjs';
 import { expertiseMatch, expertiseRead } from './expertise.mjs';
 import { intakeInventory, scanDocs } from './intake.mjs';
+import { refreshRoadmap } from './roadmap.mjs';
 import { RELEASES_FILE, STORE_TAG, isReleasesLedger, ledgerFindings, notesCheck, readLedgerText, releaseBump, releaseImport, releaseInit, releaseOwe, releaseRecord, releaseSettle, releaseStatus, repositoryRoot } from './releases.mjs';
 import { MIN_SAMPLE_RUNS, compareTelemetry, discoverTelemetryFiles, renderTelemetrySummary, repoKey, summarizeTelemetry, trendWindow } from './telemetry.mjs';
 
@@ -2465,6 +2466,86 @@ async function epicState(repository, lookup) {
       return { file, slug: name.slice(0, -3), rows: rows.filter((row) => row.mismatch !== false), agreeing: rows.filter((row) => row.mismatch === false).length, stale };
     } catch (error) { return { file, rows: [], stale: null, error: error.message }; }
   }));
+}
+
+// Where one local plan stands for the roadmap: `planStanding`'s state plus how many phases it logged
+// complete of how many, which is what `in progress k/n` renders.
+function planProgress(text) {
+  try {
+    const parsed = parsePlan(text);
+    if (parsed.phases.length === 0) return { state: 'invalid', phase: null, completed: 0, total: 0 };
+    const next = nextPhase(parsed);
+    const completed = parsed.phases.filter((phase) => parsed.entries.get(phase.number)?.status === 'completed').length;
+    return { state: next.state, phase: next.phase?.number ?? null, completed, total: parsed.phases.length };
+  } catch { return { state: 'invalid', phase: null, completed: 0, total: 0 }; }
+}
+
+// `esq roadmap refresh [--write] [--date YYYY-MM-DD]` — reads every source Mode B's refresh reads, once,
+// and hands them to `refreshRoadmap` (plugin/lib/roadmap.mjs), which owns the rendering. Read-only
+// unless `write`; with it, one `atomicWrite`, and only when the bytes differ. It never commits: the
+// caller owns the commit and its subject, which the answer carries.
+export async function roadmapRefresh(root, { write = false, date = null } = {}) {
+  if (date !== null && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('--date takes YYYY-MM-DD');
+  const repository = git(root, ['rev-parse', '--show-toplevel']);
+  const file = 'docs/ROADMAP.md';
+  const target = path.join(repository, file);
+  let text;
+  try { text = await readText(target); }
+  catch (error) {
+    if (error.code === 'ENOENT') throw new Error(`${file} not found — /esq:roadmap plan derives one`);
+    throw error;
+  }
+  // Every row, closed ones included: a Done row is what lets an entry roll up done. A duplicated ID
+  // is not a row the CLI can answer for, so it reads as not found.
+  const rows = new Map();
+  const duplicated = new Set();
+  try {
+    const { table, idColumn, statusColumn } = await backlogTable(path.join(repository, 'docs/BACKLOG.md'));
+    const column = (...names) => names.map((name) => table.header.indexOf(name)).find((index) => index >= 0) ?? -1;
+    const priColumn = column('Pri', 'Priority');
+    const sourceColumn = column('Source');
+    for (const row of table.rows) {
+      let id;
+      try { id = normalizeId(row[idColumn] ?? ''); } catch { continue; }
+      if (rows.has(id)) { duplicated.add(id); continue; }
+      rows.set(id, { status: row[statusColumn] ?? '', pri: priColumn < 0 ? '' : (row[priColumn] ?? ''), plans: sourceColumn < 0 ? [] : unitPromisedSlugs(row[sourceColumn]) });
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT' && !/table|Status column/.test(error.message)) throw error;
+  }
+  for (const id of duplicated) rows.delete(id);
+  const plans = new Map();
+  for (const planFile of await planFiles(repository)) {
+    let planText;
+    try { planText = await readText(planFile); } catch { continue; }
+    const slug = planSlug(planFile);
+    const standing = { slug, ...planProgress(planText) };
+    plans.set(path.relative(repository, planFile), standing);
+    if (!plans.has(slug)) plans.set(slug, standing);
+  }
+  // A row planned on another branch renders `Planned (on <branch>)`, and that branch's plan stands in
+  // for the association this checkout cannot see.
+  const planned = new Map();
+  for (const unit of await inFlightUnits(repository)) {
+    for (const row of unit.planned) planned.set(row.id, unit.branch);
+    for (const plan of unit.plans) {
+      if (plans.has(plan.slug)) continue;
+      const completed = plan.state === 'complete' ? null : Math.max(0, (plan.phase ?? 1) - 1);
+      plans.set(plan.slug, { slug: plan.slug, branch: unit.branch, state: plan.state, phase: plan.phase ?? null, completed, total: null });
+    }
+  }
+  const epics = new Map();
+  try {
+    for (const name of (await readdir(path.join(repository, 'docs/epics'))).filter((entry) => entry.endsWith('.md'))) {
+      const epicText = await readText(path.join(repository, 'docs/epics', name));
+      epics.set(name.slice(0, -3), epicText.match(/^\*\*Status:\*\*\s*(.+?)\s*$/m)?.[1] ?? null);
+    }
+  } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const result = refreshRoadmap(text, { rows, planned, plans, epics, shipped: shippedSinceDerive(repository, file, text) }, { date: date ?? new Date().toISOString().slice(0, 10) });
+  const { text: rendered, ...answer } = result;
+  let written = false;
+  if (write && result.changed) { await atomicWrite(target, rendered); written = true; }
+  return { file, written, ...answer };
 }
 
 // `esq state` is read by status, roadmap and advance, and on a repository with a long history it ran to
@@ -6659,6 +6740,17 @@ export async function main(args) {
     const next = { file: action, ...verdict };
     return output(rest.length === 1 ? { ...next, context: planContext(plan, verdict) } : next);
   }
+  if (group === 'roadmap' && action === 'refresh') {
+    const usage = 'usage: esq roadmap refresh [--write] [--date YYYY-MM-DD]';
+    let write = false;
+    let date = null;
+    for (let index = 0; index < rest.length; index += 1) {
+      if (rest[index] === '--write' && !write) write = true;
+      else if (rest[index] === '--date' && date === null && rest[index + 1] !== undefined) { date = rest[index + 1]; index += 1; }
+      else throw new Error(usage);
+    }
+    return output(await roadmapRefresh(root, { write, date }));
+  }
   if (group === 'intake' && action === 'inventory') {
     if (rest.length > 0) throw new Error('usage: esq intake inventory');
     return output(await intakeAnswer(root));
@@ -7192,5 +7284,5 @@ export async function main(args) {
     process.stdout.write(renderTelemetrySummary(summary));
     return;
   }
-  throw new Error('usage: esq <state [--rows [B-NNN,…]]|next-phase <plan> [--context|--preflight]|branch check <plan> [--at <full-commit>]|branch resolve <slug>|brief depth <plan-or-fixes-brief> (the corrective generation, and whether another round may be opened)|brief plan <fixes-brief> (the plan a corrective brief corrects, validated against its Source:)|brief pending (the briefs under docs/plans that no plan has consumed yet)|backlog reserve-id|backlog reserve-block [worktree-path]|backlog set-status <B-NNN> <status> [--by <slug>|--reason <text>] [--resolution <text>]|backlog add --type <type> --summary <text> --source <text> --concern <concern> --layer <app|infra>|backlog set-pri <B-NNN> <pri>|backlog set-concern <B-NNN>[,<B-NNN>…] <concern>|backlog set-layer <B-NNN>[,<B-NNN>…] <app|infra|none>|backlog set-type <B-NNN>[,<B-NNN>…] <bug|debt|idea|improvement|todo>|backlog distribution [backlog] (open rows by concern × layer and type, and whether the head of the queue is short on user value; read-only)|backlog rank --order <B-NNN…> (the whole open sequence)|backlog rank --order [<B-NNN…>] --lens (the head; the rest by the roadmap tiers)|backlog rank <B-NNN> --after|--before <B-NNN>|--last (one placement)|decisions add <json|-> (one entry or an array: slug, title, scope, topic, context, decision, reason, tradeoff, consequences, alternatives, [date], [fondement])|lessons add <json|-> (one lesson {kind, cue, paths, body, source, fix, confidence, [checkable], [date]} or fact {kind, cue, paths, body, commit, [date]})|lessons match <path…>|--paths <file>|- (the matched cues, at most 6)|lessons show <L-id…>|expertise match [--all] <path…>|--paths <file>|- (the expertise modules those paths touch, each with its file and age; --all every module, with the stack packages that show it in use)|expertise read <esq:name|name> [<id>…] (the chosen sections of one module; no ids, the whole module)|plan append-log|plan resolve-block <plan> [--confirm <json>]|plan probe <plan> [--paths <file>|-] (which phase of the plan touches each path)|plan record-verification <plan> --confirm <json>|plan set-reviewed <plan> <full-commit>|plan abandon <plan> --reason <text>|gate verify [--unit] <plan-path> [--workers-moved]|review scope <plan-or-range> [--full] (a plan, or `<A>..<B>` for a change with no plan)|review adversary-diff <base> <head> (the filtered, capped diff an opted-in Codex/Gemini review is sent, written under the git dir)|apply route <do-string>… (which of apply, relay or stop a chosen decision earns)|projections|projection outline <spec|arch> [--paths <file>|-] [--upto <commit>] (the heading tree, the cost of each subtree, and the freshness)|projection read <spec|arch> [<id>…] (the chosen sections, history comments stripped)|standards [--json] (the standards referent a stated constraint is arbitrated against — a project docs/STANDARDS.md resolved over the plugin default)|evidence [--json]|merge begin <branch> [--into <dest>]|merge scan|merge seal|merge abort|merge land --plan <plan-path>|stack (the reference stack of the user: $ESQ_STACK, else ${XDG_CONFIG_HOME:-~/.config}/esq/stack.md, its text and findings; read-only)|intake inventory (the imported spec docs under docs/ esq does not own: headings, codes defined and cited, links, and whether intake is pending; read-only)|release init <json|-> (the store-release ledger docs/RELEASES.md)|release import <legacy-ledger>|release record <store> <version> <state> [--build N] [--commit SHA] [--date YYYY-MM-DD] [--note text]|release status [--at <commit>] [--merge <commit>] (per store: live, in review, held, the batch since its live commit, owed checks and review holds; facts only)|release notes-check <file> (the notes file of a cut: locales, store limits, no Markdown, HTML or internal references)|release bump <version> (the version in the JSON Version file, above the highest version of every store)|release owe <plan> <n> (a (store) rollout step, owed on the next store build)|release settle <S-id> --observed <text>|validate|telemetry summary [--all] [--since <YYYY-MM-DD>] [--json] [--rows] [file…]>');
+  throw new Error('usage: esq <state [--rows [B-NNN,…]]|next-phase <plan> [--context|--preflight]|branch check <plan> [--at <full-commit>]|branch resolve <slug>|brief depth <plan-or-fixes-brief> (the corrective generation, and whether another round may be opened)|brief plan <fixes-brief> (the plan a corrective brief corrects, validated against its Source:)|brief pending (the briefs under docs/plans that no plan has consumed yet)|backlog reserve-id|backlog reserve-block [worktree-path]|backlog set-status <B-NNN> <status> [--by <slug>|--reason <text>] [--resolution <text>]|backlog add --type <type> --summary <text> --source <text> --concern <concern> --layer <app|infra>|backlog set-pri <B-NNN> <pri>|backlog set-concern <B-NNN>[,<B-NNN>…] <concern>|backlog set-layer <B-NNN>[,<B-NNN>…] <app|infra|none>|backlog set-type <B-NNN>[,<B-NNN>…] <bug|debt|idea|improvement|todo>|backlog distribution [backlog] (open rows by concern × layer and type, and whether the head of the queue is short on user value; read-only)|backlog rank --order <B-NNN…> (the whole open sequence)|backlog rank --order [<B-NNN…>] --lens (the head; the rest by the roadmap tiers)|backlog rank <B-NNN> --after|--before <B-NNN>|--last (one placement)|decisions add <json|-> (one entry or an array: slug, title, scope, topic, context, decision, reason, tradeoff, consequences, alternatives, [date], [fondement])|lessons add <json|-> (one lesson {kind, cue, paths, body, source, fix, confidence, [checkable], [date]} or fact {kind, cue, paths, body, commit, [date]})|lessons match <path…>|--paths <file>|- (the matched cues, at most 6)|lessons show <L-id…>|expertise match [--all] <path…>|--paths <file>|- (the expertise modules those paths touch, each with its file and age; --all every module, with the stack packages that show it in use)|expertise read <esq:name|name> [<id>…] (the chosen sections of one module; no ids, the whole module)|plan append-log|plan resolve-block <plan> [--confirm <json>]|plan probe <plan> [--paths <file>|-] (which phase of the plan touches each path)|plan record-verification <plan> --confirm <json>|plan set-reviewed <plan> <full-commit>|plan abandon <plan> --reason <text>|gate verify [--unit] <plan-path> [--workers-moved]|review scope <plan-or-range> [--full] (a plan, or `<A>..<B>` for a change with no plan)|review adversary-diff <base> <head> (the filtered, capped diff an opted-in Codex/Gemini review is sent, written under the git dir)|apply route <do-string>… (which of apply, relay or stop a chosen decision earns)|projections|projection outline <spec|arch> [--paths <file>|-] [--upto <commit>] (the heading tree, the cost of each subtree, and the freshness)|projection read <spec|arch> [<id>…] (the chosen sections, history comments stripped)|standards [--json] (the standards referent a stated constraint is arbitrated against — a project docs/STANDARDS.md resolved over the plugin default)|evidence [--json]|merge begin <branch> [--into <dest>]|merge scan|merge seal|merge abort|merge land --plan <plan-path>|stack (the reference stack of the user: $ESQ_STACK, else ${XDG_CONFIG_HOME:-~/.config}/esq/stack.md, its text and findings; read-only)|roadmap refresh [--write] [--date YYYY-MM-DD] (the generated state spans and the Shipped eviction of docs/ROADMAP.md; read-only without --write, never commits)|intake inventory (the imported spec docs under docs/ esq does not own: headings, codes defined and cited, links, and whether intake is pending; read-only)|release init <json|-> (the store-release ledger docs/RELEASES.md)|release import <legacy-ledger>|release record <store> <version> <state> [--build N] [--commit SHA] [--date YYYY-MM-DD] [--note text]|release status [--at <commit>] [--merge <commit>] (per store: live, in review, held, the batch since its live commit, owed checks and review holds; facts only)|release notes-check <file> (the notes file of a cut: locales, store limits, no Markdown, HTML or internal references)|release bump <version> (the version in the JSON Version file, above the highest version of every store)|release owe <plan> <n> (a (store) rollout step, owed on the next store build)|release settle <S-id> --observed <text>|validate|telemetry summary [--all] [--since <YYYY-MM-DD>] [--json] [--rows] [file…]>');
 }
