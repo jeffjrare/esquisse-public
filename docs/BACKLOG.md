@@ -231,6 +231,14 @@ The execution proposal is [ROADMAP.md](ROADMAP.md). Rank projects its sequence; 
 | B-212 | 2026-12-07 | 💡 idea | user | app | med? | 2200 | Why is it like this: decision trail for a file or topic | ideas: 2026-12-06-harness-inspiration.md #3 |  |  | Open |
 | B-213 | 2026-12-07 | ✨ improvement | user | app | med? | 2300 | A new test is seen failing before the code makes it pass | ideas: 2026-12-06-harness-inspiration.md #4 |  |  | Open |
 | B-214 | 2026-12-07 | 💡 idea | user | app | med? | 2400 | Browse decisions, plans and backlog as a linked vault | ideas: 2026-12-06-harness-inspiration.md #5 |  |  | Open |
+| B-215 | 2026-12-07 | ✨ improvement | user | app | med? | 2500 | README shows a 30-second proof: one feature recorded from plan to merge | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
+| B-216 | 2026-12-07 | ✨ improvement | user | app | med? | 2600 | README first screen sells: the pain, the fix, install, one command | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
+| B-217 | 2026-12-07 | ✨ improvement | user | app | med? | 2700 | README leads with one entry point; the 24 commands move to reference | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
+| B-218 | 2026-12-07 | 💡 idea | user | app | med? | 2800 | Publish a measured before/after cost per command in the README | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
+| B-219 | 2026-12-07 | ☑️ todo | user | app | lo? | 2900 | Move maintainer-only files out of a visitor's first view of the repo | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
+| B-220 | 2026-12-07 | ☑️ todo | user | app | lo? | 3000 | docs/SPEC.md headings in English, matching the rest of the repo | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
+| B-221 | 2026-12-07 | ☑️ todo | user | app | lo? | 3100 | GitHub page: topics, a tagged release, a social preview, a changelog | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
+| B-222 | 2026-12-07 | ☑️ todo | user | app | lo? | 3200 | Name an author or maintainer a visitor can trust | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
 
 ---
 
@@ -1141,3 +1149,43 @@ spending anything on hooks.
 **What:** `esq export vault [dir]` writes a read-only projection (default `<git-dir>/esq/vault/`): one note per decision, backlog row and plan, IDs as `[[wikilinks]]`, frontmatter for status, hat and epic. Ledger formats never change. Smallest slice: decisions + backlog only.
 **Why it matters:** The user as PO/architect clicks from a backlog item to its plan to the decisions it cites and back, with backlinks, in Obsidian or on a phone.
 **Notes:** Signal: ledgers cross-reference by bare IDs no viewer links; DECISIONS.md one file. Inspiration: Obsidian skills. Size M. Next: `/esq:grill`.
+
+## B-215 — README shows a 30-second proof: one feature recorded from plan to merge
+**What:** A short recording (GIF or asciinema) of one feature going plan → build → review → land, plus a real plan file and a real conclusion report linked or excerpted. Smallest slice: one recording at the top of the README.
+**Why it matters:** A visitor deciding in under a minute whether to install sees esq work instead of reading about it; today `README.md` is 643 lines with no image.
+**Notes:** Both reference READMEs open with a visual (banner, lifecycle diagram). The recording must carry no trace of another project. Size S–M.
+
+## B-216 — README first screen sells: the pain, the fix, install, one command
+**What:** Reorder the top of `README.md`: the failure it fixes in the reader's terms, what they get, install, then one command to run. The principles list moves below.
+**Why it matters:** A visitor reaches install at line 46 and a first feature at line 104 today; the reference READMEs reach a "30-second setup" on the first screen.
+**Notes:** Every command paragraph stays in the README (CLAUDE.md § README is public); this is an order and lead change, not a cut of documented behavior. Size M. Next: `/esq:promise --copy README` or `/esq:grill`.
+
+## B-217 — README leads with one entry point; the 24 commands move to reference
+**What:** The first-use path names `/esq:advance` (and at most two or three others); the exhaustive Commands table stays, lower, as reference.
+**Why it matters:** A newcomer is not asked to learn 24 command names before getting value; esq already routes for them.
+**Notes:** `check-structure.sh` holds the Commands table exhaustive: the table moves, it is not trimmed. "Your first feature" currently teaches four commands with `/clear` between. Size S–M. Related: B-216.
+
+## B-218 — Publish a measured before/after cost per command in the README
+**What:** A small dated table in the README: per command, median tokens, duration and tool calls from esq's own telemetry, with the before/after of the optimizations already measured. Smallest slice: the three or four commands with a confirmed sample.
+**Why it matters:** A visitor comparing harness setups gets the one claim none of the popular sets make with numbers; today the README says "design commitments, not a claim of measured savings".
+**Notes:** SPEC § Cost and reporting contract already publishes cost as a measurement and forbids a monetary figure; one machine's telemetry must be labelled as such. Never a gate on delivery. Size M. Next: `/esq:grill`.
+
+## B-219 — Move maintainer-only files out of a visitor's first view of the repo
+**What:** Decide, per file, whether it stays, moves under a maintainer folder or leaves the public snapshot: `docs/PRIORITY-REVIEW.md`, `docs/headless-trial.md`, `docs/preparation/`, `docs/baselines/`, `docs/evidence/`, and `.agents` / `.codex` at the root.
+**Why it matters:** A visitor browsing the repo sees the product and its manual, not the workshop.
+**Notes:** Check each path's readers before moving (lab scripts, `esq evidence`, the parked Codex port B-006). Size S–M.
+
+## B-220 — docs/SPEC.md headings in English, matching the rest of the repo
+**What:** The spec's fixed labels (`Vue d'ensemble`, `Résumé`, `Fonctionnement`, `Règles métier`, `Décisions liées`) and its French sections become English.
+**Why it matters:** A visitor reading the product spec of an English repo does not hit French headings mid-document.
+**Notes:** These labels are `/esq:spec`'s format and `esq projection` reads `Vue d'ensemble` by name, as do several skills: a parsed-format change, not a find-and-replace; users' existing French specs must keep working. Size M.
+
+## B-221 — GitHub page: topics, a tagged release, a social preview, a changelog
+**What:** Repository topics, a tagged release matching the plugin version, a social preview image, a `CHANGELOG.md`; Discussions on if questions are wanted.
+**Why it matters:** The repo becomes findable in GitHub search and looks maintained; today it has no topics and no release.
+**Notes:** Topics, preview and Discussions are the owner's settings on GitHub; a tag is a push and stays the user's. D-release-notes-stay-in-the-repo concerns store releases, not this. Size S.
+
+## B-222 — Name an author or maintainer a visitor can trust
+**What:** Replace or complement "Esquisse contributors" in `plugin/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and the README with a named maintainer and a contact route.
+**Why it matters:** A visitor weighing a tool that runs in their repository knows who stands behind it.
+**Notes:** The owner's call: whether and how to be named. Size S.
