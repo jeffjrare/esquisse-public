@@ -57,41 +57,20 @@ test('bash mutations of the installed cache are denied, reads and dev-tree edits
   const codex = 'd="$(git rev-parse --absolute-git-dir)/esq" && mkdir -p "$d" && rm -f "$d/codex-x-counter.json" && \\\n'
     + 'timeout 900 codex exec -s read-only --output-schema "/config/plugins/cache/esquisse/esq/1.0/skills/plan/references/counter-plan.schema.json" - <<\'PROMPT\'\ngoal\nPROMPT';
   assert.equal(bash(codex), null);
-  // Its Gemini counter-plan names the plugin's schema and session settings and renames its output under .git.
+  // Renaming its output under .git is no edit; the same rename aimed at the cache is.
   const refs = '/config/plugins/cache/esquisse/esq/1.0/skills/plan/references';
-  const gemini = 'cd "$(git rev-parse --show-toplevel)" && d="$(git rev-parse --absolute-git-dir)/esq" && mkdir -p "$d" && rm -f "$d/gemini-x-counter".* && \\\n'
-    + 'e="$d/gemini-x-counter.err" && \\\n'
-    + '{ command -v agy >/dev/null || { echo \'agy is not on PATH\' >"$e"; false; }; } && \\\n'
-    + 'h="$(agy --help 2>&1)" && \\\n'
-    + '{ printf \'%s\' "$h" | grep -q -- \'--settings\' || { echo \'agy --help lists no --settings\' >"$e"; false; }; } && \\\n'
-    + 'm="${ESQ_GEMINI_MODEL:-}" && \\\n'
-    + '{ [ -n "$m" ] || m="$(agy models 2>/dev/null | awk \'/^gemini-/ { print $1; exit }\')"; \\\n'
-    + '  [ -n "$m" ] || { echo \'agy models lists no gemini-* model\' >"$e"; false; }; } && \\\n'
-    + 'p="$(cat <<\'PROMPT\'\ngoal\nPROMPT\n)" && \\\n'
-    + `timeout 900 agy -p "$p" --mode plan --settings "${refs}/agy-readonly.json" \\\n`
-    + `  --json-schema "${refs}/counter-plan.schema.json" --output-format json --model "$m" \\\n`
-    + '  >"$d/gemini-x-counter.json.part" 2>"$e" && \\\n'
-    + 'mv "$d/gemini-x-counter.json.part" "$d/gemini-x-counter.json"';
-  assert.equal(bash(gemini), null);
-  // The same shape, its rename aimed at the cache instead, is an edit of the cache.
-  assert.equal(bash(`${gemini} && mv "$d/gemini-x-counter.json" "${refs}/counter-plan.schema.json"`)?.hookSpecificOutput.permissionDecision, 'deny');
-  // /esq:ideas reaches the same kit through a sibling path; reading its schema and settings there is no edit.
+  assert.equal(bash(`${codex}\nmv "$d/codex-x-counter.json" "$d/codex-x-counter.json.bak"`), null);
+  assert.equal(bash(`${codex}\nmv "$d/codex-x-counter.json" "${refs}/counter-plan.schema.json"`)?.hookSpecificOutput.permissionDecision, 'deny');
+  // /esq:ideas reaches the same kit through a sibling path; reading its schema there is no edit.
   const sibling = '/config/plugins/cache/esquisse/esq/1.0/skills/ideas/../plan/references';
   const ideasCodex = 'd="$(git rev-parse --absolute-git-dir)/esq" && mkdir -p "$d" && rm -f "$d/codex-ideas-whole-slate.json" && \\\n'
     + `timeout 600 codex exec -s read-only -C "$(git rev-parse --show-toplevel)" --ephemeral \\\n`
     + `  --output-schema "${sibling}/idea-slate.schema.json" -o "$d/codex-ideas-whole-slate.json" - \\\n`
     + '  >/dev/null 2>"$d/codex-ideas-whole-slate.err" <<\'PROMPT\'\nfocus\nPROMPT';
   assert.equal(bash(ideasCodex), null);
-  const ideasGemini = gemini
-    .replaceAll('gemini-x-counter', 'gemini-ideas-whole-slate')
-    .replace('timeout 900', 'timeout 600')
-    .replaceAll(refs, sibling)
-    .replace('counter-plan.schema.json', 'idea-slate.schema.json');
-  assert.ok(ideasGemini.includes(`${sibling}/idea-slate.schema.json`) && ideasGemini.includes(`${sibling}/agy-readonly.json`));
-  assert.equal(bash(ideasGemini), null);
-  assert.equal(bash(`${ideasGemini} && mv "$d/gemini-ideas-whole-slate.json" "${sibling}/idea-slate.schema.json"`)?.hookSpecificOutput.permissionDecision, 'deny');
-  // /esq:review attaches its filtered diff from the git dir: the Codex group pipes it into stdin, the
-  // Gemini call appends it to the prompt. Reading the kit over review's sibling path is still no edit.
+  assert.equal(bash(`${ideasCodex}\nmv "$d/codex-ideas-whole-slate.json" "${sibling}/idea-slate.schema.json"`)?.hookSpecificOutput.permissionDecision, 'deny');
+  // /esq:review attaches its filtered diff from the git dir: the Codex group pipes it into stdin.
+  // Reading the kit over review's sibling path is still no edit.
   const reviewRefs = '/config/plugins/cache/esquisse/esq/1.0/skills/review/../plan/references';
   const reviewCodex = 'd="$(git rev-parse --absolute-git-dir)/esq" && mkdir -p "$d" && rm -f "$d/codex-review-x-review.json" && \\\n'
     + '{ cat <<\'PROMPT\'\ndefects only\nPROMPT\ncat "/work/app/.git/esq/adversary-1234567-89abcde.diff"; } | \\\n'
@@ -99,14 +78,6 @@ test('bash mutations of the installed cache are denied, reads and dev-tree edits
     + `  --output-schema "${reviewRefs}/review-findings.schema.json" -o "$d/codex-review-x-review.json" - \\\n`
     + '  >/dev/null 2>"$d/codex-review-x-review.err"';
   assert.equal(bash(reviewCodex), null);
-  const reviewGemini = gemini
-    .replaceAll('gemini-x-counter', 'gemini-review-x-review')
-    .replace('timeout 900', 'timeout 300')
-    .replace('PROMPT\n)" && \\\n', 'PROMPT\ncat "/work/app/.git/esq/adversary-1234567-89abcde.diff")" && \\\n')
-    .replaceAll(refs, reviewRefs)
-    .replace('counter-plan.schema.json', 'review-findings.schema.json');
-  assert.ok(reviewGemini.includes('cat "/work/app/.git/esq/adversary-1234567-89abcde.diff")"') && reviewGemini.includes(`${reviewRefs}/review-findings.schema.json`));
-  assert.equal(bash(reviewGemini), null);
   assert.equal(bash(`${reviewCodex} && mv "$d/codex-review-x-review.json" "${reviewRefs}/review-findings.schema.json"`)?.hookSpecificOutput.permissionDecision, 'deny');
   // /esq:grill sends the task text alone, at Codex effort medium, over its own sibling path.
   const grillRefs = '/config/plugins/cache/esquisse/esq/1.0/skills/grill/../plan/references';
@@ -115,14 +86,7 @@ test('bash mutations of the installed cache are denied, reads and dev-tree edits
     + `  --output-schema "${grillRefs}/grill-probe.schema.json" -o "$d/codex-grill-x-probe.json" - \\\n`
     + '  >/dev/null 2>"$d/codex-grill-x-probe.err" <<\'PROMPT\'\ntask\nPROMPT';
   assert.equal(bash(grillCodex), null);
-  const grillGemini = gemini
-    .replaceAll('gemini-x-counter', 'gemini-grill-x-probe')
-    .replace('timeout 900', 'timeout 300')
-    .replaceAll(refs, grillRefs)
-    .replace('counter-plan.schema.json', 'grill-probe.schema.json');
-  assert.ok(grillGemini.includes(`${grillRefs}/grill-probe.schema.json`) && grillGemini.includes(`${grillRefs}/agy-readonly.json`));
-  assert.equal(bash(grillGemini), null);
-  assert.equal(bash(`${grillGemini} && mv "$d/gemini-grill-x-probe.json" "${grillRefs}/grill-probe.schema.json"`)?.hookSpecificOutput.permissionDecision, 'deny');
+  assert.equal(bash(`${grillCodex}\nmv "$d/codex-grill-x-probe.json" "${grillRefs}/grill-probe.schema.json"`)?.hookSpecificOutput.permissionDecision, 'deny');
   // The current template clears every file of its call under a guarded `${d:?}` and ends by writing its `.exit` marker.
   const marked = 'd="$(git rev-parse --absolute-git-dir)/esq" && mkdir -p "$d" && rm -f "${d:?}/codex-ideas-whole-slate".* && \\\n'
     + `timeout 600 codex exec -s read-only -C "$(git rev-parse --show-toplevel)" --ephemeral \\\n`
@@ -135,8 +99,8 @@ test('bash mutations of the installed cache are denied, reads and dev-tree edits
   // The one-line adversary forms pass: a slug holding a mutation word, a prompt body naming rm and >>,
   // and the wait and read calls; the prompt's lines never carry the plugin path.
   const script = '/config/plugins/cache/esquisse/esq/1.0/skills/plan/references/adversary.mjs';
-  assert.equal(bash(`node "${script}" launch gemini rm-old-cache review review-findings.schema.json 300 --effort medium --attach "/work/app/.git/esq/a.diff" <<'PROMPT'\nDo not rm -f anything or append >> to a file.\nPROMPT`), null);
-  assert.equal(bash(`node "${script}" wait rm-old-cache review codex gemini && node "${script}" read rm-old-cache review codex gemini`), null);
+  assert.equal(bash(`node "${script}" launch codex rm-old-cache review review-findings.schema.json 300 --effort medium --attach "/work/app/.git/esq/a.diff" <<'PROMPT'\nDo not rm -f anything or append >> to a file.\nPROMPT`), null);
+  assert.equal(bash(`node "${script}" wait rm-old-cache review codex && node "${script}" read rm-old-cache review codex`), null);
   assert.equal(bash(`node "${script}" launch codex s review x.json 30 <<'PROMPT'\nhi\nPROMPT\nrm -rf "${script}"`)?.hookSpecificOutput.permissionDecision, 'deny');
   const carried = [
     `refs=${refs} && rm -f "$refs/idea-slate.schema.json"`,

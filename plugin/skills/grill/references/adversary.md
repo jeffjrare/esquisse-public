@@ -6,15 +6,15 @@ Loaded with `${CLAUDE_SKILL_DIR}/../plan/references/adversary.md` (the gate rule
 
 ### The call
 
-One call per provider, **in the background** (`run_in_background: true`), launched in the same response as the target
-line; with both gates on, both go out in that response and run at the same time. Its parameters:
+One Codex call, **in the background** (`run_in_background: true`), launched in the same response as the target line.
+Its parameters:
 
 | `<call>` | `<schema>` | `<bound>` | `<effort>` | `<slug>` |
 |---|---|---|---|---|
 | `probe` | `grill-probe.schema.json` | `300` | `medium` | `grill-<the brief's slug>` |
 
 `<refs>` is `${CLAUDE_SKILL_DIR}/../plan/references`, and each call is
-`node "<refs>/adversary.mjs" launch <provider> <slug> probe grill-probe.schema.json 300 --effort medium` with the prompt
+`node "<refs>/adversary.mjs" launch codex <slug> probe grill-probe.schema.json 300 --effort medium` with the prompt
 on stdin and no file attached.
 
 The prompt, in the product's working language, is the user's task text verbatim, then the instruction: read this
@@ -45,8 +45,7 @@ change to what gets built). An accepted one is sorted under *Whose question is i
 - **a genuinely missing authority** → a question, in one of that round's ≤4 slots, under the same bar as any question.
 
 A finding opens a round of its own only when it names a missing authority; otherwise it never adds a round. Each
-accepted one is credited `new` when Claude's draft lacked it, `had` when it merges into one Claude already had. Two
-providers' findings that name the same point land once and are credited to both. The brief and its wording stay Claude's.
+accepted one is credited `new` when Claude's draft lacked it, `had` when it merges into one Claude already had. The brief and its wording stay Claude's.
 
 ### Record
 
@@ -62,5 +61,5 @@ F2 rejected — <one clause>
 
 The blocks are the brief commit's second `-m`, never the brief, so `/esq:plan` pays nothing to read rejected findings.
 The report's elapsed line is preceded by one line per such provider: `Codex: <a>/<j> accepted (<u> new)`,
-`Codex: not returned`, or `Codex: not run — <reason>` (`Gemini:` likewise); a count line is followed by its block's `F<n>`
+`Codex: not returned`, or `Codex: not run — <reason>`; a count line is followed by its block's `F<n>`
 lines, indented two spaces.

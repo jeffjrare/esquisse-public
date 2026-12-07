@@ -743,7 +743,7 @@ test('adversary-diff drops fixtures, lockfiles, generated output and historical 
   await rm(root, { recursive: true, force: true });
 });
 
-test('adversary-diff counts bytes, not characters, and each cap holds at its exact boundary', async () => {
+test('adversary-diff counts bytes, not characters, and the cap holds at its exact boundary', async () => {
   const root = await repo();
   const base = git(root, 'rev-parse', 'HEAD');
   // One added file of one line: the diff is a fixed header plus that line, so the line sets the total.
@@ -762,22 +762,15 @@ test('adversary-diff counts bytes, not characters, and each cap holds at its exa
   assert.ok(overhead > 0 && overhead < 400);
 
   const exact = async (target) => at(target - overhead);
-  const gemini = await exact(120_000);
-  assert.equal(gemini.bytes, 120_000);
-  assert.deepEqual(gemini.fits, { codex: true, gemini: true });
-  assert.ok(gemini.file && Buffer.byteLength(await readFile(gemini.file, 'utf8')) === 120_000);
-  const overGemini = await exact(120_001);
-  assert.equal(overGemini.bytes, 120_001);
-  assert.deepEqual(overGemini.fits, { codex: true, gemini: false });
-  assert.ok(overGemini.file, 'a diff that still fits Codex is written');
   const codex = await exact(200_000);
   assert.equal(codex.bytes, 200_000);
-  assert.deepEqual(codex.fits, { codex: true, gemini: false });
-  const overBoth = await exact(200_001);
-  assert.equal(overBoth.bytes, 200_001);
-  assert.deepEqual(overBoth.fits, { codex: false, gemini: false });
-  assert.equal(overBoth.file, null);
-  assert.deepEqual(overBoth.limits, { codex: 200_000, gemini: 120_000 });
+  assert.deepEqual(codex.fits, { codex: true });
+  assert.ok(codex.file && Buffer.byteLength(await readFile(codex.file, 'utf8')) === 200_000);
+  const over = await exact(200_001);
+  assert.equal(over.bytes, 200_001);
+  assert.deepEqual(over.fits, { codex: false });
+  assert.equal(over.file, null);
+  assert.deepEqual(over.limits, { codex: 200_000 });
   await rm(root, { recursive: true, force: true });
 });
 

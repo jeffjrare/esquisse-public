@@ -5,6 +5,7 @@
 
 | # | Date | Scope | Topic | Décision | Statut |
 |---|------|-------|-------|----------|--------|
+| D-codex-is-the-only-adversary | 2026-12-07 | arch | adversary | Only Codex (ESQ_CODEX=on) remains a provider of adversary.mjs and of /esq:plan, /esq:ideas, /esq:review and /esq:grill; agy, ESQ_GEMINI, agy-readonly.json, the Gemini probe, its tests and its 120 KB diff cap are deleted, and no shipped file or user doc names Gemini. | Active |
 | D-roadmap-state-facts-are-the-clis | 2026-12-07 | arch | roadmap | `esq roadmap refresh [--write]` owns each state line's span between `<!-- GENERATED -->` and `<!-- /GENERATED -->` and the Shipped eviction; prose after the closing marker stays the model's; advance commits a judgment-free refresh itself and spawns /esq:roadmap only for the `legacy` or `acceptance` judgments the verb returns. | Active |
 | D-release-notes-stay-in-the-repo | 2026-12-06 | prod | store-releases | esq writes notes in-repo only; republication elsewhere belongs to a project skill. | Active |
 | D-cut-runs-declared-builds-after-the-push | 2026-12-06 | func | store-releases | After the owner's in-session push confirmation, the cut runs each store's **Build:** command once, collects it under the collect-once rule, and records the build number; esq never pushes and never submits. | Active |
@@ -6085,3 +6086,18 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** Gained an agent-free common refresh and one rollup implementation shared by both callers; accepted that ROADMAP.md now has a CLI writer beside /esq:roadmap, and that each project's legacy free-prose lines cost one agent pass to split.
 **Conséquences:** ARCHITECTURE's docs/ table (ROADMAP.md writer) and /esq:roadmap's template sentence name the CLI as the span's writer; P-07 in CONFORMANCE pins the tokens the CLI reads.
 **Alternatives rejetées:** A cheaper model for the same agent (still a model re-deriving the rollup each run); separate parked/assessment fields beside a fully generated state line (schema migration for every roadmap and three readers).
+
+## D-codex-is-the-only-adversary — Codex is the only second-opinion provider; the Gemini (agy) adversary is removed
+
+**Scope:** arch
+**Topic:** adversary
+**Date:** 2026-12-07
+**Statut:** Active
+**Fondement:** user — B-225, filed 2026-12-06: remove the Gemini (agy) adversary entirely, Codex stays the only second opinion, to avoid any appearance of inciting a breach of Google's terms
+
+**Contexte:** The opt-in adversary ran Codex and, under ESQ_GEMINI=on, Gemini through the Antigravity CLI agy driven unattended on the user's Google account. The README already warned Google's terms may forbid that use; the user disabled agy on 2026-11-28 and asked on 2026-12-06 for the provider to go.
+**Décision:** Only Codex (ESQ_CODEX=on) remains a provider of adversary.mjs and of /esq:plan, /esq:ideas, /esq:review and /esq:grill; agy, ESQ_GEMINI, agy-readonly.json, the Gemini probe, its tests and its 120 KB diff cap are deleted, and no shipped file or user doc names Gemini.
+**Raison:** A tool that ships the integration and documents how to turn it on invites the use the user wants no part in; a warning is not enough, so the code and every pointer to it go. The provider map, the launch/wait/read forms and the multi-provider wait stay, because they are the existing dispatch every caller uses and narrowing them buys nothing.
+**Tradeoff:** Gained: no esq file can drive a Google client or tell a user how to; less prose paid on every gated run. Accepted: users without a Codex login lose their only second opinion, and Codex-only means one model family, not two uncorrelated ones.
+**Conséquences:** Supersedes D-gemini-adversary-opt-in-input-only, D-gemini-adversary-opt-in-read-only-by-policy and D-gemini-adversary-runs-through-agy, and narrows D-adversary-reaches-ideas-review-grill and D-adversary-runs-through-one-script to Codex. A new provider is a new user decision, never a restoration of this one.
+**Alternatives rejetées:** Keep Gemini off by default behind the README warning (the status quo the user rejected: the integration and its how-to stay published); keep the code but drop the docs (a hidden, undocumented outbound call is worse); collapse adversary.mjs to a Codex-only script with no provider argument (rewrites every call form and the hook tests for no user gain).

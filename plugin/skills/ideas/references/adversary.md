@@ -7,15 +7,15 @@ Loaded with `${CLAUDE_SKILL_DIR}/../plan/references/adversary.md` (the gate rule
 
 ### The call
 
-One call per provider, **in the background** (`run_in_background: true`), launched in the same response as the target
-line; with both gates on, both go out in that response and run at the same time. Its parameters:
+One Codex call, **in the background** (`run_in_background: true`), launched in the same response as the target line.
+Its parameters:
 
 | `<call>` | `<schema>` | `<bound>` | `<effort>` | `<slug>` |
 |---|---|---|---|---|
 | `slate` | `idea-slate.schema.json` | `900` | none: the user's `ESQ_CODEX_EFFORT` applies | `ideas-<the slate's focus slug, or whole>` |
 
 `<refs>` is `${CLAUDE_SKILL_DIR}/../plan/references`, and each call is
-`node "<refs>/adversary.mjs" launch <provider> <slug> slate idea-slate.schema.json 900` with the prompt on stdin, no
+`node "<refs>/adversary.mjs" launch codex <slug> slate idea-slate.schema.json 900` with the prompt on stdin, no
 `--effort` and no file attached.
 
 The prompt, in the product's working language, carries: the focus (or "the whole product"), the axes this run covers
@@ -38,8 +38,7 @@ time, never more than its bound since launch.
 Each provider's first 10 ideas join the candidate pool **before** the cut and go through the same four cuts as
 Claude's own. A `signal` naming a path that does not exist (checked with one `git ls-files`/`test -e` call for all of
 them) is cut as ungrounded. An idea that duplicates one of Claude's merges into it and is credited `had`; one Claude
-lacked and that survives is credited `new`. Two providers' ideas that duplicate each other merge once, and both are
-credited. The slate's caps, order and wording stay Claude's.
+lacked and that survives is credited `new`. The slate's caps, order and wording stay Claude's.
 
 ### Record
 
@@ -53,5 +52,5 @@ I2 cut <ungrounded|already in the backlog|decided against|not valuable|duplicate
 …
 ```
 
-Zone 3 gains one line per such provider: `○ Codex  <k> of <n> kept (<u> new)`, or `○ Codex  not run — <reason>`
-(`Gemini` likewise); a count line is followed by its block's `I<n>` lines, indented two spaces.
+Zone 3 gains one line per such provider: `○ Codex  <k> of <n> kept (<u> new)`, or `○ Codex  not run — <reason>`;
+a count line is followed by its block's `I<n>` lines, indented two spaces.

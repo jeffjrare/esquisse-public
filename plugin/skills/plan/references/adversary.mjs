@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// adversary.mjs — the one place an opt-in Codex/Gemini adversary call is launched, waited
+// adversary.mjs — the one place an opt-in Codex adversary call is launched, waited
 // for and read (D-adversary-runs-through-one-script). A skill calls it in one line:
 //
-//   node <refs>/adversary.mjs launch <codex|gemini> <slug> <call> <schema> <bound> [--effort <e>] [--attach <file>]   (prompt on stdin)
+//   node <refs>/adversary.mjs launch codex <slug> <call> <schema> <bound> [--effort <e>] [--attach <file>]   (prompt on stdin)
 //   node <refs>/adversary.mjs wait   <slug> <call> <provider>… [--bound <s>]   (default 170; exit 0, or 124 while one is missing)
 //   node <refs>/adversary.mjs read   <slug> <call> <provider>…                 (one JSON line per provider)
 //
@@ -19,8 +19,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
-// agy takes the prompt as one argv string; Linux caps one at 131,072 bytes (MAX_ARG_STRLEN).
-const ARG_MAX = 120000;
 const KILL_GRACE_MS = 5000;
 // A wait sent right after a background launch can poll before the launch writes its meta.
 const STARTUP_GRACE_MS = 3000;
@@ -47,48 +45,6 @@ export const PROVIDERS = {
       const text = readText(files.json);
       if (text === null || text.trim() === '') return { reason: null };
       try { return { answer: JSON.parse(text) }; } catch { return { reason: 'the answer does not parse as JSON' }; }
-    }
-  },
-  gemini: {
-    gate: 'ESQ_GEMINI',
-    // agy has no OS sandbox: plan mode plus session-only deny settings, a capability precondition
-    // that fails closed, and never --dangerously-skip-permissions. Its workspace is its cwd, so it
-    // runs from the toplevel (L-01e9c39011).
-    prepare({ top, schema, prompt, effort, env, files }) {
-      const help = spawnSync('agy', ['--help'], { encoding: 'utf8', env });
-      if (help.error) return { refused: 'agy is not on PATH' };
-      const text = `${help.stdout || ''}${help.stderr || ''}`;
-      for (const flag of ['--settings', '--json-schema', '--mode']) {
-        if (!text.includes(flag)) return { refused: `agy --help lists no ${flag}` };
-      }
-      let model = env.ESQ_GEMINI_MODEL || '';
-      if (model && !model.startsWith('gemini-')) return { refused: `ESQ_GEMINI_MODEL=${model} is not a gemini-* model` };
-      let listed = null;
-      const list = () => listed ??= (spawnSync('agy', ['models'], { encoding: 'utf8', env }).stdout || '')
-        .split('\n').map(line => line.trim().split(/\s+/)[0]).filter(Boolean);
-      if (!model) model = list().find(id => id.startsWith('gemini-')) || '';
-      if (!model) return { refused: 'agy models lists no gemini-* model' };
-      if (effort) {
-        const variant = `${model.replace(/-[^-]*$/, '')}-${effort}`;
-        if (list().includes(variant)) model = variant;
-      }
-      const bytes = Buffer.byteLength(prompt);
-      if (bytes > ARG_MAX) return { refused: `the prompt is ${bytes} bytes, over agy's ${ARG_MAX}-byte argument cap` };
-      const argv = ['-p', prompt, '--mode', 'plan', '--settings', path.join(HERE, 'agy-readonly.json'),
-        '--json-schema', schema, '--output-format', 'json', '--model', model];
-      return { command: 'agy', argv, cwd: top, input: null, stdout: files.part, model };
-    },
-    // A soft-denied action still exits 0: the envelope's status decides, never the exit code.
-    answer({ files }) {
-      const text = readText(files.json);
-      if (text === null || text.trim() === '') return { reason: null };
-      let envelope;
-      try { envelope = JSON.parse(text); } catch { return { reason: 'the envelope does not parse as JSON' }; }
-      if (envelope?.status !== 'SUCCESS') {
-        const message = typeof envelope?.error === 'string' ? envelope.error : envelope?.error?.message;
-        return { reason: message || envelope?.status || 'the envelope carries no status' };
-      }
-      return { answer: envelope.structured_output };
     }
   }
 };
@@ -324,7 +280,7 @@ export async function wait(slug, call, providers, { bound = 170, cwd = process.c
 }
 
 // --- command line
-const USAGE = 'usage: adversary.mjs launch <codex|gemini> <slug> <call> <schema> <bound> [--effort <e>] [--attach <file>] (prompt on stdin)'
+const USAGE = 'usage: adversary.mjs launch codex <slug> <call> <schema> <bound> [--effort <e>] [--attach <file>] (prompt on stdin)'
   + ' | wait <slug> <call> <provider>… [--bound <s>] | read <slug> <call> <provider>…';
 
 export function parseArgs(args, flagNames) {

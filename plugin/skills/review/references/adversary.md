@@ -22,15 +22,15 @@ nothing and launches nothing. A `bookkeepingOnly: true` scope opens no file, so 
 
 ### The call
 
-One call per sendable provider, **in the background** (`run_in_background: true`), launched in the same response as the
-target line. With both gates on and both sendable, both go out in that response and run at the same time. Its parameters:
+One Codex call when sendable, **in the background** (`run_in_background: true`), launched in the same response as the
+target line. Its parameters:
 
 | `<call>` | `<schema>` | `<bound>` | `<effort>` | `<slug>` |
 |---|---|---|---|---|
 | `review` | `review-findings.schema.json` | `300` | `medium` | `review-<the plan slug, or the range head's short hash>` |
 
 `<refs>` is `${CLAUDE_SKILL_DIR}/../plan/references`, and each call is
-`node "<refs>/adversary.mjs" launch <provider> <slug> review review-findings.schema.json 300 --effort medium --attach <the answer's file>`
+`node "<refs>/adversary.mjs" launch codex <slug> review review-findings.schema.json 300 --effort medium --attach <the answer's file>`
 with the prompt on stdin.
 
 The prompt, in the product's working language, names both full commit IDs (`base`, `head`) and asks only for defects
@@ -54,8 +54,7 @@ Each provider's first 8 findings are judged; the rest are ignored. Each one is c
 goes through **The bar** and the tiers exactly as Claude's own: accepted, it takes its tier (🟢, 🟡, 🔴, or a backlog row
 when it is about code outside this change) and is credited `new` when Claude's draft lacked it, `had` when it merges into
 one Claude already had; rejected, it gets a one-clause reason (below the bar, not in the range, contradicted by
-`<file:line>`). Two providers' findings that name the same defect are reported once and credited to both. The report,
-the brief and their wording stay Claude's.
+`<file:line>`). The report, the brief and their wording stay Claude's.
 
 ### Record
 
@@ -76,5 +75,5 @@ clean plan review whose field was already current with no backlog rows) writes t
 `<git-dir>/esq/adversary-review-<head short hash>.md` instead.
 
 Zone 3 gains one line per such provider: `○ Codex  <a>/<j> accepted (<u> new)`, `○ Codex  not returned`, or
-`○ Codex  not run — <reason>` (`Gemini` likewise); a count line is followed by its block's `F<n>` lines, indented
+`○ Codex  not run — <reason>`; a count line is followed by its block's `F<n>` lines, indented
 two spaces.
