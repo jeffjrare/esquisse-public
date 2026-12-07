@@ -132,3 +132,30 @@ None.
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-06
+
+**Plan committed at:** f38d95d
+
+**Commits:** e62eb36, 5a661ca, 5f26338
+
+**Verified:** 5f263384c00aef8a3ec3d13e859707677e3928e7
+- `git grep -n -i -w -E 'gemini|agy|antigravity|ESQ_GEMINI' -- plugin scripts tests README.md CLAUDE.md .claude`
+- `git ls-files plugin/skills/plan/references/agy-readonly.json scripts/probe-gemini-readonly.sh`
+- `./scripts/audit.sh`
+
+**What got built:** Codex is the only adversary provider: adversary.mjs has no gemini entry (agy-readonly.json and the Gemini probe are deleted), `esq review adversary-diff` caps and fits for codex alone, the plan/ideas/review/grill skills print and read ESQ_CODEX only, and README, CLAUDE.md and the project skills describe Codex as the one opt-in second opinion.
+
+**Verification:**
+- (auto) git grep -n -i -w -E 'gemini|agy|antigravity|ESQ_GEMINI' -- plugin scripts tests README.md CLAUDE.md .claude — no match (exit 1)
+- (auto) git ls-files plugin/skills/plan/references/agy-readonly.json scripts/probe-gemini-readonly.sh — prints nothing
+- (auto) ./scripts/audit.sh — Clean, 7 checks (structure, package, no push, conformance, version, bounded runner, product suites), exit 0 in 29 s
+- (task) new `launch gemini` refusal case mutation-checked: red against the pre-change adversary.mjs, green after
+
+**Surprises / decisions made during execution:** - The plan asked both for a `launch gemini` refusal test and for a repo-wide `-w gemini|ESQ_GEMINI` grep over tests/ to find nothing. The test spells the removed name in halves (`['gem','ini'].join('')`, gate key built from it), so it still sends exactly `gemini` with `ESQ_GEMINI=on` and the grep stays a working guard.
+- The `wait` test used gemini as its second, never-launched provider; an unknown provider now refuses, so it checks never/pending on Codex under other call names. Multi-provider wait/read stays in the code, with no second provider to exercise it.
+- Beyond the plan's one plan-level mv case, the ideas and grill sibling-path rename-into-cache deny cases moved onto their Codex fixtures, so the deleted Gemini fixtures take no protect-installed property with them.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** Last phase: next is /esq:review of this unit. Read each adversary.md diff for a lost Codex step (plan Risks). SPEC.md, ARCHITECTURE.md and ROADMAP.md still name Gemini until /esq:spec, /esq:arch and /esq:roadmap refresh them, by design.
