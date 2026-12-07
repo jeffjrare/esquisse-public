@@ -241,6 +241,7 @@ The execution proposal is [ROADMAP.md](ROADMAP.md). Rank projects its sequence; 
 | B-222 | 2026-12-07 | ☑️ todo | user | app | hi? | 900 | Name an author or maintainer a visitor can trust | conversation 2026-12-06: public-repo comparison (mattpocock/skills, addyosmani/agent-skills READMEs) |  |  | Open |
 | B-223 | 2026-12-07 | ✨ improvement | user | app | hi? | 3300 | README opens on an animated capture of one real session, plan to merge (B-215 follow-up: the text record shipped first; needs asciinema+agg or VHS, absent here, and a live Claude Code session; no trace of another project) | plan: readme-front-door |  |  | Open |
 | B-224 | 2026-12-07 | ✨ improvement | internal | app | lo? | 3400 | Expertise candidate: public README and onboarding copy — the unit needed first-screen order, pain-first lead and a proof block for a project's front door | plan: readme-front-door |  |  | Open |
+| B-225 | 2026-12-07 | ⚠️ debt | legal | app | hi | 3500 | Remove the Gemini (agy) adversary entirely: code, gate, probe, tests and every README/doc mention; Codex stays the only second opinion | user, 2026-12-06: avoid any appearance of inciting a breach of Google's terms |  |  | Open |
 
 ---
 
