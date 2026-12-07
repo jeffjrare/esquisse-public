@@ -1,11 +1,11 @@
 ---
 name: auth-sessions
-description: Sign-in, sessions and account deletion: cookies, CSRF, rotation, revocation and native OAuth tokens. Use before writing or changing a login, signup, logout or password-reset flow, a session cookie or token, an auth library's configuration, a role or permission change, a native app's sign-in, or what deleting an account does.
+description: Sign-in, sessions and account deletion: cookies, CSRF, rotation, revocation, one-time codes, JWT verification, native OAuth tokens and the API keys a product issues. Use before writing or changing a login, signup, logout or reset flow, an emailed or texted code, a session cookie or bearer token, an auth library's configuration, a role change, API keys or OAuth clients, a native app's sign-in, or account deletion.
 ---
 
 # Auth and sessions: who is signed in, and how that ends
 
-**As of:** 2026-10-26
+**As of:** 2026-12-07
 
 **Paths:** `auth/`, `*Auth*`, `*auth.*`, `sessions/`, `*Session*`, `*Login*`
 
@@ -17,7 +17,7 @@ description: Sign-in, sessions and account deletion: cookies, CSRF, rotation, re
 
 An auth bug works on every demo: the author logs in, logs out, logs in. It shows up as someone else's session still alive, a request the user never made, or a "deleted" account that still signs in. Each rule below says how to see it first.
 
-**These rules are documented, not yet tested in a shipped project.** They follow the OWASP cheat sheets and better-auth's documentation, checked on the date above. Treat each as a hypothesis to prove in the first flow that relies on it.
+**These rules are documented, not yet tested in a shipped project.** They follow the OWASP cheat sheets, RFC 8725 and better-auth's documentation, checked on the date above. Every *check* is a request sent to the project's own development server, never to a deployed service. Treat each as a hypothesis to prove in the first flow that relies on it.
 
 ## The session cookie
 
@@ -30,6 +30,10 @@ An auth bug works on every demo: the author logs in, logs out, logs in. It shows
 - **The login form needs it too.** *Why:* login CSRF signs the victim into the attacker's account, and what they type next (a card, a document) lands there. Rotation (below) closes the fixation half.
 - **Conditional on better-auth:** state-changing routes require a non-simple request, `Origin` is checked against `trustedOrigins` (the base URL by default), and a request with no `Origin`, `Referer` or Fetch Metadata passes, which is how a native client gets through. `disableCSRFCheck` and `disableOriginCheck` turn the protection off, the second silently; neither belongs in production. Native schemes (`myapp://`) go in `trustedOrigins`; `localhost` does not.
 
+## One-time codes
+
+- **An emailed, texted or device-login code dies after a few wrong guesses, is used once, expires soon, and is replaced by the next one.** *Why:* a six-digit code has a million values; with unlimited guesses per code, rotating IPs get through a per-IP limit, and a code that survives its use or a newer code can be replayed ([OWASP Multifactor Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html), checked 2026-12-07). *Fix:* store the code hashed with an attempt counter on the code itself, not on the IP: at most 5 wrong attempts, then the code is deleted and a new one must be requested; delete it on success; expire it in minutes; issuing a new code invalidates the previous one; compare in constant time (`crypto.timingSafeEqual` on the hashes). Request-side rate limits are `esq:web-security`'s, and the reset link itself `esq:transactional-email`'s. *Check:* request a code, send six wrong guesses from six different IPs, then the right code; it is refused, and so is a code reused after success or after a newer one was issued.
+
 ## Rotation and revocation
 
 - **Issue a new session id on login and on every privilege change (role, password, MFA enrolment), and destroy the old one.** *Why:* an id set before login and kept after it is a fixation: whoever planted it is now signed in as the user. *Check:* capture the session cookie before and after login and after a role change; all three differ, and the earlier ones are refused.
@@ -39,8 +43,14 @@ An auth bug works on every demo: the author logs in, logs out, logs in. It shows
 ## Native OAuth and tokens
 
 - **A native app signs in through the system browser with PKCE, never an embedded WebView login.** *Why:* an embedded view can read the password and providers block it; the system browser (`ASWebAuthenticationSession`, Custom Tabs) with PKCE and a claimed redirect is the documented pattern ([RFC 8252](https://www.rfc-editor.org/rfc/rfc8252), checked 2026-10-26). The shell's redirect scheme and entitlements are the platform modules' rules.
-- **The server verifies a provider's ID token before trusting anything in it.** Signature against the provider's keys, `iss`, `aud` equal to this app's client id (each platform's client id when they differ), `exp`, and the `nonce` it issued. *Why:* an ID token minted for another app, or an email claim the client simply sends, signs anyone in as anyone. Link an existing account by the provider's subject id, and by email only when the provider marks it verified.
+- **The server verifies a provider's ID token before trusting anything in it.** Signature against the provider's keys, `iss`, `aud` equal to this app's client id (each platform's client id when they differ), `exp`, and the `nonce` it issued. *Why:* an ID token minted for another app, or an email claim the client simply sends, signs anyone in as anyone. Link an existing account by the provider's subject id, and by email only when the provider marks it verified. *Fix:* the provider's SDK or a JOSE library's verify call given the provider's JWKS URL (Apple's `https://appleid.apple.com/auth/keys`, Google's), the expected issuer and audience; never a decode without verify. *Check:* sign a token with a key of your own, with the right `iss`, `aud` and claims, and post it to the sign-in route; it is refused, and so is a valid token minted for another client id.
+- **A bearer token's verification pins its algorithm and its key; the token's header chooses neither.** *Why:* a verifier that reads `alg` from the token accepts `none`, or an HMAC signed with the server's public RSA key as the secret, and a `kid` or `jku` taken at face value lets the token name its own key ([RFC 8725](https://www.rfc-editor.org/rfc/rfc8725), checked 2026-12-07). *Fix:* pass the allowed algorithms explicitly (`algorithms: ['RS256']` in `jsonwebtoken`, `jwtVerify(token, JWKS, { algorithms, issuer, audience })` in `jose`), take the key from the issuer's JWKS by `kid` with a cache, ignore `jku` and `x5u`, check `exp`, `iss` and `aud`; a malformed or refused token costs one cheap rejection, with no database work and no per-attempt log line (`esq:web-security`, "WebSockets and log floods"). *Check:* send the profile route a token with `alg: none`, one signed HS256 with the public key, and one with an unknown `kid`; each is a 401.
 - **A native app's own session is a token the server can revoke.** Short-lived access, a refresh token stored only in the platform's secure storage, rotated on use, and refused once revoked. *Why:* a long-lived bearer token in plain storage is a session nobody can end.
+
+## Keys and OAuth clients the product issues
+
+- **An API key the product issues is shown once, stored hashed, prefixed, scoped, and split between test and live.** *Why:* a key stored in clear leaks with the database; one without a prefix escapes secret scanners when a customer commits it; a test key that reaches live data, or a key whose scope is checked only at creation, turns a sandbox account into a production one. *Fix:* generate at least 128 random bits, show the key once, store a hash (and a short display prefix), give it a recognisable prefix with a test or live marker (`acme_live_…`), resolve the environment from the key and refuse live data to a test key, check the key's scopes on every request, and let the owner revoke it. *Check:* create a test key and call a live-data route with it; it is refused, and the database row holds no usable key.
+- **A self-registered OAuth client gets no more than the user consents to.** *Why:* dynamic client registration is open by design, so an attacker registers a client with a look-alike name, broad scopes or a redirect URI of their own and waits for a user to approve it. *Fix:* redirect URIs registered exactly and matched exactly, scopes for a self-registered client limited to a default set, a consent screen that names the client as unverified, and a per-account cap on registrations. A registration endpoint the product never meant to expose is closed. *Check:* register a client asking for an admin scope and a wildcard redirect URI; the scope is refused and the redirect must match exactly.
 
 ## Account deletion that really deletes
 
