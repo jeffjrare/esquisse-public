@@ -1,10 +1,50 @@
 # esquisse
 
-*Esquisse* is French for the sketch before construction. It is a Claude Code
-plugin that takes a feature from idea to merged code — **plan → build → review →
-land** — with thoughtful design and a reviewable trail. Plans, backlog and decisions
-live as Markdown in your repository, so a fresh session picks up where the last
-one stopped.
+You ask an AI coding session for a feature. Halfway through it loses the plan,
+it calls the work done without proof that it works, and you are the one who
+clicks through the app to find out what broke.
+
+**esquisse is a Claude Code plugin that takes a feature from idea to merged code
+and shows its work.** Each feature gets a plan whose checks are written before the
+code, one verified commit per task, a review against what the feature was for, and
+a local merge. Plans, backlog and decisions live as Markdown in your repository, so
+a fresh session picks up where the last one stopped. You decide intent, design and
+priority; you are never its tester. (*Esquisse* is French for the sketch before
+construction.)
+
+## Install
+
+You need Claude Code with plugin support, Node.js and Git. The plugin has no npm
+dependencies.
+
+In Claude Code:
+
+```text
+/plugin marketplace add jeffjrare/esquisse-public
+/plugin install esq@esquisse
+```
+
+Restart Claude Code. The commands appear as `/esq:<name>`. To pick up a new
+version later, run `/plugin marketplace update esquisse`, then restart.
+
+Want to hack on esquisse itself? Clone the repository and see
+[docs/MAINTAINING.md](docs/MAINTAINING.md).
+
+## Run one command
+
+`/esq:advance` is the entry point. It plans, builds, reviews and merges locally,
+and stops only for what is yours to decide: intent, priority, a tradeoff.
+
+- **New project:** commit your brief to `docs/` and run `/esq:advance docs/brief.md`.
+  It turns the brief into a backlog and a roadmap, then works the first items.
+- **Existing codebase:** `/esq:work <what you want>` records the item and does it
+  when it is small; otherwise it hands you `/esq:advance B-NNN`, which takes it
+  from plan to local merge.
+- **Lost?** `/esq:status` shows where things stand and the next step, and changes
+  nothing.
+
+Nothing is pushed: publishing stays yours. Each step `/esq:advance` runs is also a
+command of its own, in the [reference](#command-reference) below.
 
 ## What it optimizes for
 
@@ -42,40 +82,6 @@ And two guarantees on how work gets done:
   Publishing stays in your hands.
 
 These are design commitments, not a claim of measured savings on every task.
-
-## Install
-
-You need Claude Code with plugin support, Node.js and Git. The plugin has no npm
-dependencies.
-
-In Claude Code:
-
-```text
-/plugin marketplace add jeffjrare/esquisse-public
-/plugin install esq@esquisse
-```
-
-Restart Claude Code. The commands appear as `/esq:<name>`. To pick up a new
-version later, run `/plugin marketplace update esquisse`, then restart.
-
-Want to hack on esquisse itself? Clone the repository and see
-[docs/MAINTAINING.md](docs/MAINTAINING.md).
-
-## Run one command
-
-`/esq:advance` is the entry point. It plans, builds, reviews and merges locally,
-and stops only for what is yours to decide: intent, priority, a tradeoff.
-
-- **New project:** commit your brief to `docs/` and run `/esq:advance docs/brief.md`.
-  It turns the brief into a backlog and a roadmap, then works the first items.
-- **Existing codebase:** `/esq:work <what you want>` records the item and does it
-  when it is small; otherwise it hands you `/esq:advance B-NNN`, which takes it
-  from plan to local merge.
-- **Lost?** `/esq:status` shows where things stand and the next step, and changes
-  nothing.
-
-Nothing is pushed: publishing stays yours. Each step `/esq:advance` runs is also a
-command of its own, in the [reference](#command-reference) below.
 
 ## Commands
 
