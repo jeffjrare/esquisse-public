@@ -21,7 +21,7 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 ### readme-front-door
 **covers:** B-216, B-217, B-215
 **why now:** the public README is where every future user decides in under a minute; today install sits at line 46, the first feature at line 104, 24 commands are taught before value and there is no visual proof — one README change lands the three together, cheap and certain, and every later feature is only worth what this page converts
-**state:** <!-- GENERATED --> not started — B-216 Open [hi?]; B-217 Open [hi?]; B-215 Open [hi?] <!-- /GENERATED -->
+**state:** <!-- GENERATED --> planned — B-216 Planned (on esq/readme-front-door) [hi?]; B-217 Planned (on esq/readme-front-door) [hi?]; B-215 Planned (on esq/readme-front-door) [hi?] <!-- /GENERATED -->
 
 ## Next
 
