@@ -28,7 +28,7 @@ After resolving the mode, announce `Mode: <show & refresh | derive the order | a
 - **A — derive:** first token `plan`, `re-plan` or `lens`, or no argument and no file.
 - **C — edit:** any other text.
 
-B reads the roadmap and one `esq state` — its `backlog.rows` already hold every row the roadmap covers, plus `inFlight` and `plans[].state`; when the answer carries `file`, that file is the whole answer: Read it in the next turn — every range its `ranges` names, in one batch — never re-run `esq state` through a filter — then cited plans and cited epic Status. Before a completion recommendation, also read only the relevant open items' detail sections and their cited acceptance evidence already in those sources. No code, verification rerun or plan sweep. C has the same budget, including the moved entry's and neighbour's covered rows. A adds only its Gather inputs below.
+B first runs `esq roadmap refresh --write`, then reads the roadmap it left and one `esq state` in the same chained call — its `backlog.rows` already hold every row the roadmap covers, plus `inFlight` and `plans[].state`; when the answer carries `file`, that file is the whole answer: Read it in the next turn — every range its `ranges` names, in one batch — never re-run `esq state` through a filter. The CLI already read every cited plan and epic; before an `acceptance` judgment, read only the relevant open items' detail sections and their cited acceptance evidence. No code, verification rerun or plan sweep. C has the same budget, including the moved entry's and neighbour's covered rows. A adds only its Gather inputs below.
 
 <!-- shared:read-once:start -->
 **Read each file once**, taking the needed slice on large files and retaining it for later steps. Re-read only if you have written to it since. A later reference to that file or a desire to double-check does not justify another read.
@@ -38,7 +38,7 @@ Batch independent read-only calls; chain dependent writes with `&&`. Serialize s
 
 ## File contract
 
-**Durable:** the lens and its tiers, horizons, sequence, covers, why now, needs, unblocks/shrinks. Change only in A or on an explicit C instruction. **Generated:** every `state:` line, rebuilt from sources on every run; never trust the stored value or invent one.
+**Durable:** the lens and its tiers, horizons, sequence, covers, why now, needs, unblocks/shrinks. Change only in A or on an explicit C instruction. **Generated:** the facts span of every `state:` line, `**state:** <!-- GENERATED --> <facts> <!-- /GENERATED --> <prose>`, and the `## Shipped` tail. `esq roadmap refresh --write` alone rewrites them from the backlog, in-flight units, plan logs and epic status; never write a fact or the closing marker by hand, never trust the stored value. **Prose** after the closing marker is judgment (parked, acceptance, a cause) and the CLI keeps it byte-for-byte.
 
 | Horizon | Meaning |
 |---|---|
@@ -69,7 +69,7 @@ Each `### <slug>` is a unit of work, with a short 2–4-word kebab handle, no nu
 - `**why now:**` why this position, not merely why the work matters.
 - `**needs:**` another entry's slug; omit if none. A user decision is a covered Needs-decision item.
 - `**unblocks:**` / `**shrinks:**` downstream work freed or made cheaper; omit if none.
-- `**state:** <!-- GENERATED -->` source facts and rollup.
+- `**state:** <!-- GENERATED -->` source facts and rollup, filled by the CLI; judgment prose follows its closing marker.
 
 For example, dev-only dependency bumps can share one low-risk entry that lands first because it reduces a later runtime migration. Group by actual subsystem, risk and work that lands together; do not infer that all dependency bumps share that risk.
 
@@ -93,7 +93,7 @@ A plan is complete when every `### Phase N` under `## Phases` has a matching com
 
 Form units that land together; report when one backlog item needs splitting. **The lens orders first** (see *Lens*). Absent a lens, the default: **user and business value orders first:** what a user gets, feels or is sold (a feature, an experience gain, a promise the product breaks) leads the queue. The rest follows common sense. An item never precedes what it needs: a hard blocker is a constraint, not a signal. A risk to that value that is already live (an exposed secret, data being lost, a legal exposure) can outrank it. Then **unblocks/shrinks edges**, **cost of deferral**, **risk-adjusted size** (cheap/certain first), **priority** as last tiebreak. Internal work (infrastructure, dependencies, refactors, tooling) goes ahead of user value only when its why-now names the user value it protects or unblocks. A confirmed hi in Later is allowed only with a defended why-now.
 
-Preserve the previous Shipped tail. For unchanged covered work, retain why-now verbatim unless new evidence contradicts it. Write the new durable roadmap and generate its states from the data already gathered, using the refresh rules below without another scan. Write it **before ranking** so the CLI reads the new edges and tiers. No additional permission is needed for an invoked derive.
+Preserve the previous Shipped tail. For unchanged covered work, retain why-now verbatim unless new evidence contradicts it, and each retained entry's state line as it stands; a new entry gets the bare `**state:** <!-- GENERATED -->`. Write the new durable roadmap **before ranking** so the CLI reads the new edges and tiers; its states are refreshed after placement (below). No additional permission is needed for an invoked derive.
 
 ### Place every open item
 
@@ -112,36 +112,27 @@ Sort by `hi → hi? → med → med? → lo → lo? → blank`, then Rank ascend
 
 Priority remains the primary backlog sort: a highly placed lo leads its own bucket, not the hi bucket.
 
+5. Then refresh the states as Mode B does — `esq roadmap refresh --write`, settling its `judgments` — so the committed facts already carry the placed priorities.
+
 Report `✔ placed <M> open items · <c> concerns · <l> layers classified · <r> levels realigned`, the lens, the order (the uncovered tail as the CLI's `appended` tiers, ids not recited), and **one least-certain placement with what would change it**. Commit both changed files together:
 `git add docs/ROADMAP.md docs/BACKLOG.md && git commit -m "roadmap: derive order (<N> entries, <M> items placed)"`.
 
 ## Mode B — Show & refresh
 
-Re-derive nothing. When `esq state`'s `roadmap.lens` carries `error`, report it with the line to fix; never repair it silently. Resolve covers from retained sources:
+Re-derive nothing. When `esq state`'s `roadmap.lens` carries `error`, report it with the line to fix; never repair it silently.
 
-- **B-NNN:** lenient ID matching; take Status/Pri from the table. If `inFlight[].planned` includes it, use `Planned (on <branch>)` regardless of the local row. Missing row → report `⚠ B-NNN not found` and retain the entry.
-- **Plan path:** reuse `esq state`'s `plans[].state`, or call `esq next-phase <path>` once if not supplied. Missing, invalid or phase-less is not complete; report it and retain the entry.
-- **epic:<slug>:** read that epic's Status.
+**The CLI owns the refresh.** `esq roadmap refresh --write` resolves every cover (a B-NNN's Status/Pri, `Planned (on <branch>)` from in-flight units, a plan's state from its log, including the plan a row's Source names, an epic's Status), rolls each entry up (`done`, `blocked`, `parked`, `paused`, `in flight`, `planned`, `not started`), rewrites each closed facts span, moves done entries to `## Shipped` as `- <today> · <slug> — <covered ids> (done)` keeping the five newest, and writes only when the bytes differ; it never commits. Without `--write` it reads only. Never recompute a rollup, a fact or an eviction in prose, and never promote: if `nowEmpty`, report that. A refusal (no `## Now`/`## Next`/`## Later`) is reported with the line to fix; the file stays as it was.
 
-Generate rollups from the covered work:
-- **done:** every covered reference is settled: each backlog row is Done/Dropped, each plan is complete and each epic is Done/Dropped. A complete plan never overrides an open covered row or an active epic. Known outstanding item acceptance in the retained sources also prevents done, even when covers names only the plan. Missing/unreadable references cannot prove done.
-- **blocked:** any covered Needs-decision item, or a needs target still in Now/Next/Later that this same pass has not rolled up done.
-- **in flight:** execution started and unfinished according to a plan's log, excluding paused or explicitly parked work. Planned alone means a plan association, not execution; a log is not proof of a currently running worker.
-- Otherwise retain the known condition: planned, not started, paused with its cause, plan missing, or plan complete with acceptance outstanding; never infer execution from priority, horizon or plan-file recency.
+**Settle only its `judgments`**, each entry once, then run `esq roadmap refresh --write` again in the same pass so the facts are canonical:
 
-For explicitly deferred work, preserve `parked — <reason>; resume when <condition>` in the existing state prose, alongside canonical statuses. Use the summary/detail, why-now and acceptance already read; load only a relevant item's detail when needed. Missing reason/condition stays unspecified, not a new question. Later alone does not mean parked. Apply this per covered item: a parked member does not hide another member's execution or blocker. **A deferral the user states is written, not only preserved:** when they answer a NEEDS YOU item with *not now* (not ready, later), write `parked — <their reason>; resume when <their condition, else "the user raises it">` into that entry's state prose, committed with this pass's bookkeeping, and never put it to them again while parked. No new status, field or status mutation; a ready/paused plan retains its own phase classification.
+- **`legacy`** — a state line with text after the opening marker and no closing one. Rewrite it as `**state:** <!-- GENERATED --> <the judgment's facts> <!-- /GENERATED --> <the prose that is not a fact>`. Prose means a parked reason and restart condition, an acceptance verdict, a cause; text that restates a fact the CLI now renders is dropped, never kept as prose, and anything else stays.
+- **`acceptance`** — an unclosed row (Open, Planned or Needs-decision) on a complete plan whose prose carries no verdict. **Plan completion is not item acceptance.** Compare the row's summary and detail (including any explicit post-plan completion condition) with the retained evidence. Read each relevant detail once; do not scan the detail tail or invent a new acceptance schema. Write `plan complete; acceptance unmet: <condition>` or `acceptance unproved: <missing evidence>` after the closing marker. Missing evidence is not a user decision and does not authorize a research run. If the whole outcome is evidenced, write `acceptance evidenced; backlog disposition pending` and offer `/esq:sweep` to reconcile it; the entry remains until the row is actually closed. Never present sweep as a closure formality merely because phases completed. These rules also apply in A/C.
 
-**Plan completion is not item acceptance.** For an unclosed item (Open, Planned or Needs-decision) on a complete plan, compare its summary and detail (including any explicit post-plan completion condition) with the retained evidence before recommending a disposition. Read each relevant detail once; do not scan the detail tail or invent a new acceptance schema. Record `plan complete; acceptance unmet: <condition>` or `acceptance unproved: <missing evidence>` when appropriate. Keep the entry in its horizon, with its needs edges effective. Missing evidence is not a user decision and does not authorize a research run. If the whole outcome is evidenced, report `acceptance evidenced; backlog disposition pending` and offer `/esq:sweep` to reconcile it; the entry remains until the row is actually closed. Never present sweep as a closure formality merely because phases completed. These rules also apply in A/C.
+**Parked is prose the user owns.** For explicitly deferred work, preserve `parked — <reason>; resume when <condition>` after the closing marker; the CLI rolls such an entry up `parked`. Missing reason/condition stays unspecified, not a new question. Later alone does not mean parked; a parked member does not hide another member's execution or blocker. **A deferral the user states is written, not only preserved:** when they answer a NEEDS YOU item with *not now* (not ready, later), write `parked — <their reason>; resume when <their condition, else "the user raises it">` into that entry's state prose, committed with this pass's bookkeeping, and never put it to them again while parked. No new status, field or status mutation.
 
-A needs target in Shipped does not block. Neither does an absent target: it may have aged out of the five-line tail or been dropped. Still report `⚠ needs: <slug> not found` and preserve the edge; never silently erase it.
+**Relay the reports, never act on them:** `missing` (`⚠ B-NNN not found`, `⚠ needs: <slug> not found` — the entry and the edge are retained), `contradictions` (a needs target below its dependent, a blocked Now entry: offer the exact edit that would resolve each; ordering remains the user's call), `evicted`, the `blocked` count. When `rederive.notice` is true, say: `Order derived against an older state — /esq:roadmap plan to re-derive.` (`rederive.shipped` is what shipped since the last derive plus this pass's evictions). This is a notice, never authorization to re-derive. Mode A never prints it: its own run is the derive.
 
-Move done entries to Shipped as `- <today> · <slug> — <covered ids> (done)`; retain the five newest. **Never promote automatically.** If Now empties, report that.
-
-Report, without fixing, a needs target positioned below its dependent and a blocked Now entry. Offer the exact edit that would resolve each contradiction; ordering remains the user's call.
-
-Report this run's evictions and current blocked count. Count what shipped since the last derive: `esq state`'s `roadmap.shipped.sinceDerive`, or its `retained` when `sinceDerive` is `null` (`??`, never `||`: `0` is an answer), plus this run's evictions, each counted once, before trimming. At **three or more**, say: `Order derived against an older state — /esq:roadmap plan to re-derive.` This is a notice, never authorization to re-derive. Mode A never prints it: its own run is the derive.
-
-If the file changed, commit only `docs/ROADMAP.md`: `roadmap: refresh state (<what moved>)`. No change → no commit. In A/C reuse these refresh rules, except the re-derive notice in A, but leave the commit to that mode.
+If the file changed, commit only `docs/ROADMAP.md` with the verb's `subject`: `git add docs/ROADMAP.md && git commit -m "<subject>"` (`roadmap: refresh state (…)`). No change → no commit. A and C run the same verb and settle the same judgments, but leave the commit to that mode.
 
 ## Mode C — Edit
 
@@ -158,7 +149,7 @@ Resolve the entry by slug or covered ID/plan/epic. Unknown reference → report 
 | X needs/unblocks Y | Set edge; apply even if positions contradict it, then report and offer the resolving move |
 | X covers B-N; add B-N to X | Add/remove covered reference; refresh determines state |
 
-Order of operations: **write roadmap (every line) → refresh using B's rules → place moved IDs, entry by entry in queue order → one commit**. The rank CLI must see the post-edit edges.
+Order of operations: **write roadmap (every line) → place moved IDs, entry by entry in queue order → `esq roadmap refresh --write`, settling its judgments as B does → one commit**. The rank CLI must see the post-edit edges, and the committed facts the placed priorities.
 
 Only a **move** or an **add naming a position** calls `esq backlog rank <id> --after|--before <neighbour>` for its covered open IDs (Open, Needs-decision, Planned). Never call `--order` in C. Edge, drop, covers, reason and an unpositioned add leave backlog cells untouched; explain that stored backlog order is unchanged.
 
@@ -226,4 +217,4 @@ When an action is warranted, the primary `→ Next` is executable as written and
 <!-- Newest first, five done entries kept. -->
 ```
 
-Omit needs/unblocks when absent. Nothing else writes this file, including its state lines.
+Omit needs/unblocks when absent. Nothing else writes this file: `esq roadmap refresh` writes the facts span of each state line and the `## Shipped` tail, and this skill everything else, including the prose after the closing marker.
