@@ -232,6 +232,27 @@ test('parked prose stays byte-identical, rolls up parked, and every durable line
   }
 });
 
+test('a plan-only cover whose acceptance is evidenced is evicted and unblocks its dependent; an unproved one is kept', async () => {
+  const root = await repo({
+    roadmap: roadmapText({ now: [
+      entry('proven', 'docs/plans/2026-01-01-eps.md', `${OPEN} stale ${CLOSE} acceptance evidenced; backlog disposition pending`),
+      entry('after', 'B-060', OPEN, ['**needs:** proven']),
+      entry('unproven', 'docs/plans/2026-01-01-zeta.md', `${OPEN} stale ${CLOSE} acceptance unproved: no run recorded.`),
+    ] }),
+    rows: [['B-060', 'Open']],
+    plans: { eps: plan('eps', { completed: 2 }), zeta: plan('zeta', { completed: 2 }) },
+  });
+  const answer = await roadmapRefresh(root, { write: true, date: DATE });
+  assert.deepEqual(answer.judgments, []);
+  assert.deepEqual(answer.evicted.map((item) => item.slug), ['proven']);
+  const text = await read(root);
+  assert.ok(!text.includes('### proven'));
+  assert.equal(facts(text, 'after'), 'not started — B-060 Open [med]');
+  assert.equal(answer.blocked, 0);
+  assert.ok(text.includes('### unproven'));
+  assert.equal(answer.entries.find((item) => item.slug === 'unproven').rollup, 'not started');
+});
+
 test('seven evictions in one pass keep the five newest in queue order', async () => {
   const slugs = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7'];
   const root = await repo({

@@ -156,7 +156,7 @@ function assess(entry, prose, sources) {
       settled = false;
     }
   }
-  const done = settled && rows.length + epics > 0;
+  const done = settled && (rows.length + epics > 0 || (covered.length > 0 && /\bacceptance (?:met|evidenced)\b/.test(prose)));
   const verdict = VERDICT.test(prose);
   const complete = (plan) => plan?.state === 'complete';
   const coveredComplete = covered.some(complete);
