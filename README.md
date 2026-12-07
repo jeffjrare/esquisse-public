@@ -117,10 +117,10 @@ These are design commitments, not a claim of measured savings on every task.
 
 | Command | Purpose | Main result |
 |---|---|---|
-| `/esq:grill <idea>` | Resolve scope and consequential choices before planning; a choice your reference stack covers is not asked | A brief in `docs/plans/`; with `ESQ_CODEX=on`/`ESQ_GEMINI=on`, a blind pass per provider (the task text sent out, effort `medium`, ≤5 min background, waited for) for at most 8 hidden assumptions, edge cases or contradictions with the code, folded into the rounds or the brief |
+| `/esq:grill <idea>` | Resolve scope and consequential choices before planning; a choice your reference stack covers is not asked | A brief in `docs/plans/`; with `ESQ_CODEX=on`, a blind Codex pass (the task text sent out, effort `medium`, ≤5 min background, waited for) for at most 8 hidden assumptions, edge cases or contradictions with the code, folded into the rounds or the brief |
 | `/esq:plan <brief-or-task>` | Design the work and its verifiable phases, starting architecture choices from your reference stack and reading the expertise modules its files or its stack touch | A plan committed on its own branch, its checks tried against the repository first, citing any lesson from `docs/LESSONS.md` that changed its design, each phase naming the expertise it loads, and a backlog row for a domain no module or project skill covers; when it replaces a surface, the inventory of what that surface did, any drop asked first |
 | `/esq:build <plan>` | Implement and verify one phase, then stop, weighing the lessons earlier cycles left on its files and reading the expertise modules they touch or the plan names | Task commits and an execution-log entry; a repo fact in `docs/LESSONS.md` for a trap the phase hit and verified itself |
-| `/esq:review <plan-or-commit-or-range>` | Assess the delivered goal, what it removed, correctness, security, UX and design, against the expertise modules the change touches or its plan names | Review findings, each marked `(repeats L-<id>)` when it repeats a defect a lesson recorded; the calls build decided for you by hat; a corrective brief when needed; with `ESQ_CODEX=on`/`ESQ_GEMINI=on`, a blind review per provider (the filtered diff sent out, capped at 200 KB Codex / 120 KB Gemini, effort `medium`, ≤5 min background, waited for) judged into the findings |
+| `/esq:review <plan-or-commit-or-range>` | Assess the delivered goal, what it removed, correctness, security, UX and design, against the expertise modules the change touches or its plan names | Review findings, each marked `(repeats L-<id>)` when it repeats a defect a lesson recorded; the calls build decided for you by hat; a corrective brief when needed; with `ESQ_CODEX=on`, a blind Codex review (the filtered diff sent out, capped at 200 KB, effort `medium`, ≤5 min background, waited for) judged into the findings |
 | `/esq:fix <fixes-brief> [--accept B-NNN,...]` | Apply safe corrections or record explicitly accepted findings | Verified fix commits and updated findings; a lesson in `docs/LESSONS.md` for a fix whose contrast recurs beyond its line |
 | `/esq:land <plan>` | Verify readiness and merge the work into the branch it started from | A local merge or an explained refusal, then every rollout step esq can run, and the next plan still in flight; never a push. In a project with `docs/RELEASES.md`, one fact line on what the merge adds to each store's next build and the device checks it owes that build; never a build proposed |
 | `/esq:release [<store> <event> \| cut [<version>] [--at <commit>] [--stores …] \| init \| import <path>]` | In a project that ships to Google Play or the App Store: see what each store has live, in review and held, what has been pushed since each live version and which device checks wait on the next build; record what a store console said; cut a build only when you ask — never suggested, whatever the batch's size or age | `docs/RELEASES.md` facts and one `release:` commit per recorded event; a cut writes `docs/releases/<version>.md` with paste-ready notes per store and listing language, each store's covering everything since its own live version, bumps one version for every store, commits, hands you the push and, once you confirm it, runs each store's declared build command once; never pushes or submits |
@@ -138,7 +138,7 @@ These are design commitments, not a claim of measured savings on every task.
 | `/esq:harvest` | Recover decisions from the code, history and discussion; adopt a folder of imported specs in one pass | `docs/DECISIONS.md`, and in a project that ships to an app store, the offer to start `docs/RELEASES.md` in the same question round; for imported specs, also an overview, the contradictions settled in one question round, and a backlog row per module and per blocking gate |
 | `/esq:spec` | Describe the product's live features and business rules | `docs/SPEC.md`, free of dated history comments; what a refresh changed goes in its commit message |
 | `/esq:arch` | Refresh architecture and project instructions from the code | `CLAUDE.md`, project skills and `docs/ARCHITECTURE.md` |
-| `/esq:ideas [focus] [features\|adjust\|content\|container]`, `/esq:ideas capture <n,…>` | Propose grounded ideas, user value first: new features, adjustments, content and container (architecture, structure, surfaces) | A ranked slate you pick from in one question; picked ideas become backlog rows with a suggested priority, the rest kept for a later `capture`; with `ESQ_CODEX=on`/`ESQ_GEMINI=on`, a blind slate per provider (the focus sent out, ≤15 min background, waited for) joins the pool before the cut |
+| `/esq:ideas [focus] [features\|adjust\|content\|container]`, `/esq:ideas capture <n,…>` | Propose grounded ideas, user value first: new features, adjustments, content and container (architecture, structure, surfaces) | A ranked slate you pick from in one question; picked ideas become backlog rows with a suggested priority, the rest kept for a later `capture`; with `ESQ_CODEX=on`, a blind Codex slate (the focus sent out, ≤15 min background, waited for) joins the pool before the cut |
 | `/esq:promise [page-or-feature] [--sense \| --copy] [--all]` | Check that what the product promises works in the running app; sweep it for UX nonsense; write or improve page copy | `docs/PROMISES.md` verdicts with evidence and a backlog row per promise that does not hold, per defect seen on the way and for the part of the ask it cannot judge; `--sense` backlog rows; `--copy` a before/after page, then approved copy committed page by page |
 | `/esq:ui [screen-problem-spec-or-B-NNN] [--greenfield <brief-or-copy>]` | Inspect an existing interface (the journeys through a screen and every screen a change reaches, sliced when large, or a spec document of several journeys) or one screen a user misread, or explore one before implementation | A rendered recommended direction across the screens it changes (two in `--greenfield`, or when the choice is yours), each drawn from a territory of the product's own domain (its documents, tools, materials, places) and, when the choice is yours, from references outside software it finds and cites itself (up to 3 captures, within 16 in all), developed from a sketch sheet of 4–6 takes it shows you, each direction's palette, type and layout written down and revised wherever any similar product would land on the same, never asking you for inspiration, live, animated and walkable, built against the UI craft and accessibility expertise modules, gated on contrast, focus, target size, phone width, reduced motion and states, component states, control contrast and accessible names, a comparison page, each direction's HTML source committed beside a planning brief; each next slice filed as a backlog row holding its share of the mandate (the source, not the page, is what `/esq:build` builds from); backlog rows for the defects outside the work |
 
@@ -406,7 +406,7 @@ verification state, and merging safely.
 |---|---|---|
 | Skills | `plugin/skills/<name>/SKILL.md` | The `/esq:*` commands: understand the goal, make design and scope judgments, decide when your authority is needed |
 | Expertise | `plugin/expertise/<name>.md` | Dated domain knowledge the esq flows read when a phase's files, its plan or the project's stack call for it; not registered as skills, so a module costs a session nothing until it is read |
-| CLI | `plugin/bin/esq` and `plugin/lib/` | Parse plans and ledgers, assign IDs, check branches and review coverage, hand an opted-in Codex/Gemini review its delta (`esq review adversary-diff <base> <head>`: the range's diff without fixtures, snapshots, lockfiles, generated output or historical docs, its size in bytes and whether it fits each provider's cap, written under the git dir), keep verification evidence, perform safe local merges, keep the lessons ledger (`esq lessons add` refuses an entry whose evidence does not resolve; `esq lessons match` returns at most six cues for the files in hand, and the build preflight and review scope carry them without an extra call; `esq lessons show` opens one), match paths and the project's stack to expertise modules (`esq expertise match` returns each module those paths touch with its file and age, never its text, `--all` every module with the npm packages that show it in use, and the build preflight carries the matches plus the ids the phase names), map the specs a user imported into `docs/` (`esq intake inventory`: the files esq does not own, their headings, the codes they define and cite, the links that do not resolve, and whether an intake is pending), return your reference stack (`esq stack`: the text of the file described under *Reference stack*, read-only), keep the store-release ledger where a project has one (`esq release init|import|record` write `docs/RELEASES.md` and refuse an illegal transition, a submission over a pending review on that store, a version below the store's highest or one already built at another commit; `esq release status [--at <commit>] [--merge <commit>]` answers per store what is live, in review and held, the batch since its live commit and the checks owed, as facts with no verdict; `esq release notes-check <file>` refuses a cut's notes on a missing or non-native locale, Play's 500 or the App Store's 4000 characters, Markdown, HTML or an internal reference; `esq release bump <version>` writes one version for every store; `esq release owe <plan> <n>` and `esq release settle <S-id> --observed <text>` keep the `(store)` checks owed on the next build; nothing in it runs a build or says when to cut), and read the spec and architecture by section (`esq projection outline` gives the heading tree, what each section costs, the projection's freshness and which given files changed since it was mined; `esq projection read` returns only the chosen sections, history comments stripped). It answers structured questions; it makes no product choices |
+| CLI | `plugin/bin/esq` and `plugin/lib/` | Parse plans and ledgers, assign IDs, check branches and review coverage, hand an opted-in Codex review its delta (`esq review adversary-diff <base> <head>`: the range's diff without fixtures, snapshots, lockfiles, generated output or historical docs, its size in bytes and whether it fits its cap, written under the git dir), keep verification evidence, perform safe local merges, keep the lessons ledger (`esq lessons add` refuses an entry whose evidence does not resolve; `esq lessons match` returns at most six cues for the files in hand, and the build preflight and review scope carry them without an extra call; `esq lessons show` opens one), match paths and the project's stack to expertise modules (`esq expertise match` returns each module those paths touch with its file and age, never its text, `--all` every module with the npm packages that show it in use, and the build preflight carries the matches plus the ids the phase names), map the specs a user imported into `docs/` (`esq intake inventory`: the files esq does not own, their headings, the codes they define and cite, the links that do not resolve, and whether an intake is pending), return your reference stack (`esq stack`: the text of the file described under *Reference stack*, read-only), keep the store-release ledger where a project has one (`esq release init|import|record` write `docs/RELEASES.md` and refuse an illegal transition, a submission over a pending review on that store, a version below the store's highest or one already built at another commit; `esq release status [--at <commit>] [--merge <commit>]` answers per store what is live, in review and held, the batch since its live commit and the checks owed, as facts with no verdict; `esq release notes-check <file>` refuses a cut's notes on a missing or non-native locale, Play's 500 or the App Store's 4000 characters, Markdown, HTML or an internal reference; `esq release bump <version>` writes one version for every store; `esq release owe <plan> <n>` and `esq release settle <S-id> --observed <text>` keep the `(store)` checks owed on the next build; nothing in it runs a build or says when to cut), and read the spec and architecture by section (`esq projection outline` gives the heading tree, what each section costs, the projection's freshness and which given files changed since it was mined; `esq projection read` returns only the chosen sections, history comments stripped). It answers structured questions; it makes no product choices |
 | Project records | `docs/` in your project, and Git | Keep plans, decisions, committed work and the execution log available to the next session |
 | Hooks | `plugin/hooks/hooks.json` and `plugin/scripts/` | Five handlers on six events: name the expertise a session's stack uses when it starts, and say when `docs/` holds imported specs esq has not adopted, protect the installed plugin, validate changed records when a session stops, and keep optional local usage counters |
 
@@ -608,65 +608,37 @@ honor it, the worker runs on your session's model.
   nothing from the project, writes nothing, sends nothing anywhere and repeats none of
   your manifest's or documents' content (not even a file name), and on any error it
   stays silent.
-- **Codex or Gemini as a second opinion (opt-in).** With `ESQ_CODEX=on`, `/esq:plan` asks
-  the local `codex` CLI for a blind counter-plan and a pre-mortem of the written plan;
-  with `ESQ_GEMINI=on`, the Antigravity CLI `agy` asks a Gemini model the same. Turn on
-  either or both: with both, the two run at the same time, so the plan waits no longer,
-  and each one's verdicts stay attributed to it. With the same switch, `/esq:ideas`
-  (when generating, never on `capture`) asks each provider, in the background and bounded
-  at 15 minutes, for a blind slate of at most 10 grounded ideas; those that survive the
-  same cuts as Claude's join the slate, credited to their provider in its `## Adversary`
-  section. `/esq:review` asks each provider, in the background and bounded at 5 minutes
-  (Codex at effort `medium`), for at most 8 defects in the reviewed range. The provider is
+- **Codex as a second opinion (opt-in).** With `ESQ_CODEX=on`, `/esq:plan` asks
+  the local `codex` CLI for a blind counter-plan and a pre-mortem of the written plan.
+  With the same switch, `/esq:ideas` (when generating, never on `capture`) asks Codex, in
+  the background and bounded at 15 minutes, for a blind slate of at most 10 grounded ideas;
+  those that survive the same cuts as Claude's join the slate, credited to Codex in its
+  `## Adversary` section. `/esq:review` asks Codex, in the background and bounded at
+  5 minutes (at effort `medium`), for at most 8 defects in the reviewed range. Codex is
   sent that range's diff without fixtures, snapshots, lockfiles, generated output or
-  historical docs, and nothing above 200 KB for Codex or 120 KB for Gemini; a larger
-  diff is not sent, and the review says so in one line. Findings it accepts pass the
-  same bar as Claude's own, and the verdicts are recorded in the review's commit. `/esq:grill`
-  asks each provider, in the background and bounded at 5 minutes (Codex at effort `medium`),
-  for at most 8 hidden assumptions, edge cases or contradictions with the code. What the
-  repository settles becomes a resolved decision in the brief, and only a choice that is
-  genuinely yours becomes a question, within the usual 4 per round; the verdicts are
-  recorded in the brief's commit. Claude judges every answer against the
-  code; none ever blocks the plan, the review or the grill. The command's final report shows each
-  provider's count followed by every finding's verdict, accepted or rejected, with its one-clause reason. **Opting in sends the goal text (for `/esq:ideas`, the focus;
-  for `/esq:review`, the filtered diff; for `/esq:grill`, your task text) and whatever the model reads in your repository to its vendor under your own account:
-  OpenAI for Codex, Google for Gemini.**
-
-  > **Gemini: use at your own risk.** esq drives the `agy` client unattended, in its
-  > non-interactive print mode, on your own Google account. Google's terms for its AI
-  > subscriptions may restrict automated or third-party use of its clients, and an account
-  > Google judges in breach can be suspended. esq cannot tell you whether this use is allowed:
-  > read Google's current terms before turning it on, and leave `ESQ_GEMINI` off if in doubt.
-  > It is off by default. To be sure no call can go out, even from a project whose settings
-  > file still says `on`, make `agy` unreachable on `PATH`: esq then answers
-  > `Gemini: not run — agy is not on PATH`.
-
-  For Gemini, install `agy` and sign in with your Google account; a Google AI
-  subscription covers it, and the models offered depend on your plan (`agy models` lists
-  them). Set it per project in `.claude/settings.json`:
+  historical docs, and nothing above 200 KB; a larger diff is not sent, and the review
+  says so in one line. Findings it accepts pass the same bar as Claude's own, and the
+  verdicts are recorded in the review's commit. `/esq:grill` asks Codex, in the background
+  and bounded at 5 minutes (at effort `medium`), for at most 8 hidden assumptions, edge
+  cases or contradictions with the code. What the repository settles becomes a resolved
+  decision in the brief, and only a choice that is genuinely yours becomes a question,
+  within the usual 4 per round; the verdicts are recorded in the brief's commit. Claude
+  judges every answer against the code; none ever blocks the plan, the review or the
+  grill. The command's final report shows Codex's count followed by every finding's
+  verdict, accepted or rejected, with its one-clause reason. **Opting in sends the goal
+  text (for `/esq:ideas`, the focus; for `/esq:review`, the filtered diff; for
+  `/esq:grill`, your task text) and whatever the model reads in your repository to OpenAI
+  under your own account.** Set it per project in `.claude/settings.json`:
 
   ```json
-  { "env": { "ESQ_CODEX": "on", "ESQ_CODEX_MODEL": "gpt-6-astra", "ESQ_CODEX_EFFORT": "high",
-             "ESQ_GEMINI": "on", "ESQ_GEMINI_MODEL": "gemini-4-hydrogen-high" } }
+  { "env": { "ESQ_CODEX": "on", "ESQ_CODEX_MODEL": "gpt-6-astra", "ESQ_CODEX_EFFORT": "high" } }
   ```
 
-  The models and effort are optional. Unset, `~/.codex/config.toml` applies for Codex, and
-  Gemini uses the first Gemini model `agy models` lists; `ESQ_GEMINI_MODEL` must name a
-  `gemini-*` model, and any other id is refused. Gemini's effort is its
-  model variant: `/esq:review` and `/esq:grill` run the `-medium` variant of the
-  resolved model when `agy models` lists one (`gemini-4-neon-high` runs as `gemini-4-neon-medium`),
-  as Codex runs there at effort `medium`. A provider still running when Claude's own work is
-  done is waited for, never cut off, within its bound: its tokens are already spent. Codex runs in its read-only sandbox.
-  `agy` has none, so Gemini runs in plan mode under session-only deny rules for writes,
-  shell commands, MCP tools and URLs, and is skipped when the installed `agy` cannot take
-  them. That denies the agent's writes and commands; it is not an OS sandbox, and `agy`
-  still keeps its own session state under `~/.gemini/antigravity-cli/`. Reads follow
-  `agy`'s own read permissions: your repository by default, wider if your `agy` settings
-  allow `read_file` beyond it. After installing `agy`, run
-  `scripts/probe-gemini-readonly.sh` once from this repository: five PASS lines prove it
-  could read and answer but its write and shell were denied; a FAIL means keep
-  `ESQ_GEMINI` off. A missing or failing CLI costs one `Codex: not run — <reason>` or
-  `Gemini: not run — <reason>` line.
+  The model and effort are optional; unset, `~/.codex/config.toml` applies. `/esq:review`
+  and `/esq:grill` run Codex at effort `medium` whatever `ESQ_CODEX_EFFORT` says. A call
+  still running when Claude's own work is done is waited for, never cut off, within its
+  bound: its tokens are already spent. Codex runs in its read-only sandbox. A missing or
+  failing CLI costs one `Codex: not run — <reason>` line.
 
 ### Reference stack
 

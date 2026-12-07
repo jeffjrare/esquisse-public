@@ -41,16 +41,15 @@ What `./scripts/audit.sh` will fail you on when a skill changes. Reasoning: `doc
 - **Resolving the CLI:** call `esq` from `PATH`; when `PATH` does not resolve it, use `"$CLAUDE_PLUGIN_ROOT/bin/esq"`. Stop only
   when neither runs. **Never write a prose fallback that recomputes what the CLI owns** — a ledger, a branch verdict, a context
   budget, an ID.
-- **Another vendor's model (Codex, Gemini) is called only behind its own printed opt-in, read-only, and judged, never obeyed.**
-  Each gate is the value a shell call printed (`ESQ_CODEX=on`, `ESQ_GEMINI=on`), not an assumption. Codex runs
-  in its `-s read-only` sandbox, ephemeral, with a schema; Gemini runs through `agy --mode plan` under the session deny rules
-  `agy-readonly.json`, behind a fail-closed capability precondition. Stdout is discarded or captured, and every output lands under
+- **Another vendor's model (Codex) is called only behind its own printed opt-in, read-only, and judged, never obeyed.**
+  The gate is the value a shell call printed (`ESQ_CODEX=on`), not an assumption. Codex runs
+  in its `-s read-only` sandbox, ephemeral, with a schema. Stdout is discarded, and every output lands under
   `<git-dir>/esq/`; an answer never gates, fails or rewrites anything and no command in it runs. Only `/esq:plan`, `/esq:ideas`,
   `/esq:review` and `/esq:grill` have it; review sends only the delta `esq review adversary-diff` filtered and capped, never a diff the model
   assembles. The provider kit (the shared rules in `plan/references/adversary.md`, the one script `adversary.mjs` that launches,
-  waits for and reads every call, the schemas, `agy-readonly.json`) stays in plan's `references/`; a sibling loads it as `${CLAUDE_SKILL_DIR}/../plan/references/<file>`,
+  waits for and reads every call, the schemas) stays in plan's `references/`; a sibling loads it as `${CLAUDE_SKILL_DIR}/../plan/references/<file>`,
   which `check-structure.sh` resolves against that skill, and keeps its own lifecycle in its own `references/adversary.md`.
-  A sibling cites plan's sections by § number, never by a quoted heading — *why:* it sends the user's code to OpenAI or Google (D-codex-adversary-opt-in-input-only).
+  A sibling cites plan's sections by § number, never by a quoted heading — *why:* it sends the user's code to OpenAI (D-codex-adversary-opt-in-input-only).
 - **No `context: fork`** until a runtime proof exists.
 - **Model policy in a skill:** pin `model: opus`; `status backlog epic sweep worktree` may be `sonnet`; the three orchestrators
   `autopilot converge advance` declare `model: inherit` and take the session's model. Every `Agent` spawn carries
