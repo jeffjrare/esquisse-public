@@ -4,6 +4,8 @@
 
 **Origin:** main
 
+**Reviewed at:** b74978a6c40ba0f1d4655227b1c049a67af1194c
+
 ## Context
 Corrective plan for the review finding on `advance-roadmap-refresh-cli` (brief `docs/plans/2026-12-06-advance-roadmap-refresh-cli-fixes.brief.md`, row B-209). `esq roadmap refresh` decides whether an entry still owes an `acceptance` judgment with `VERDICT.test(prose)` (`plugin/lib/roadmap.mjs:160`), and that test is entry-wide. Two cases go silent. On an entry covering B-001 and B-002, once B-001's completed plan gets `acceptance unproved: …`, B-002's plan completing later never raises a judgment. The same happens to a follow-up plan on the same row after `acceptance unmet`. The plan-only eviction at `roadmap.mjs:157` has the same flaw: one `acceptance evidenced` evicts an entry even when a second covered plan was never judged. The old Mode B reassessed on every run, so this regression arrived with the unit and must be fixed before it lands. The verdict token is pinned by CONFORMANCE § P-07 (`scripts/check-conformance.sh:156-158`) and written by `/esq:roadmap` Mode B (`plugin/skills/roadmap/SKILL.md:128-129`). Those two and the CLI predicate change together. SPEC § roadmap (line 403, "a complete plan is not an accepted item") is the rule this plan restores; the SPEC text itself is unchanged.
 
