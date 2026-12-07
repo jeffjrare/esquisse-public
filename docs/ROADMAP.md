@@ -1,17 +1,29 @@
 # Roadmap
 
-<!-- Durable order explicitly reconciled 2026-09-24; state comes from backlog, plan logs and epic status. -->
-<!-- Rank is projected through esq backlog rank; no inferred implementation dependency is invented. -->
+<!-- Managed only by /esq:roadmap. Durable order/reasons change through plan or an explicit edit. -->
+<!-- State is generated from backlog rows, plan logs and epic status on every run. -->
+<!-- Latest derive: 2026-12-06 — default lens recorded; B-197 (the one open user-value row) promoted to Now, B-205 to Next; the five parked/conditional Later entries keep their order. -->
 
-Initial order proposed by [PRIORITY-REVIEW.md](PRIORITY-REVIEW.md), checked against public snapshot `d45188e`; the user selected B-172 first, then B-129, on 2026-09-24. Historical acceptance was examined in the former development checkout; its plans are intentionally omitted here. Historical upstream commit IDs are provenance, not local Git refs. This replaces the inherited queue rationale; Git retains the previous derivations.
+**Lens:** user and business value first (default) — 2026-12-06
+**Tiers:** user:hi · security:med · legal:med · bug:med · checks:lo · ops:lo · debt:lo · internal:lo · deps:lo
 
 **Objective:** useful features shipped quickly, fewer unnecessary interruptions, reliable verification and beautiful, thoughtful design. Spend tokens, tool turns and elapsed time in proportion to that value. The CLI owns deterministic structure; the model owns judgment. A guard must detect a defect, resolve a reference or protect a parsed format. Optional telemetry and research never gate delivery. Deployment remains outside ESQ's scope.
 
-The sequence below is the remaining execution proposal, not a claim that work has started. Re-derived 2026-10-20 after decisions-routed-by-hat, cross-cycle-lessons-ledger and lean-projection-reads shipped (none cites an open row): no open item has a current trigger, so Now stays empty; every entry is parked or conditional and the Later queue keeps its order. Order is positional unless a `needs:` edge is written. Existing confirmed priorities remain intact, including hi on conditional work. Backlog Rank records the active sequence, while priority-sorted backlog views still group by Pri; those views must not be read as the roadmap. No implementation is commissioned by a generated state alone.
+Order is positional unless a `needs:` edge is written. Existing confirmed priorities remain intact, including hi on conditional work. Backlog Rank records the active sequence, while priority-sorted backlog views still group by Pri; those views must not be read as the roadmap. No implementation is commissioned by a generated state alone.
 
 ## Now
 
+### ai-features-expertise
+**covers:** B-197
+**why now:** the only open row a user of esq gets directly, asked for by the user (2026-10-23) and drawn from two real projects (events-tracker ai-import, assets-prospection smart-ai); batches 1–4 shipped the same way (ship-expertise-batch-2/3/4), so it is a known-size, low-risk unit that lands whole
+**state:** <!-- GENERATED --> not started — B-197 Open [med] <!-- /GENERATED -->
+
 ## Next
+
+### cli-module-split
+**covers:** B-205
+**why now:** internal debt, placed behind the feature because it protects every later CLI feature's cost: `plugin/lib/cli.mjs` is 7,288 lines with if-chain dispatch, so each change reads and risks the whole file; this unit's roadmap-refresh verb already had to keep its logic in a separate pure module to stay testable
+**state:** <!-- GENERATED --> not started — B-205 Open [lo?] <!-- /GENERATED -->
 
 ## Later
 
@@ -19,31 +31,31 @@ The sequence below is the remaining execution proposal, not a claim that work ha
 **covers:** B-169, epic:esq-decides-implementation-detail
 **why now:** parked — specialist back-end guidance isn't needed yet: Tamialog (backend-api skill) and assets-prospection (data-model, database-safety, job-queue, security-rules) already cover back-end choices with their own skills; resume when a run asks or builds badly on something no project skill covers
 **acceptance:** A real selected case proceeds without an implementation-detail question, with evidence of correct behavior and design quality; guidance stays on demand and within a stated cost bound.
-**state:** <!-- GENERATED --> B-169 Done (closed by ship-mobile-expertise-skills); epic Active, so the entry stays open; no plan; not started. Never-block fixes shipped 2026-10 (`c4d820d`, `53c59f0`, `38256c2`) settle more asks inside the run but don't touch specialist guidance C. parked — specialist guidance (the epic's last unbuilt part) has no unmet need: observed projects' own skills settle back-end choices, and the plugin already ships front-end/design guidance; resume when a run asks or builds badly on something no project skill covers. Standards Part 2 (domain defaults) stays empty. User confirmed 2026-10-20 (grill on B-169): no seen case yet, keep parked.
+**state:** <!-- GENERATED --> parked — B-169 Done [hi]; epic esq-decides-implementation-detail Active <!-- /GENERATED --> parked — specialist back-end guidance (the epic’s last unbuilt part) has no unmet need: observed projects’ own skills settle back-end choices, and the plugin already ships front-end/design guidance; resume when a run asks or builds badly on something no project skill covers. User confirmed 2026-10-20 (grill on B-169): no seen case yet, keep parked. B-197 (AI-features expertise) is the epic’s separately selected slice, in Now.
 
 ### background-acceptance
 **covers:** B-085, B-087
 **why now:** Conditional follow-up, not another implementation of the shipped collection protocol. Preserve B-085 confirmed hi, but defer its unproved savings and harness-registration claim: the 2026-09-08 owner choice explicitly left both open after shipping process cleanup.
 **acceptance:** Only a concrete recurrence or relevant harness capability change earns new work; distinguish process teardown, delayed delivery and actual revival, retaining the original operational acceptance as unproved.
-**state:** <!-- GENERATED --> B-085 Planned [hi], B-087 Planned [med]; plan background-task-lifecycle is missing from this checkout (upstream completed four phases and left both acceptances open); acceptance unproved: no recurrence or harness change recorded. No active execution.
+**state:** <!-- GENERATED --> planned — B-085 Planned [hi]; plan background-task-lifecycle missing; B-087 Planned [med] <!-- /GENERATED --> upstream completed four phases and left both operational acceptances open, unproved: no recurrence or harness change recorded. No active execution.
 
 ### conditional-lab
 **covers:** B-094, B-133, B-095, B-118, B-047
 **why now:** Select only for a current question: mutation overlays and promotion guidance are useful when extending journeys; wider coverage and interactive-model readings have no present delivery dependency. A generic fresh-project install -> change -> review -> land walkthrough can locate adoption friction when that goal is selected.
 **acceptance:** Bound any paid run before spending; no reinstated lane, mandatory model assertion, outcome gate or whole-registry purchase merely to refresh evidence. Release audit alone never proves a user journey.
-**state:** <!-- GENERATED --> B-094, B-133, B-095, B-118 Open [med?], B-047 Open [med]; no plan; not started. Remaining B-133 gap is the point-of-use version/cost warning; no new live runs purchased.
+**state:** <!-- GENERATED --> not started — B-094 Open [lo?]; B-133 Open [lo?]; B-095 Open [lo?]; B-118 Open [med?]; B-047 Open [med] <!-- /GENERATED --> Remaining B-133 gap is the point-of-use version/cost warning; no new live runs purchased.
 
 ### codex-option
 **covers:** B-006
 **why now:** A strategic confirmed hi, explicitly parked: cross-host use has not been selected as the next product goal. Revisit when it is; clearing all old backlog items is not a prerequisite, and the old adapter plan needs reassessment against the current single corpus.
 **acceptance:** A selected cross-host use case and current capability contract justify the smallest useful port.
-**state:** <!-- GENERATED --> B-006 Planned [hi]; plan harness-port-adapter-layer is missing from this checkout. parked — cross-host use not selected; resume when it is. Not executing.
+**state:** <!-- GENERATED --> parked — B-006 Planned [hi]; plan harness-port-adapter-layer missing <!-- /GENERATED --> parked — cross-host use not selected; resume when it is.
 
 ### sheets-option
 **covers:** B-001
 **why now:** Externally conditional integration follows product delivery until the partner workflow is selected. Do not research connector capabilities merely to keep this row warm.
 **acceptance:** Revalidate both the need and connector capability at selection time; the historical missing-connector claim is not a current market finding.
-**state:** <!-- GENERATED --> B-001 Open [lo?]; no plan. parked — partner workflow not selected; resume when the need is selected and connector capability is revalidated.
+**state:** <!-- GENERATED --> parked — B-001 Open [hi?] <!-- /GENERATED --> parked — partner workflow not selected; resume when the need is selected and connector capability is revalidated.
 
 B-149 is Dropped in this public checkout: the historical briefs were intentionally omitted, so no local cleanup remains. This is not evidence that their findings were fixed; B-179 keeps the generic correction/disposition requirement.
 
