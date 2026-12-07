@@ -7,14 +7,16 @@
 // The boundary (D-cli-owns-structure-model-owns-judgment): the CLI rewrites only the span between
 // `<!-- GENERATED -->` and `<!-- /GENERATED -->` on each `**state:**` line, and moves done entries to
 // `## Shipped`. It never writes prose, never reorders, never promotes and never decides acceptance:
-// what it cannot settle it returns as a judgment — a legacy line with no closing marker, or an
-// unclosed row on a complete plan whose prose carries no acceptance verdict — and an entry with a
-// judgment is never evicted in that pass. The tokens are pinned in docs/CONFORMANCE.md § P-07.
+// what it cannot settle it returns as a judgment — a legacy line with no closing marker, or a
+// complete plan of an unclosed row (or of a plan-only entry) whose prose carries no verdict scoped to
+// that plan, `acceptance <met|unmet|unproved|evidenced> (<plan-slug>)` — and an entry with a judgment
+// is never evicted in that pass. An unscoped verdict settles nothing, so one plan's verdict never
+// silences another plan completing later. The tokens are pinned in docs/CONFORMANCE.md § P-07.
 
 export const GENERATED_OPEN = '<!-- GENERATED -->';
 export const GENERATED_CLOSE = '<!-- /GENERATED -->';
 const PARKED = 'parked — ';
-const VERDICT = /\bacceptance (?:met|unmet|unproved|evidenced)\b/;
+const VERDICT = /\bacceptance (met|unmet|unproved|evidenced) \(([^()\s]+)\)/g;
 const SETTLED = new Set(['Done', 'Dropped']);
 const UNCLOSED = new Set(['Open', 'Planned', 'Needs-decision']);
 const SHIPPED_LINE = /^- \d{4}-\d{2}-\d{2} · \S/;
@@ -99,6 +101,14 @@ function planLabel(standing) {
 
 const inProgress = (standing) => standing?.state === 'ready' && standing.completed > 0;
 
+// Every scoped verdict in the prose, by the plan slug it judges. A slug naming none of the entry's
+// plans is simply never looked up.
+function verdicts(prose) {
+  const found = new Map();
+  for (const match of prose.matchAll(VERDICT)) found.set(match[2], match[1]);
+  return found;
+}
+
 // Facts and flags for one entry, from the sources alone. Plans associated with an unclosed row (the
 // slugs its Source cell stamps `Planned by`) count for pause, progress and acceptance — the only plan
 // link a B-ID-only entry has — and a closed row's plans are history, not rendered.
@@ -156,16 +166,25 @@ function assess(entry, prose, sources) {
       settled = false;
     }
   }
-  const done = settled && (rows.length + epics > 0 || (covered.length > 0 && /\bacceptance (?:met|evidenced)\b/.test(prose)));
-  const verdict = VERDICT.test(prose);
   const complete = (plan) => plan?.state === 'complete';
-  const coveredComplete = covered.some(complete);
-  const acceptance = !verdict && (
-    rows.some((row) => UNCLOSED.has(row.status) && (coveredComplete || row.associated.some(complete)))
-    || (rows.length === 0 && epics === 0 && covered.length > 0 && covered.every(complete))
-  );
+  const planOnly = rows.length === 0 && epics === 0 && covered.length > 0;
+  // The plans whose completion owes an acceptance assessment: for each unclosed row, the complete
+  // covered plans and that row's complete associated plans; for a plan-only entry whose plans are all
+  // complete, its covered plans.
+  const concerned = [];
+  const concern = (plan) => { if (complete(plan) && !concerned.includes(plan.slug)) concerned.push(plan.slug); };
+  for (const row of rows) {
+    if (!UNCLOSED.has(row.status)) continue;
+    covered.forEach(concern);
+    row.associated.forEach(concern);
+  }
+  if (planOnly && covered.every(complete)) covered.forEach(concern);
+  const judged = verdicts(prose);
+  const pending = concerned.filter((slug) => !judged.has(slug));
+  const accepted = (plan) => ['met', 'evidenced'].includes(judged.get(plan.slug));
+  const done = settled && (rows.length + epics > 0 || (planOnly && covered.every(accepted)));
   return {
-    facts, missing, done, acceptance,
+    facts, missing, done, pending,
     needsDecision: rows.some((row) => row.status === 'Needs-decision'),
     paused: plans.some((plan) => plan.state === 'paused'),
     inFlight: plans.some(inProgress),
@@ -248,7 +267,7 @@ export function refreshRoadmap(text, sources, { date }) {
     if (item.rollup === 'blocked' && entry.horizon === 'Now') contradictions.push({ slug: entry.slug, message: 'blocked in Now' });
     item.factsText = item.facts.length ? `${item.rollup} — ${item.facts.join('; ')}` : item.rollup;
     if (item.state.form === 'legacy') judgments.push({ slug: entry.slug, kind: 'legacy', facts: item.factsText });
-    if (item.acceptance) judgments.push({ slug: entry.slug, kind: 'acceptance' });
+    if (item.pending.length) judgments.push({ slug: entry.slug, kind: 'acceptance', plans: item.pending });
   }
   const judged = new Set(judgments.map((judgment) => judgment.slug));
   let refreshed = 0;

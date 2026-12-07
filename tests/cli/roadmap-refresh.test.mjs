@@ -147,14 +147,14 @@ test('a complete plan with an open row is an acceptance judgment, never evicted,
   const root = await repo({ roadmap, rows: [['B-020', 'Open']], plans: { gamma: plan('gamma', { completed: 2 }) } });
   for (let run = 0; run < 2; run += 1) {
     const answer = await roadmapRefresh(root, { write: true, date: DATE });
-    assert.deepEqual(answer.judgments, [{ slug: 'accept', kind: 'acceptance' }]);
+    assert.deepEqual(answer.judgments, [{ slug: 'accept', kind: 'acceptance', plans: ['gamma'] }]);
     assert.deepEqual(answer.evicted, []);
     assert.ok((await read(root)).includes('### accept'));
   }
 });
 
 test('an acceptance verdict in the prose settles the judgment, and a Pri-only change does not reopen it', async () => {
-  const prose = 'acceptance unproved: no recurrence recorded.';
+  const prose = 'acceptance unproved (gamma): no recurrence recorded.';
   const state = `${OPEN} stale ${CLOSE} ${prose}`;
   const root = await repo({
     roadmap: roadmapText({ now: [entry('verdict', 'B-021, docs/plans/2026-01-01-gamma.md', state)] }),
@@ -179,7 +179,7 @@ test('a B-ID-only entry whose row Source names a complete local plan is an accep
     plans: { delta: plan('delta', { completed: 2 }) },
   });
   const answer = await roadmapRefresh(root, { write: true, date: DATE });
-  assert.deepEqual(answer.judgments, [{ slug: 'linked', kind: 'acceptance' }]);
+  assert.deepEqual(answer.judgments, [{ slug: 'linked', kind: 'acceptance', plans: ['delta'] }]);
   assert.equal(facts(await read(root), 'linked'), 'planned — B-022 Planned [med]; plan delta complete');
 });
 
@@ -189,9 +189,70 @@ test('a plan-only cover just completed is an acceptance judgment and is not done
     plans: { eps: plan('eps', { completed: 2 }) },
   });
   const answer = await roadmapRefresh(root, { write: true, date: DATE });
-  assert.deepEqual(answer.judgments, [{ slug: 'plan-only', kind: 'acceptance' }]);
+  assert.deepEqual(answer.judgments, [{ slug: 'plan-only', kind: 'acceptance', plans: ['eps'] }]);
   assert.deepEqual(answer.evicted, []);
   assert.equal(answer.entries[0].rollup, 'not started');
+});
+
+test('a verdict on one item\'s plan does not settle a second item\'s plan completing later', async () => {
+  const state = `${OPEN} stale ${CLOSE} acceptance unproved (alpha): no recurrence recorded.`;
+  const root = await repo({
+    roadmap: roadmapText({ now: [entry('pair', 'B-080, B-081', state)] }),
+    rows: [['B-080', 'Planned', 'med', 'review · Planned by alpha'], ['B-081', 'Planned', 'med', 'review · Planned by beta']],
+    plans: { alpha: plan('alpha', { completed: 2 }), beta: plan('beta', { completed: 2 }) },
+  });
+  for (let run = 0; run < 2; run += 1) {
+    const answer = await roadmapRefresh(root, { write: true, date: DATE });
+    assert.deepEqual(answer.judgments, [{ slug: 'pair', kind: 'acceptance', plans: ['beta'] }]);
+    assert.deepEqual(answer.evicted, []);
+    assert.ok((await read(root)).includes('### pair'));
+  }
+});
+
+test('a follow-up plan on a row whose first plan is unmet raises the judgment again, naming the follow-up', async () => {
+  const state = `${OPEN} stale ${CLOSE} plan complete; acceptance unmet (alpha): the crash still recurs.`;
+  const root = await repo({
+    roadmap: roadmapText({ now: [entry('again', 'B-082', state)] }),
+    rows: [['B-082', 'Planned', 'med', 'review · Planned by alpha · Planned by alpha-fixes']],
+    plans: { alpha: plan('alpha', { completed: 2 }), 'alpha-fixes': plan('alpha-fixes', { completed: 1, phases: 1 }) },
+  });
+  const answer = await roadmapRefresh(root, { write: true, date: DATE });
+  assert.deepEqual(answer.judgments, [{ slug: 'again', kind: 'acceptance', plans: ['alpha-fixes'] }]);
+});
+
+test('an unscoped verdict settles nothing: the judgment names the complete plan', async () => {
+  const state = `${OPEN} stale ${CLOSE} acceptance unproved: no recurrence recorded.`;
+  const root = await repo({
+    roadmap: roadmapText({ now: [entry('bare', 'B-083, docs/plans/2026-01-01-gamma.md', state)] }),
+    rows: [['B-083', 'Open']],
+    plans: { gamma: plan('gamma', { completed: 2 }) },
+  });
+  const answer = await roadmapRefresh(root, { write: true, date: DATE });
+  assert.deepEqual(answer.judgments, [{ slug: 'bare', kind: 'acceptance', plans: ['gamma'] }]);
+});
+
+test('a plan-only entry covering two plans is evicted only once both are evidenced', async () => {
+  const covers = 'docs/plans/2026-01-01-eps.md, docs/plans/2026-01-01-zeta.md';
+  const plans = { eps: plan('eps', { completed: 2 }), zeta: plan('zeta', { completed: 2 }) };
+  const half = await repo({ roadmap: roadmapText({ now: [entry('two', covers, `${OPEN} stale ${CLOSE} acceptance evidenced (eps); backlog disposition pending`)] }), plans });
+  const first = await roadmapRefresh(half, { write: true, date: DATE });
+  assert.deepEqual(first.judgments, [{ slug: 'two', kind: 'acceptance', plans: ['zeta'] }]);
+  assert.deepEqual(first.evicted, []);
+  assert.ok((await read(half)).includes('### two'));
+  const both = await repo({ roadmap: roadmapText({ now: [entry('two', covers, `${OPEN} stale ${CLOSE} acceptance evidenced (eps); acceptance met (zeta)`)] }), plans });
+  const second = await roadmapRefresh(both, { write: true, date: DATE });
+  assert.deepEqual(second.judgments, []);
+  assert.deepEqual(second.evicted.map((item) => item.slug), ['two']);
+});
+
+test('a verdict scoped to a slug the entry does not cover settles nothing', async () => {
+  const root = await repo({
+    roadmap: roadmapText({ now: [entry('stray', 'docs/plans/2026-01-01-eps.md', `${OPEN} stale ${CLOSE} acceptance evidenced (2026-01-01-eps); backlog disposition pending`)] }),
+    plans: { eps: plan('eps', { completed: 2 }) },
+  });
+  const answer = await roadmapRefresh(root, { write: true, date: DATE });
+  assert.deepEqual(answer.judgments, [{ slug: 'stray', kind: 'acceptance', plans: ['eps'] }]);
+  assert.deepEqual(answer.evicted, []);
 });
 
 test('a legacy line is left byte-identical and returned with the facts the CLI would write', async () => {
@@ -235,9 +296,9 @@ test('parked prose stays byte-identical, rolls up parked, and every durable line
 test('a plan-only cover whose acceptance is evidenced is evicted and unblocks its dependent; an unproved one is kept', async () => {
   const root = await repo({
     roadmap: roadmapText({ now: [
-      entry('proven', 'docs/plans/2026-01-01-eps.md', `${OPEN} stale ${CLOSE} acceptance evidenced; backlog disposition pending`),
+      entry('proven', 'docs/plans/2026-01-01-eps.md', `${OPEN} stale ${CLOSE} acceptance evidenced (eps); backlog disposition pending`),
       entry('after', 'B-060', OPEN, ['**needs:** proven']),
-      entry('unproven', 'docs/plans/2026-01-01-zeta.md', `${OPEN} stale ${CLOSE} acceptance unproved: no run recorded.`),
+      entry('unproven', 'docs/plans/2026-01-01-zeta.md', `${OPEN} stale ${CLOSE} acceptance unproved (zeta): no run recorded.`),
     ] }),
     rows: [['B-060', 'Open']],
     plans: { eps: plan('eps', { completed: 2 }), zeta: plan('zeta', { completed: 2 }) },
