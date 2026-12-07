@@ -105,3 +105,38 @@ None.
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-06
+
+**Plan committed at:** 95db52d
+
+**Commits:** 21b4eda, 7afa1ae
+
+**Verified:** 7afa1ae9b7f019b1a8d7537f3f4b5a9c2224f65e
+- `node --test tests/cli/roadmap-refresh.test.mjs tests/cli/roadmap-shipped.test.mjs tests/cli/projection-state.test.mjs`
+- `scripts/check-conformance.sh plugin/skills`
+
+**What got built:** `esq roadmap refresh [--write] [--date]` (plugin/lib/roadmap.mjs, pure render; cli.mjs gathers backlog, in-flight, plan, epic and Shipped sources) rewrites each `<!-- GENERATED --> … <!-- /GENERATED -->` state span, rolls entries up, evicts done ones to `## Shipped` and returns `legacy`/`acceptance` judgments it will not settle; P-07 pins the tokens it reads.
+
+**Verification:**
+- (auto) node --test tests/cli/roadmap-refresh.test.mjs tests/cli/roadmap-shipped.test.mjs tests/cli/projection-state.test.mjs — 33 pass, 0 fail (1.9 s)
+- (auto) scripts/check-conformance.sh plugin/skills — exit 0, 8 scenarios, 21 clauses (P-07's five among them); a copy with `acceptance unproved` renamed reds on P-07
+- (extra, blast radius: cli.mjs is shared) node --test tests/cli/*.test.mjs — 515 pass, 0 fail (17.5 s)
+- Mutation check on the new assertions: disabling the acceptance predicate, the plan-only done exclusion and the same-pass needs release turned tests 6, 7, 9, 10 red; source restored byte-identical
+
+**Decided for you:**
+- architecture: roadmap.mjs is pure (text + sources in, text + reports out) and `roadmapRefresh` in cli.mjs gathers the sources, instead of roadmap.mjs importing exported cli.mjs helpers — no circular import, and the render is testable without git — undo: move the source gathering from `roadmapRefresh` (plugin/lib/cli.mjs) into plugin/lib/roadmap.mjs and export the helpers
+- product: a plan associated with a row through `Planned by` is rendered and counted (pause, progress, acceptance) only while that row is unclosed, and a missing associated plan renders `plan <slug> missing` without entering `missing[]` — a closed row's plan is history — undo: drop the `UNCLOSED.has(status)` guard in `assess` (plugin/lib/roadmap.mjs)
+- product: an entry with no `**state:**` line, or one with no GENERATED marker, is returned as a `legacy` judgment rather than given a line by the CLI — the CLI never writes structure the template did not — undo: insert a bare state line in `refreshRoadmap` for `stateLine === null`
+
+**Surprises / decisions made during execution:** - `acceptance met` is one of the four verdict tokens the CLI reads, but no skill writes it today, so P-07 pins only `acceptance unmet|unproved|evidenced` and its prose says so; Phase 2's roadmap edit may add it.
+- The plan's `subject` shape had a stray `>`; the verb answers `roadmap: refresh state (<n> refreshed, <m> evicted)`.
+- `rederive` is answered as `{shipped, notice}` (the count and whether it reaches 3) rather than a bare boolean, so the skill can print the count.
+- Shipped is trimmed to five only when this pass inserts, so an over-long tail a human wrote is not rewritten by an otherwise no-op refresh.
+- On this repo's own roadmap the verb answers five `legacy` judgments and `changed: false`, as the plan's pre-mortem predicted.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** 1. `esq roadmap refresh` answers `{file, written, changed, refreshed, evicted[{slug,line}], judgments[{slug,kind,facts?}], missing[{slug,message}], contradictions[{slug,message}], blocked, nowEmpty, rederive{shipped,notice}, subject, entries[{slug,horizon,rollup}]}`; `--write` never commits, so the caller chains `git add docs/ROADMAP.md && git commit -m "<subject>"`.
+2. A legacy line's split must produce `**state:** <!-- GENERATED --> <facts> <!-- /GENERATED --> <prose>`, with a single space before the prose kept as part of the prose; re-running `--write` then makes the facts canonical.
+3. P-07 pins `**state:** <!-- GENERATED -->`, `parked — ` and three acceptance tokens in plugin/skills/roadmap/SKILL.md, so the Mode B rewrite must keep them (the template line especially).
