@@ -77,3 +77,27 @@ None.
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-06
+
+**Plan committed at:** a6695dc
+
+**Commits:** 8f102c0, 2dfff44
+
+**Verified:** 2dfff444dda1bd6cf528d32d85dfe6a28ad284ac
+- `git grep -nE "acceptance (met|unmet|unproved|evidenced)[:;]" -- plugin/skills plugin/lib docs/CONFORMANCE.md scripts`
+- `./scripts/audit.sh`
+
+**What got built:** esq roadmap refresh reads acceptance verdicts scoped to a plan slug, raises an acceptance judgment naming each complete concerned plan with no scoped verdict (judgments now carry plans), and evicts a plan-only entry only when every covered plan carries a scoped met/evidenced; the roadmap skill writes, advance passes on, and P-07 pins the scoped tokens.
+
+**Verification:**
+- (auto) git grep -nE "acceptance (met|unmet|unproved|evidenced)[:;]" -- plugin/skills plugin/lib docs/CONFORMANCE.md scripts — no match (exit 1), PASS
+- (auto) ./scripts/audit.sh — Clean, 7 checks (product), exit 0, 30 s; conformance 21 clauses incl. the three scoped P-07 needles; product suites incl. roadmap-refresh 27/27 with cases (a)-(e)
+
+**Surprises / decisions made during execution:** - The five new cases were run red once against the old predicate before the fix: each returned no judgment (the entry-wide verdict silenced it) and case (d) evicted the half-evidenced entry.
+- B-209 (fix: source, Planned by this plan) was closed Done before this entry, since append-log gates on it and this phase delivered and verified it (66d940d).
+- docs/SPEC.md line 403 and plugin/skills/status/SKILL.md keep their unscoped wording: SPEC is unchanged by the plan, and status prints its own report text, not roadmap prose.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** Last phase of the plan: no next phase. Outstanding observation after shipping: the first real /esq:advance where a second plan completes under an entry already holding a verdict should show one esq:roadmap spawn naming that plan.
