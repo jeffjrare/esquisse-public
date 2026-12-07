@@ -112,3 +112,49 @@ None: scope and order were set by the user on 2026-12-07 (expertise batch before
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-07
+
+**Plan committed at:** 7277437
+
+**Commits:** a8cb1b8, 61b079c
+
+**Verified:** 61b079cc7352718e7bcd5d7173094a849786ae72
+- `git grep -niE 'tamialog|events-tracker|goprosperia|prospection|synergie|B-[0-9]{3}|\bD-[a-z]+(-[a-z]+)+' -- plugin/expertise/web-security.md plugin/expertise/auth-sessions.md`
+- `plugin/bin/esq expertise match backend/src/core/middleware/admin.ts backend/src/app/webhooks/deploy.ts backend/src/realtime/socketServer.ts backend/src/app/agent/importFile.ts frontend/src/hooks/useUserAgent.ts`
+- `d=$(mktemp -d) && printf '{"dependencies":{"ws":"1"}}' > "$d/package.json" && printf '{"hook_event_name":"SessionStart","source":"startup","cwd":"%s"}' "$d" | node plugin/scripts/session-expertise.mjs`
+- `scripts/check-plugin.sh plugin`
+
+**What got built:** web-security gains admin access on the handler, NoSQL operators, one URL parse, bounded and AI-agent fetches, third-party webhooks, WebSockets and log floods, and capped public listings, with new Paths and Stack spans; auth-sessions gains one-time codes, pinned JWT verification, and issued API keys and OAuth clients. Both README rows updated, both As of 2026-12-07.
+
+**Verification:**
+- (auto) git grep (project/person/ID names) over both modules — no match, exit 1
+- (auto) esq expertise match — web-security lists admin.ts, webhooks/deploy.ts, socketServer.ts, agent/importFile.ts, not useUserAgent.ts; payments-stripe also matches webhooks/deploy.ts via its existing webhooks/ span; unread []
+- (auto) session-expertise with ws only — additionalContext names web-security.md and no other module
+- (auto) scripts/check-plugin.sh plugin — exit 0, 24 skills and 23 expertise modules validate (descriptions 438 and 418 chars)
+- Attack map 1 route mapping → web-security § Admin routes and what is public (docs, metrics, .env, .git, source maps not public)
+- Attack map 2 path variants → web-security § Admin routes and what is public (access control on the handler)
+- Attack map 3 self-registered OAuth clients and test keys → auth-sessions § Keys and OAuth clients the product issues (both rules)
+- Attack map 4 bulk download → web-security § Rate limits (public listing page cap)
+- Attack map 5 WebSocket floods and disk-filling logs → web-security § WebSockets and log floods (both rules)
+- Attack map 6 crafted tokens at the profile endpoint → auth-sessions § Native OAuth and tokens (pinned algorithm and key)
+- Attack map 7 NoSQL operators as device-login code → web-security § Input and queries (scalar coercion)
+- Attack map 8 self-signed Apple identity tokens → auth-sessions § Native OAuth and tokens (ID token verification; existing rule completed with Fix and Check)
+- Attack map 9 guessing email codes → auth-sessions § One-time codes
+- Attack map 10 guessing webhook tokens → web-security § Incoming webhooks from other providers (secret in URL ≥128 bits, cheap 401)
+- Attack map 11 injection in URL ids → web-security § Input and queries (parameterised queries, existing; scalar coercion, new)
+- Attack map 12 IP rotation against rate limits → web-security § Rate limits (existing rule, keyed on account as well as IP; complete)
+- Attack map 20 prompt-injected internal import → web-security § Outbound requests (AI agent tool call is user input)
+- Attack map 21 tricky addresses → web-security § Outbound requests (parse once, compare parsed host)
+- Attack map 22 attacker-hosted media watching fetches → web-security § Outbound requests (bounded fetch)
+- Attack map 27 fake deploy notifications → web-security § Incoming webhooks from other providers
+- Sources checked 2026-12-07: Express 5 application settings (case sensitive / strict routing default undefined = off); Next.js proxy.js (middleware renamed proxy in v16, runs on matcher only, authorize inside each Server Function); OWASP WebSocket Security, NoSQL Security, Multifactor Authentication cheat sheets; RFC 8725; sharp constructor (limitInputPixels default 268402689, for Phase 2)
+
+**Surprises / decisions made during execution:** - Next.js 16 renamed middleware to proxy; the admin rule names both, and cites Next.js's own advice to authorize inside each route and Server Function.
+- The OWASP MFA cheat sheet gives no attempt count; the 5-attempt cap is the plan's figure, stated as a rule, not as OWASP's.
+- The existing ID-token rule lacked Fix and Check; both added in the auth-sessions commit, as the task required.
+- Express app settings list both routing defaults as undefined (off), so the case-insensitive and trailing-slash claim holds.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** 1. web-security now owns every non-Stripe webhook and the bounded-fetch rule (§ Outbound requests); uploads-and-media should point there for import-from-URL and attacker-hosted media, not restate it. 2. payments-stripe's webhooks/ span also matches webhook handlers, so Phase 2's payments-stripe scope edit should say Stripe only. 3. sharp limitInputPixels default is 268402689 (0x3FFF²), unlimited defaults false, failOn 'warning' kept for untrusted input (sharp constructor docs, checked 2026-12-07).
