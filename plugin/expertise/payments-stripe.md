@@ -13,7 +13,7 @@ description: Stripe payments where a mistake costs money: webhooks, fulfilment, 
 
 **If today is more than 180 days past `**As of:**`, say so in one line before relying on a threshold, a retry window or an API behaviour, and keep going.** Re-check a dated fact against its source before it decides anything.
 
-**A project skill on the same topic wins** where the two disagree. Paid features inside an iOS app go through In-App Purchase, and the storefronts where linking out is allowed are `esq:store-review`'s rule (guideline 3.1.1): read it before pricing anything sold in the iOS app. Retries, backoff and dead letters for the work a webhook hands off belong to `esq:background-jobs`; amounts written in French or English to `esq:i18n-fr-en`.
+**A project skill on the same topic wins** where the two disagree. Paid features inside an iOS app go through In-App Purchase, and the storefronts where linking out is allowed are `esq:store-review`'s rule (guideline 3.1.1): read it before pricing anything sold in the iOS app. Retries, backoff and dead letters for the work a webhook hands off belong to `esq:background-jobs`; amounts written in French or English to `esq:i18n-fr-en`. The webhook rules below are Stripe's; every other provider's webhook is `esq:web-security`'s. Credits, free grants and refunds that move no money belong to `esq:credits-and-abuse`.
 
 A payment bug rarely throws. It grants twice, grants nothing, or charges tax nobody files, and the first report comes from a customer or an accountant. Each rule below says how to see one first.
 
@@ -34,7 +34,7 @@ A payment bug rarely throws. It grants twice, grants nothing, or charges tax nob
 
 - **Grant on the webhook, never on the success page alone.** *Why:* a customer can pay and lose the connection before the landing page loads; a delayed method (a bank debit) completes the Session with `payment_status: 'unpaid'` and succeeds later, in `checkout.session.async_payment_succeeded` ([fulfilment](https://docs.stripe.com/checkout/fulfillment), checked 2026-10-26). *Fix:* one `fulfill(sessionId)` that retrieves the Session, checks `payment_status` is not `unpaid`, grants and records the grant, called from both `checkout.session.completed` and `…async_payment_succeeded`, and optionally from the landing page. It is safe to call twice, concurrently (a unique row per Session, not a read-then-write). *Check:* call it twice in parallel for one Session and count one grant.
 - **A PaymentIntent's state is read from Stripe, not inferred from the client.** *Why:* the client's `confirmPayment` resolving says the browser finished, not that the money arrived (`processing`, `requires_action` for 3-D Secure). Grant on `payment_intent.succeeded`.
-- **An amount is integers in the currency's minor unit, computed on the server.** *Why:* a price sent from the client is a price the client chooses, and floating-point cents drift. *Fix:* create the Session or PaymentIntent from server-side Price ids or server-computed integers.
+- **An amount is integers in the currency's minor unit, computed on the server.** *Why:* a price sent from the client is a price the client chooses, and floating-point cents drift. *Fix:* create the Session or PaymentIntent from server-side Price ids or server-computed integers. *Check:* in development, send the checkout request with a tampered price, an invented Price id and a negative quantity; the first creates a Session at the server's amount, the other two are refused.
 
 ## Refunds and disputes
 
