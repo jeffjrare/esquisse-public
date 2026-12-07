@@ -287,7 +287,7 @@ Run `esq roadmap refresh` (read-only) and branch on its answer — the CLI owns 
 - **`changed: true` and `judgments` empty** → `esq roadmap refresh --write && git add docs/ROADMAP.md && git commit -m "<its subject>"`, chained in one call; report `✔ roadmap` with its `refreshed` and `evicted`.
 - **`judgments` non-empty** → spawn one synchronous `general-purpose` agent, description `esq:roadmap`, `model: opus`:
 
-  > Invoke the `/esq:roadmap` slash command via the `Skill` tool with no argument — show & refresh only, never reorder. Follow its procedure exactly. `esq roadmap refresh` returned these judgments: `<slug — kind>, …`; settle only those entries. This walk changed `<backlog IDs>` and wrote `<plan paths and branches>`. Report what you refreshed, evicted, settled or flagged in one line.
+  > Invoke the `/esq:roadmap` slash command via the `Skill` tool with no argument — show & refresh only, never reorder. Follow its procedure exactly. `esq roadmap refresh` returned these judgments: `<slug — kind[: plans]>, …`; settle only those entries, and for an `acceptance` judgment read only the named plans' evidence. This walk changed `<backlog IDs>` and wrote `<plan paths and branches>`. Report what you refreshed, evicted, settled or flagged in one line.
 
 Relay the answer's `missing` and `contradictions` with their `/esq:roadmap` recovery command, `nowEmpty`, and, when `rederive.notice` is true, `Order derived against an older state — /esq:roadmap plan to re-derive.` A refusal (no horizon headings) is relayed with its line to fix. Never reorder, promote or re-derive the queue yourself.
 

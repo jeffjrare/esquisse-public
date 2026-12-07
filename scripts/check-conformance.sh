@@ -153,9 +153,9 @@ need P-06 roadmap '**Tiers:** ' 'the lens tiers line `parseTiers` reads above `#
 # --- `/esq:roadmap` writes the state span and the tokens `esq roadmap refresh` reads
 need P-07 roadmap '**state:** <!-- GENERATED -->' 'the state-line opening marker `esq roadmap refresh` rewrites the span after — renamed, every entry reads as legacy and the agent spawns on every run'
 need P-07 roadmap 'parked — ' 'the parked token `esq roadmap refresh` rolls an entry up `parked` on'
-need P-07 roadmap 'acceptance unmet' 'an acceptance verdict token that settles an `acceptance` judgment'
-need P-07 roadmap 'acceptance unproved' 'an acceptance verdict token that settles an `acceptance` judgment'
-need P-07 roadmap 'acceptance evidenced' 'an acceptance verdict token that settles an `acceptance` judgment'
+need P-07 roadmap 'acceptance unmet (<plan-slug>)' 'a plan-scoped acceptance verdict token that settles the `acceptance` judgment for that plan'
+need P-07 roadmap 'acceptance unproved (<plan-slug>)' 'a plan-scoped acceptance verdict token that settles the `acceptance` judgment for that plan'
+need P-07 roadmap 'acceptance evidenced (<plan-slug>)' 'a plan-scoped acceptance verdict token that settles the `acceptance` judgment for that plan'
 
 # --- `/esq:release cut` writes the notes file `esq release notes-check` parses
 need R-02 release '## Google Play' 'the Play section heading `notesCheck` maps to the play store'
