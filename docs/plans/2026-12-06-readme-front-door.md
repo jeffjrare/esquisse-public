@@ -4,6 +4,8 @@
 
 **Origin:** main
 
+**Reviewed at:** 0515c43317903e004ababc1e3ebcb2434e6c47ba
+
 ## Context
 `README.md` (643 lines, no image) is where a visitor decides in under a minute whether to install esq. Today the first screen is a principles list (`## What it optimizes for`, lines 9–44); install sits at line 46, the first feature at line 104, and that first feature teaches four commands with `/clear` between them (`plan` → `build` → `review` → `land`) although `/esq:advance` already runs that chain itself. The 24-row `## Commands` table (line 242) and the per-command paragraphs (lines 138–240) come before any proof that esq works. This plan covers roadmap `Now` entry `readme-front-door`: B-216 (first screen sells), B-217 (one entry point, reference lower) and B-215 (a 30-second proof). `scripts/check-structure.sh` § 3 reads `## Commands` and `## Expertise` heading-to-next-`##` and requires every `/esq:<name>` the README cites to exist; nothing else parses the README (`grep README scripts/` checked 2026-12-06). No SPEC behaviour changes: the README documents commands, it changes none.
 
