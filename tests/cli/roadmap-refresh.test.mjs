@@ -274,6 +274,20 @@ test('a done entry with no Shipped section creates one', async () => {
   assert.ok((await read(root)).endsWith(`## Shipped\n<!-- Newest first, five done entries kept. -->\n- ${DATE} · closed — B-050 (done)\n`));
 });
 
+test('seven evictions with no Shipped section create one holding the five newest', async () => {
+  const slugs = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7'];
+  const root = await repo({
+    roadmap: roadmapText({ now: slugs.map((slug, index) => entry(slug, `B-07${index}`)) }),
+    rows: slugs.map((_, index) => [`B-07${index}`, 'Done']),
+  });
+  const answer = await roadmapRefresh(root, { write: true, date: DATE });
+  assert.equal(answer.evicted.length, 7);
+  const text = await read(root);
+  const shipped = text.split('\n').filter((line) => /^- \d{4}-/.test(line));
+  assert.deepEqual(shipped, slugs.slice(0, 5).map((slug, index) => `- ${DATE} · ${slug} — B-07${index} (done)`));
+  assert.ok(text.endsWith(`## Shipped\n<!-- Newest first, five done entries kept. -->\n${shipped.join('\n')}\n`));
+});
+
 test('a second run changes nothing, writes nothing and keeps the mtime; the verb never commits', async () => {
   const root = await repo({ roadmap: roadmapText({ now: [entry('stable', 'B-060'), entry('gone', 'B-061')] }), rows: [['B-060', 'Open'], ['B-061', 'Done']] });
   const head = git(root, 'rev-parse', 'HEAD');

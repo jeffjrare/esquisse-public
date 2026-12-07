@@ -191,11 +191,11 @@ function shippedSlugs(lines) {
 // the five newest Shipped lines are kept. An absent section is created at the end of the file.
 function addShipped(lines, added) {
   if (added.length === 0) return;
-  const at = lines.findIndex((line) => /^## Shipped\s*$/.test(line));
+  let at = lines.findIndex((line) => /^## Shipped\s*$/.test(line));
   if (at < 0) {
     while (lines.length && lines[lines.length - 1] === '') lines.pop();
-    lines.push('', '## Shipped', '<!-- Newest first, five done entries kept. -->', ...added, '');
-    return;
+    lines.push('', '## Shipped', '<!-- Newest first, five done entries kept. -->', '');
+    at = lines.length - 3;
   }
   let insert = at + 1;
   while (insert < lines.length && /^\s*<!--.*-->\s*$/.test(lines[insert])) insert += 1;
