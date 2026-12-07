@@ -226,6 +226,11 @@ The execution proposal is [ROADMAP.md](ROADMAP.md). Rank projects its sequence; 
 | B-207 | 2026-12-05 | ✨ improvement | internal | app | lo | 1700 | /esq:work → /esq:ui worker cost 2.2M eq / 87 turns / 51 min (31 min of it waiting on the user's pick) for one item rendered in three rounds (two directions, an answer to the user's question, then direction C on home + picker in fr/en light/dark). Measure where the turns go (capture loops, page reads, re-renders of unchanged screens) before changing anything; compare with the 1.01M ui run of 2026-09-28. | observed: events-tracker advance 2026-12-05, B-767 work→ui worker |  |  | Open |
 | B-208 | 2026-12-05 | ✨ improvement | internal | app | lo? | 1900 | Re-measure /esq:build's fixed context load after release on the next real-project build cycle: keep the cuts if context at the first source read is under 80k (was 97k), report eq/commit beside it, revert one cut only on a defect it could cause (remainder of B-206) | remainder: cut-build-fixed-context-load · of B-206 |  |  | Open |
 | B-209 | 2026-12-07 | ⚠️ debt | user | app | med? |  | One roadmap acceptance verdict silences every later item in the entry: scope verdicts to an item or plan | fix: advance-roadmap-refresh-cli-fixes · Planned by advance-roadmap-refresh-cli-fixes · Done by advance-roadmap-refresh-cli-fixes |  |  | Done |
+| B-210 | 2026-12-07 | 💡 idea | user | app | med? | 2000 | Security audit of the whole codebase, not only the diff | ideas: 2026-12-06-harness-inspiration.md #1 |  |  | Open |
+| B-211 | 2026-12-07 | 💡 idea | user | app | med? | 2100 | Fresh-eyes check of large plans without sending code to another vendor | ideas: 2026-12-06-harness-inspiration.md #2 |  |  | Open |
+| B-212 | 2026-12-07 | 💡 idea | user | app | med? | 2200 | Why is it like this: decision trail for a file or topic | ideas: 2026-12-06-harness-inspiration.md #3 |  |  | Open |
+| B-213 | 2026-12-07 | ✨ improvement | user | app | med? | 2300 | A new test is seen failing before the code makes it pass | ideas: 2026-12-06-harness-inspiration.md #4 |  |  | Open |
+| B-214 | 2026-12-07 | 💡 idea | user | app | med? | 2400 | Browse decisions, plans and backlog as a linked vault | ideas: 2026-12-06-harness-inspiration.md #5 |  |  | Open |
 
 ---
 
@@ -1111,3 +1116,28 @@ spending anything on hooks.
 **Notes:** Not a safe fix: verdicts must be scoped to an item or plan in the prose, which changes the token shape P-07 pins, the roadmap skill's Mode B writing rule and the CLI predicate together. Escalated by /esq:fix from docs/plans/2026-12-06-advance-roadmap-refresh-cli-fixes.brief.md.
 
 **Resolution:** acceptance verdicts are scoped to the plan they judge: esq roadmap refresh raises an acceptance judgment per unjudged complete plan and evicts a plan-only entry only when every covered plan is evidenced (8f102c0); Mode B writes and P-07 pins the scoped tokens (2dfff44); proved by ./scripts/audit.sh PASS at 2dfff44, roadmap-refresh cases (a)-(e)
+
+## B-210 — Security audit of the whole codebase, not only the diff
+**What:** A whole-repository security mode of `/esq:review`: map entry points and trust boundaries once, read the stack-matched expertise modules (web-security, auth-sessions, payments-stripe, privacy-loi25), write findings as a fixes brief that `/esq:fix` applies (🟢) or escalates. Smallest slice: entry points × object-level authorization, one brief.
+**Why it matters:** A developer about to open a product to real users gets the holes already in shipped code ranked and the safe ones fixed, before a customer or attacker finds them.
+**Notes:** Signal: review is diff-scoped (`plugin/skills/review/SKILL.md:21`); expertise is read only for touched paths (SPEC § Expertise modules); B-093. Inspiration: Cloudflare security-audit skill. Size M. Next: `/esq:grill`.
+
+## B-211 — Fresh-eyes check of large plans without sending code to another vendor
+**What:** For a plan of 3+ phases with no vendor gate on, one bounded opus subagent given only the plan path and the repo (never the grill or conversation) runs the existing pre-mortem (`premortem.schema.json`, ≤8 findings), judged by `/esq:plan` like a vendor's. Smallest slice: pre-mortem only, announced in the bound line.
+**Why it matters:** A plan defect is caught before the build pays for several phases on a wrong design, and no code leaves for OpenAI or Google.
+**Notes:** Re-opens D-codex-adversary-opt-in-input-only (rejected a Claude subagent adversary for correlated blind spots). New since: Gemini disabled 2026-11-28; Codex hit its usage limit on the run that produced this idea; Google's Elephant-Goldfish model (Oct 2026) places a reviewer's value in having no memory of the design conversation. Size M. Next: `/esq:grill`.
+
+## B-212 — Why is it like this: decision trail for a file or topic
+**What:** `esq decisions for <path|topic>` answers the Active decisions whose topic, text or citing plans (`**Files touched:**`, D-slug citations) touch it; `/esq:status why <path>` renders them as a short trail with each **Fondement:**. Smallest slice: the CLI verb on topic + plan citations.
+**Why it matters:** The user, as architect or PO, about to change something months later, sees in seconds which decisions shaped it and why, instead of reading a 6,000-line registry.
+**Notes:** Signal: DECISIONS.md is 6,087 lines and stays one file; `plugin/lib/cli.mjs` has only `decisions add`; `esq lessons match` already answers by path. Size M. Next: `/esq:grill`.
+
+## B-213 — A new test is seen failing before the code makes it pass
+**What:** For a task whose check is a new behavioral test, `/esq:build` runs it once before the implementation and records `red before: <test>` in the phase's `verification`; a test already green is a finding fixed in place. Smallest slice: new test files only, one extra targeted run per task, no rule for refactors.
+**Why it matters:** A user trusting a ✅ PASS knows every test the build added can catch the bug it was written for; a green suite stops hiding vacuous tests.
+**Notes:** Signal: no test-first or "seen red" rule in build or plan SKILL.md; CLAUDE.md principle 5 is enforced for audit checks (fault injection) but not for the user's tests. Inspiration: Pocock and Osmani TDD skills. Size M. Next: `/esq:grill`.
+
+## B-214 — Browse decisions, plans and backlog as a linked vault
+**What:** `esq export vault [dir]` writes a read-only projection (default `<git-dir>/esq/vault/`): one note per decision, backlog row and plan, IDs as `[[wikilinks]]`, frontmatter for status, hat and epic. Ledger formats never change. Smallest slice: decisions + backlog only.
+**Why it matters:** The user as PO/architect clicks from a backlog item to its plan to the decisions it cites and back, with backlinks, in Obsidian or on a phone.
+**Notes:** Signal: ledgers cross-reference by bare IDs no viewer links; DECISIONS.md one file. Inspiration: Obsidian skills. Size M. Next: `/esq:grill`.
