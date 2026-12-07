@@ -6,6 +6,8 @@
 
 **Origin:** main
 
+**Reviewed at:** ffdb27ada5b761bce8e7e6f0ad92e4f56b680c46
+
 ## Context
 A SaaS founder published the 28 attack attempts his product received, grouped as reconnaissance, accounts and sessions, payments and credits, SSRF, malicious media, and abuse. Mapped against the catalog, `esq:web-security`, `esq:auth-sessions` and `esq:payments-stripe` already cover basic SSRF, Stripe webhook signatures, server-computed prices, per-account rate limits, provider ID tokens and SQL parameterisation. Four families have no rule anywhere: abuse of what the product gives away (credits, rewards, refunds, free tier), untrusted media the server decodes (images, SVG, video through ffmpeg), access control bypassed by path variants, and the smaller gaps (NoSQL operator injection, URL parser confusion, an AI agent's fetches, third-party webhooks, WebSocket floods, one-time-code guessing, keys the product issues). The Cloudflare `security-audit` skill gives method (reconnaissance, coverage ledger, verification) and does not cover these families either. B-226 records the batch and precedes B-210, the whole-codebase audit mode, which will read these modules.
 
