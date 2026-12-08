@@ -114,3 +114,30 @@ None. Every deferred item in the brief is decided in the Recommendation under th
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-08
+
+**Plan committed at:** eaae630
+
+**Commits:** 2840510, 16d0d14
+
+**Verified:** 16d0d14fb3c6eed90fbe3c7de75981683e49ce08
+- `node --test tests/cli/esq.test.mjs`
+- `node --test tests/cli/security-audit.test.mjs`
+
+**What got built:** esq brief plan resolves an audit@<40-hex> Source as plan-less ({plan: null, range: null, audit: <hash>}; plan and range answers gain audit: null), and the new read-only verb esq review audit-scope returns {head, dirty: {count, paths (first 20)}, resume: [{id, audited, groups}]} from git status and the Open audit resume rows of docs/BACKLOG.md.
+
+**Verification:**
+- (auto) node --test tests/cli/esq.test.mjs — 93 pass, 0 fail, the new audit brief-plan case included
+- (auto) node --test tests/cli/security-audit.test.mjs — 4 pass, 0 fail
+- Mutation checks on the new assertions: removing the audit branch reds the brief-plan case; dropping the Open filter, untracked files, or the porcelain path parse each reds an audit-scope case; source restored and tree clean
+
+**Surprises / decisions made during execution:** - The Open-status mutation first survived: backlogRows already drops Done rows, so a Planned row carrying the audit source was added to the fixture to make the Open filter falsifiable.
+- audit-scope reads git status untrimmed and NUL-separated (-z, --untracked-files=all) rather than through the trimming git() helper, which would eat the leading space of a " M" status line; a rename or copy skips its origin field.
+- A backlog file that exists but has no parseable table is an error (exit 2), like the other ledger readers; an absent backlog resumes nothing.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** 1. esq brief plan now answers audit (null except for audit@<40-hex> Sources) — fix/SKILL.md § Working without a plan can route on it like range; esq review audit-scope takes no arguments and is listed in the usage string.
+2. Resume rows are matched by Source ^review: audit@<40-hex> and Summary prefix "Security audit — not yet covered: ", tokens split on ", " — the reference must write exactly those two strings (they are what P-05 in CONFORMANCE should pin).
+3. The dirty list is capped at 20 paths with the full count beside it; the reference should name the count when it exceeds the list.
