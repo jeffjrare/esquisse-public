@@ -37,7 +37,7 @@ Pipe the mapped paths to `esq expertise match --all --paths -`. **`esq:web-secur
 
 ## 4. Spend the budget
 
-Take the groups in order. **A group is started only if its mapped files fit what remains of the 250 KB.** The first group is always read: when it alone exceeds the budget, cut it by directory — whole directories, in map order, while they fit — and record each unread directory as a `<group>:<path prefix>` token. A group not started is recorded whole as `<group>`. Read every file of a started group in one turn (parallel reads, or one chained `git show` for dirty paths, or for every path when the list is cut), and the slices a judgment then needs in one more.
+Take the groups in order. **A group is started only if its mapped files fit what remains of the 250 KB.** The first group is always read: when it alone exceeds the budget, cut it by directory — whole directories, in map order, while they fit, and a directory that alone exceeds the budget file by file, in map order, its unread files recorded as `<group>:<file path>` tokens — and record each unread directory as a `<group>:<path prefix>` token, so every run reads at least one file. A group not started is recorded whole as `<group>`. Read every file of a started group in one turn (parallel reads, or one chained `git show` for dirty paths, or for every path when the list is cut), and the slices a judgment then needs in one more.
 
 ## 5. Judge every entry point
 
