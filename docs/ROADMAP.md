@@ -23,7 +23,7 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 ### security-audit
 **covers:** B-210
 **why now:** the largest new capability for esq's users: findings on code no plan touched, which diff-scoped review and path-matched expertise never reach (B-093); it reuses review, the expertise catalog and /esq:fix, so it leads the new features at moderate size
-**state:** <!-- GENERATED --> not started — B-210 Open [hi?] <!-- /GENERATED -->
+**state:** <!-- GENERATED --> planned — B-210 Planned (on esq/whole-repo-security-audit) [hi?] <!-- /GENERATED -->
 
 ### plan-fresh-eyes
 **covers:** B-211
