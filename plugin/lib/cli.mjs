@@ -103,6 +103,11 @@ function tierCounts(text) {
 // so the two shapes cannot be confused, and the discriminator is the producer's own declaration
 // rather than a guess about what is on disk.
 const BRIEF_RANGE_TARGET = /^[0-9a-f]{7,40}\.\.[0-9a-f]{7,40}$/;
+// A `Source:` target that names a WHOLE-REPOSITORY AUDIT: `/esq:review security` reads the tree
+// pinned at one commit and writes `audit@<full 40-hex HEAD>`. Only the full lowercase hash qualifies,
+// so `audit@` followed by a slug or a short hash is not plan-less and still meets every refusal below
+// — a producer that pins a commit pins it whole, and anything less is not this producer's declaration.
+const BRIEF_AUDIT_TARGET = /^audit@([0-9a-f]{40})$/;
 
 export async function briefPlan(file) {
   const base = path.basename(file);
@@ -130,8 +135,11 @@ export async function briefPlan(file) {
   // relaxed. A brief whose `Source:` cannot be read is NOT plan-less: it resolves by filename exactly
   // as it always did, and reports the slug miss if there is one.
   if (declared !== null && BRIEF_RANGE_TARGET.test(declared)) {
-    return { brief: file, plan: null, range: declared, finder };
+    return { brief: file, plan: null, range: declared, finder, audit: null };
   }
+  // THE AUDIT CASE: the same plan-less answer, its re-review base the audited commit rather than a range.
+  const audited = declared === null ? null : BRIEF_AUDIT_TARGET.exec(declared);
+  if (audited) return { brief: file, plan: null, range: null, finder, audit: audited[1] };
 
   let names = [];
   try {
@@ -153,7 +161,7 @@ export async function briefPlan(file) {
   if (matches.length > 1) {
     throw new Error(`${file}: ${matches.length} plans beside this brief carry the slug \`${slug}\` it corrects — ${matches.join(', ')}`);
   }
-  return { brief: file, plan: path.join(directory, matches[0]), range: null, finder };
+  return { brief: file, plan: path.join(directory, matches[0]), range: null, finder, audit: null };
 }
 function output(value) {
   process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);

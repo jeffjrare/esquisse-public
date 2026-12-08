@@ -761,14 +761,14 @@ test('brief plan resolves an ordinary brief — an agreeing Source, a check Sour
   // The valid review case the hand-off actually routes on, uniquifier included: a second corrective
   // round whose `Source:` agrees resolves to the one plan, and keeps the brief on the result.
   const second = await fx.brief('2026-09-14-alpha-fixes-2.brief.md', '/esq:review on alpha, 2026-09-14');
-  assert.deepEqual(await briefPlan(second), { brief: second, plan: alpha, range: null, finder: 'review' });
+  assert.deepEqual(await briefPlan(second), { brief: second, plan: alpha, range: null, finder: 'review', audit: null });
 
   // A check-originated brief is validated the same way and keeps its own route — the parser accepts
   // both commands, and this route is not the review hand-off's to change.
   // The finder is answered too, because it is what /esq:converge routes on: entering from a `check`
   // brief runs a fix and no review, so that run may not record review coverage.
   const fromCheck = await fx.brief('2026-09-14-alpha-fixes-3.brief.md', '/esq:check on alpha, 2026-09-14');
-  assert.deepEqual(await briefPlan(fromCheck), { brief: fromCheck, plan: alpha, range: null, finder: 'check' });
+  assert.deepEqual(await briefPlan(fromCheck), { brief: fromCheck, plan: alpha, range: null, finder: 'check', audit: null });
 
   // A `Source:` carrying the plan's date prefix agrees: `normalizeSlug` strips it on both sides,
   // which is what several checked-in briefs in this repo actually look like.
@@ -778,7 +778,7 @@ test('brief plan resolves an ordinary brief — an agreeing Source, a check Sour
   // No `Source:` line — every brief written before that header existed — resolves by filename
   // exactly as it always did. The validation adds a refusal; it never adds a requirement.
   const bare = await fx.brief('2026-09-14-alpha-fixes-5.brief.md', null);
-  assert.deepEqual(await briefPlan(bare), { brief: bare, plan: alpha, range: null, finder: null });
+  assert.deepEqual(await briefPlan(bare), { brief: bare, plan: alpha, range: null, finder: null, audit: null });
 });
 
 test('brief plan answers a commit-range brief without a plan, and that is the only thing that makes one plan-less', async () => {
@@ -792,7 +792,7 @@ test('brief plan answers a commit-range brief without a plan, and that is the on
     '/esq:review on 4d1a0b9c8e7f6a5b4c3d2e1f00998877..66554433221100ffeeddccbbaa998877, 2026-09-14',
   );
   assert.deepEqual(await briefPlan(ranged), {
-    brief: ranged, plan: null, range: '4d1a0b9c8e7f6a5b4c3d2e1f00998877..66554433221100ffeeddccbbaa998877', finder: 'review',
+    brief: ranged, plan: null, range: '4d1a0b9c8e7f6a5b4c3d2e1f00998877..66554433221100ffeeddccbbaa998877', finder: 'review', audit: null,
   }, 'a two-dot commit range resolves to no plan and keeps its own identity');
 
   // A slug can never contain `..`, so the two shapes are not confusable — and the discriminator is
@@ -806,6 +806,29 @@ test('brief plan answers a commit-range brief without a plan, and that is the on
   // exactly as it always did, which is every brief written before the header existed.
   const bare = await fx.brief('2026-09-14-beta-fixes.brief.md', null);
   assert.equal((await briefPlan(bare)).plan, path.join(fx.plans, '2026-09-14-beta.md'));
+});
+
+test('brief plan answers a whole-repository audit brief without a plan, and only a full lowercase hash makes it one', async () => {
+  const fx = await identityFixture();
+  const head = '0123456789abcdef0123456789abcdef01234567';
+
+  // `/esq:review security` pins the audited tree as `audit@<40-hex>`: no plan exists beside the brief,
+  // and the answer carries the audited commit so /esq:fix can re-review `<audit>..<last fix>`.
+  const audited = await fx.brief('2026-12-08-security-audit-0123456-fixes.brief.md', `/esq:review on audit@${head}, 2026-12-08`);
+  assert.deepEqual(await briefPlan(audited), { brief: audited, plan: null, range: null, finder: 'review', audit: head });
+
+  // Anything short of the full lowercase hash is NOT the audit's declaration: it claims a plan,
+  // and the existing refusal names the mismatch instead of resolving it as plan-less.
+  for (const target of ['audit@0123456', `audit@${head.toUpperCase()}`, 'audit@alpha']) {
+    const file = await fx.brief('2026-12-08-security-audit-0123456-fixes-2.brief.md', `/esq:review on ${target}, 2026-12-08`);
+    await assert.rejects(briefPlan(file), /its `Source:` names/, `${target} is not plan-less`);
+  }
+
+  // Counterexample: a filename carrying `audit` decides nothing — an ordinary brief still needs its plan.
+  const named = await fx.brief('2026-09-14-ghost-audit-fixes.brief.md', '/esq:review on ghost-audit, 2026-09-14');
+  await assert.rejects(briefPlan(named), /no plan beside this brief carries the slug `ghost-audit`/);
+  const bare = await fx.brief('2026-09-14-alpha-audit-fixes.brief.md', null);
+  await assert.rejects(briefPlan(bare), /no plan beside this brief carries the slug `alpha-audit`/);
 });
 
 test('brief plan refuses a brief it cannot read, and stays silent only when the brief is absent', async () => {
