@@ -700,7 +700,11 @@ export function briefFacts(text) {
       if (group) coverage[group[1]].push(group[2]);
     } else if (section && /^- /.test(line)) {
       tiers[section] += 1;
-      for (const m of line.matchAll(CITE)) cites[section].push(`${m[1]}:${m[2]}`);
+      // A finding's cite is its location — the part before its `— fix:` or
+      // `— why it needs planning:` clause. A file that clause names is the
+      // remedy's reference ("as `projects.mjs:14` already does"), not a finding.
+      const location = line.split(/\s—\s(?:fix|why it needs planning):/)[0];
+      for (const m of location.matchAll(CITE)) cites[section].push(`${m[1]}:${m[2]}`);
     }
   }
   return { source, tiers, cites, coverage };

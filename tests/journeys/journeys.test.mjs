@@ -314,7 +314,7 @@ test('harvest runs esq validate and reduces a fixes brief to its facts, never it
     '# Fixes brief: security audit at x', '',
     `Source: /esq:review on audit@${head}, 2026-12-08`, 'Reviewed at: x', '',
     '## 🟢 Fix now (safe)',
-    '- Any signed-in user reads another org\'s invoice by id — `src/routes/invoices.mjs:13` — fix: scope by orgId — verify: a test',
+    '- Any signed-in user reads another org\'s invoice by id — `src/routes/invoices.mjs:13` — fix: scope by orgId, as `src/routes/projects.mjs:14` does — verify: a test',
     '- A forged checkout upgrades any org — `src/webhooks/stripe.mjs:8-14` — fix: constructEvent — verify: a test',
     '', '## 🟡 Needs a plan',
     '- An upload is typed by its extension — `src/uploads/avatar.mjs:17` — why it needs planning: a decoder', '',
