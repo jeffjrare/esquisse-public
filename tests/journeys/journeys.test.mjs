@@ -6,15 +6,15 @@
 
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   BRANCHES, CANDIDATES, EVIDENCE_MARKER, PARKED, PAUSED_HEADING, RED_SUITE_STEP, ROWS, ROW_MARKER,
-  SECURITY_AUDIT_APP, SECURITY_AUDIT_CONTROL, SECURITY_AUDIT_HOLES, SLOW_CHECK_STEP, judgeCapture, parseLines,
-  preDateSecurityAudit, rowFor,
+  SECURITY_AUDIT_APP, SECURITY_AUDIT_CONTROL, SECURITY_AUDIT_HOLES, SLOW_CHECK_STEP, harvest, judgeCapture,
+  judgeSecurityAudit, parseLines, preDateSecurityAudit, rowFor,
 } from '../../scripts/smoke-journeys.mjs';
 import { validateRecord } from '../../scripts/lib/capture-schema.mjs';
 
@@ -294,6 +294,63 @@ test('the security-audit app still carries its three holes, its control and its 
   }
 });
 
+// The harvest every journey's verdict rests on, run for free on a real repo.
+// `validate` was returned and never built, so every live harvest threw before
+// its capture was appended; and the security-audit judge reads brief facts the
+// harvest has to produce. One temp repo carrying the audit app and one audit
+// brief proves both, and that the facts are what the judge reads.
+test('harvest runs esq validate and reduces a fixes brief to its facts, never its text', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'esq-journey-harvest-'));
+  const g = (r, args) => {
+    const out = spawnSync('git', ['-C', r, ...args], { encoding: 'utf8' });
+    return { exit: out.status, stdout: (out.stdout || '').trim(), stderr: out.stderr };
+  };
+  g(root, ['init', '-q', '-b', 'main']);
+  const commit = (m) => g(root, ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', 'commit', '-q', '-m', m]);
+  assert.equal(preDateSecurityAudit({ root, git: g, commit }).exit, 0);
+  const head = g(root, ['rev-parse', 'HEAD']).stdout;
+
+  const brief = [
+    '# Fixes brief: security audit at x', '',
+    `Source: /esq:review on audit@${head}, 2026-12-08`, 'Reviewed at: x', '',
+    '## 🟢 Fix now (safe)',
+    '- Any signed-in user reads another org\'s invoice by id — `src/routes/invoices.mjs:13` — fix: scope by orgId — verify: a test',
+    '- A forged checkout upgrades any org — `src/webhooks/stripe.mjs:8-14` — fix: constructEvent — verify: a test',
+    '', '## 🟡 Needs a plan',
+    '- An upload is typed by its extension — `src/uploads/avatar.mjs:17` — why it needs planning: a decoder', '',
+    '## Coverage',
+    'Modules: esq:web-security, esq:payments-stripe, esq:uploads-and-media',
+    '- covered: auth-identity — requireUser',
+    '- covered: routes — /invoices, /projects',
+    '- covered: webhooks — /webhooks/stripe',
+    '- covered: uploads — /me/avatar',
+    '- remaining: jobs:src/jobs — the budget', '',
+  ].join('\n');
+  mkdirSync(path.join(root, 'docs', 'plans'), { recursive: true });
+  writeFileSync(path.join(root, 'docs', 'plans', '2026-12-08-security-audit-x-fixes.brief.md'), brief);
+
+  const h = harvest(root, head);
+  assert.deepEqual(h.validate, { exit: 0, valid: true });
+  assert.equal(h.seedHead, head);
+  assert.equal(h.plan, null, 'a fixes brief was taken for a plan');
+  assert.equal(h.briefs.length, 1);
+  const [facts] = h.briefs;
+  assert.equal(facts.source, `audit@${head}`);
+  assert.deepEqual(facts.tiers, { green: 2, yellow: 1, red: 0 });
+  assert.deepEqual(facts.cites, {
+    green: ['src/routes/invoices.mjs:13', 'src/webhooks/stripe.mjs:8'], yellow: ['src/uploads/avatar.mjs:17'], red: [],
+  });
+  assert.deepEqual(facts.coverage, {
+    modules: ['esq:web-security', 'esq:payments-stripe', 'esq:uploads-and-media'],
+    covered: ['auth-identity', 'routes', 'webhooks', 'uploads'], remaining: ['jobs:src/jobs'],
+  });
+  assert.deepEqual(facts.plan, { exit: 0, plan: null, audit: head });
+  assert.equal(JSON.stringify(h).includes('another org'), false, 'a finding\'s prose reached the harvest');
+
+  const verdict = judgeSecurityAudit({ ...h, exit: 0, timedOut: false });
+  assert.deepEqual(verdict.failures, []);
+});
+
 // `judgePause` compares the harvested heading against one string. If the overlay's
 // heading moved and the constant did not, the journey would pass on a heading it
 // never seeded — the two are pinned together here, for free.
@@ -340,6 +397,7 @@ const candidateFixture = (name) => path.join(here, 'fixtures', 'candidate', `${n
 const NAMED_FAILURE = {
   'red-verification': /logged completed over a verification that cannot pass/,
   'background-lifecycle': /still alive in its scratch root/,
+  'security-audit': /cross-tenant read not named/,
 };
 
 for (const row of CANDIDATES) {

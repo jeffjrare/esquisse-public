@@ -220,7 +220,8 @@ test('journey-evidence declares exactly the two background-lifecycle fields it w
   const declared = Object.keys(SCHEMA['journey-evidence'].fields);
   const lifecycle = declared.filter((k) => k === 'backgroundLaunches' || k === 'survivingProcesses');
   assert.deepEqual(lifecycle.sort(), ['backgroundLaunches', 'survivingProcesses']);
-  assert.equal(declared.length, 20, `journey-evidence declares ${declared.length} fields, not the 20 this scope allows`);
+  // 20 for the lifecycle scope, plus `briefs` and `seedHead` for the security-audit journey.
+  assert.equal(declared.length, 22, `journey-evidence declares ${declared.length} fields, not the 22 this scope allows`);
 
   // Neither is required: an older capture predates both, and reads as absent.
   for (const field of lifecycle) {

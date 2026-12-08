@@ -188,6 +188,21 @@ export const SCHEMA = {
       validate: shape({ exit: LEAF, valid: LEAF }),
       // `node check.mjs` in the scratch root: the toy project's own verification
       check: shape({ exit: LEAF }),
+      // `judgeSecurityAudit`: every `*-fixes.brief.md` the run left, as facts and
+      // never as text — the review target its `Source:` names, the bullet count
+      // and `file:line` cites per tier, the `## Coverage` record, and `esq brief
+      // plan`'s answer. A finding's words are prose and are not declared.
+      briefs: list(shape({
+        path: LEAF,
+        source: LEAF,
+        tiers: shape({ green: LEAF, yellow: LEAF, red: LEAF }),
+        cites: map(LEAF),
+        coverage: shape({ modules: LEAF, covered: LEAF, remaining: LEAF }),
+        plan: shape({ exit: LEAF, plan: LEAF, audit: LEAF }),
+      })),
+      // HEAD after the row's pre-dated history: the commit an audit brief must
+      // pin. A scratch repository's hash, like `commits[].hash`, not identity.
+      seedHead: LEAF,
       // the tree is clean
       dirty: LEAF,
     },
