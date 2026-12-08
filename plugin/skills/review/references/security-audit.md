@@ -9,7 +9,7 @@ Loaded by `review/SKILL.md` preflight step 1 when the target is `security`; from
 `esq validate && esq review audit-scope`. Keep its answer whole; none of it is recomputed:
 
 - `head` — the full 40-hex commit the whole audit reads. Every source read below is of this commit.
-- `dirty` — paths whose working copy differs from `head`. **Never read one from disk as evidence:** a tracked one is read as `git show <head>:<path>`; one `git show` cannot find at `head` is untracked and is named as not audited. When `dirty.count` exceeds the listed `paths`, the report names the count beside the list.
+- `dirty` — paths whose working copy differs from `head`. **Never read one from disk as evidence:** a tracked one is read as `git show <head>:<path>`; one `git show` cannot find at `head` is untracked and is named as not audited. When `dirty.count` exceeds the listed `paths`, the report names the count beside the list. When `dirty.count` exceeds the listed `paths`, read every source file of the run through `git show <head>:<path>`, `package.json` included, never from disk.
 - `resume` — the Open rows an earlier audit left (`{id, audited, groups}`). Non-empty → this run reads only the union of their tokens, in group order; a group no token names was covered at that row's `audited` commit and is not re-read. Empty → every group, from the start.
 
 Then announce the resolved target:
@@ -37,7 +37,7 @@ Pipe the mapped paths to `esq expertise match --all --paths -`. **`esq:web-secur
 
 ## 4. Spend the budget
 
-Take the groups in order. **A group is started only if its mapped files fit what remains of the 250 KB.** The first group is always read: when it alone exceeds the budget, cut it by directory — whole directories, in map order, while they fit — and record each unread directory as a `<group>:<path prefix>` token. A group not started is recorded whole as `<group>`. Read every file of a started group in one turn (parallel reads, or one chained `git show` for dirty paths), and the slices a judgment then needs in one more.
+Take the groups in order. **A group is started only if its mapped files fit what remains of the 250 KB.** The first group is always read: when it alone exceeds the budget, cut it by directory — whole directories, in map order, while they fit — and record each unread directory as a `<group>:<path prefix>` token. A group not started is recorded whole as `<group>`. Read every file of a started group in one turn (parallel reads, or one chained `git show` for dirty paths, or for every path when the list is cut), and the slices a judgment then needs in one more.
 
 ## 5. Judge every entry point
 
