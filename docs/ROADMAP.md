@@ -2,7 +2,7 @@
 
 <!-- Managed only by /esq:roadmap. Durable order/reasons change through plan or an explicit edit. -->
 <!-- State is generated from backlog rows, plan logs and epic status on every run. -->
-<!-- Latest derive: 2026-12-07 — default lens kept; 13 rows captured 2026-12-06 placed: README front door joins Now behind B-197, the security audit leads Next, the CLI split moves ahead of the two new CLI verbs it shrinks; parked Later entries keep their order. -->
+<!-- Latest derive: 2026-12-08 — default lens kept, order unchanged: ship-expertise-batch-5 shipped the attack-log modules (not llm-features), so B-197 keeps the head; two stale facts corrected in why-now lines. -->
 
 **Lens:** user and business value first (default) — 2026-12-06
 **Tiers:** user:hi · security:med · legal:med · bug:med · checks:lo · ops:lo · debt:lo · internal:lo · deps:lo
@@ -15,7 +15,7 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 
 ### ai-features-expertise
 **covers:** B-197
-**why now:** the only open row a user of esq gets directly, asked for by the user (2026-10-23) and drawn from two real projects (events-tracker ai-import, assets-prospection smart-ai); batches 1–4 shipped the same way (ship-expertise-batch-2/3/4), so it is a known-size, low-risk unit that lands whole
+**why now:** the only open row a user of esq gets directly, asked for by the user (2026-10-23) and drawn from two real projects (events-tracker ai-import, assets-prospection smart-ai); batches 1–5 shipped the same way (ship-expertise-batch-2/3/4/5; batch 5 took the attack-log modules, leaving llm-features for this one), so it is a known-size, low-risk unit that lands whole
 **state:** <!-- GENERATED --> not started — B-197 Open [hi] <!-- /GENERATED -->
 
 ## Next
@@ -76,7 +76,7 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 
 ### background-acceptance
 **covers:** B-085, B-087
-**why now:** Conditional follow-up, not another implementation of the shipped collection protocol. Preserve B-085 confirmed hi, but defer its unproved savings and harness-registration claim: the 2026-09-08 owner choice explicitly left both open after shipping process cleanup.
+**why now:** Conditional follow-up, not another implementation of the shipped collection protocol. Keep B-085 at its confirmed lo and defer its unproved savings and harness-registration claim: the 2026-09-08 owner choice explicitly left both open after shipping process cleanup.
 **acceptance:** Only a concrete recurrence or relevant harness capability change earns new work; distinguish process teardown, delayed delivery and actual revival, retaining the original operational acceptance as unproved.
 **state:** <!-- GENERATED --> planned — B-085 Planned [lo]; plan background-task-lifecycle missing; B-087 Planned [med] <!-- /GENERATED --> upstream completed four phases and left both operational acceptances open, unproved: no recurrence or harness change recorded. No active execution.
 
