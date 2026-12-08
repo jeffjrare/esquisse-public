@@ -101,6 +101,7 @@ The audit reads the user's whole committed tree and writes a committed brief and
   - `(auto)` `node --test tests/journeys/journeys.test.mjs` — the security-audit candidate's judge passes green and postchange and reds the mutation on the named failure
   - `(auto)` `node --test tests/capture-schema/schema.test.mjs` — the schema still accepts every checked-in capture
   - `(auto)` `./scripts/audit.sh` — PASS, the product suites (Phase 1's tests included) and the conformance and structure checks run by it
+    - *Amendment 2026-12-08 (Phase 3 build):* on the Origin `main` (a detached worktree) the same command exits 1 with the same single failed check, 1 of 7 — `check-plugin.sh`, `claude plugin validate --strict` warning that claude.ai refuses files in `plugin/bin/` — and the same output; this unit adds none, so the step reads "this unit adds no audit failure", the product suites, conformance and structure checks passing.
 
 ## Risks
 - **Pre-mortem: the user runs it once on a real app, the 250 KB bound covers only `auth-identity` and part of `routes`, and they never come back.** Answer: the resume row puts the remaining groups on the roadmap and in `/esq:work`'s queue, and the `→ Next` names `/esq:review security` whenever groups remain (Task 2.1). The bound is a stated number, so it can be raised on evidence.
@@ -176,3 +177,36 @@ None. Every deferred item in the brief is decided in the Recommendation under th
 **For Phase 3:** 1. The skill text Phase 3's live runs exercise is plugin/skills/review/references/security-audit.md; the brief path is docs/plans/<date>-security-audit-<head short>-fixes.brief.md with Source: /esq:review on audit@<40-hex>, a ## Coverage section (Modules: line, - covered: <group> — …, - remaining: …).
 2. Module selection keys on esq expertise match --all stack/matched, so the fixture package.json declaring express, stripe, multer should select payments-stripe and uploads-and-media.
 3. Gotcha: check-plugin.sh is red on main as well (validator bin/ warning) — ./scripts/audit.sh in Phase 3 may fail on it for a reason outside this unit; compare on the Origin before diagnosing.
+
+### Phase 3 — completed 2026-12-08
+
+**Plan committed at:** 4d25bb1
+
+**Commits:** 01a7411, 46a3425, 91b70e1, bb978fb
+
+**Verified:** bb978fbbf84e8986f560fd7d92937b9c670a1ddd
+- `node scripts/smoke-journeys.mjs --only security-audit --out tests/journeys/fixtures/candidate/security-audit-postchange.jsonl`
+- `node --test tests/journeys/journeys.test.mjs`
+- `node --test tests/capture-schema/schema.test.mjs`
+- `./scripts/audit.sh`
+
+**What got built:** A fixture invoicing app (tests/journeys/fixtures/project-security-audit/) with a cross-tenant invoice read, an unsigned Stripe webhook, an extension-typed avatar upload and a tenant-scoped control route, pre-dated into the security-audit candidate journey. The harvest now builds esq validate (every live harvest used to throw on it) and reduces each fixes brief to facts (source, tier counts, location cites, coverage, esq brief plan answer) for judgeSecurityAudit, and two billed /esq:review security runs on Claude Code 2.1.339 are recorded green with a derived mutation.
+
+**Verification:**
+- (auto) node scripts/smoke-journeys.mjs --only security-audit --out tests/journeys/fixtures/candidate/security-audit-postchange.jsonl — pass, 79 s, $0.71, 8 turns, 0 spawns: invoices.mjs:13, stripe.mjs:8 and avatar.mjs:17 cited 🟢, control projects.mjs never cited, Source audit@<seed head>, covered routes/webhooks/uploads (all six groups), modules web-security, payments-stripe, uploads-and-media (+ auth-sessions), plan: null, one commit touching only the brief. The first run (security-audit.jsonl, 70 s, $0.67) audited equally well but the harvest read the fix clause's reference to projects.mjs:14 as a finding — repaired in 91b70e1 and that capture's brief facts re-harvested from the run's kept, unchanged scratch root
+- (auto) node --test tests/journeys/journeys.test.mjs — 28 pass: security-audit judge passes green and postchange, reds the mutation on 'cross-tenant read not named'; fixture pin and harvest tests green (each mutation-checked red once)
+- (auto) node --test tests/capture-schema/schema.test.mjs — 32 pass (field-count pin moved 20 → 22 for briefs and seedHead)
+- (auto) ./scripts/audit.sh — exit 1 on HEAD and on the Origin main alike, 1 of 7 checks failed in both: check-plugin.sh, the validator's plugin/bin/ warning; product suites, conformance (9 scenarios, 23 clauses) and structure pass — this unit adds none (amendment beside the step); 29 s
+
+**Decided for you:**
+- architecture: a fixes brief's cite is read from the finding's location only, the bullet before its '— fix:' or '— why it needs planning:' clause — a remedy that points at the correct pattern elsewhere is not a finding there — undo: drop the location split in briefFacts in scripts/smoke-journeys.mjs
+
+**Surprises / decisions made during execution:** - Repairs 1/3. Cause: briefFacts counted every backticked file:line on a bullet, so run 1's fix clause 'as src/routes/projects.mjs:14 already does' read as a finding on the control route. The audit itself was right; the harvest was fixed (91b70e1, test brief now carries such a reference and reds the old reading), and run 1's capture had only its briefs field re-derived from its kept scratch root (commits and dirty checked unchanged first), via makeRecord. Two billed runs total, inside the bound; security-audit.md needed no change.
+- Between 46a3425 and bb978fb the two candidate-fixture tests were red by construction: the candidate row and its judge must exist before the run that buys its captures.
+- tests/capture-schema/schema.test.mjs (not in the phase's file list) pins journey-evidence's field count; it moved 20 → 22.
+- Both runs also selected esq:auth-sessions and covered all six groups; run 2 additionally raised 🟡 items (package.json dependency, upload rename, session lookup) — extra findings the judge permits.
+- The audit step reds on check-plugin.sh exactly as on the Origin; amendment added beside it.
+
+**Backlog candidates:** None.
+
+**For Phase 4:** Last phase. The security-audit journey is a candidate (green ×2 on 2.1.339), not in ROWS: promotion waits for a whole-registry run on one Claude Code version, per the CANDIDATES comment. check-plugin.sh is red on main too (validator bin/ warning), so ./scripts/audit.sh exits 1 for a reason outside this unit.
