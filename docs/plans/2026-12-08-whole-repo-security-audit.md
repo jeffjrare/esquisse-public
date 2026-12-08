@@ -75,6 +75,7 @@ The audit reads the user's whole committed tree and writes a committed brief and
   - `(auto)` `scripts/check-conformance.sh` — exit 0, the new P-05 clauses counted
   - `(auto)` `scripts/check-structure.sh` — exit 0: the `references/security-audit.md` mention resolves and the README table is exhaustive
   - `(auto)` `scripts/check-plugin.sh` — exit 0, the review and fix frontmatter still valid
+    - *Amendment 2026-12-08 (Phase 2 build):* on the Origin `main` (a detached worktree) the same command exits 1 with the same single finding — `claude plugin validate --strict` warns that claude.ai refuses files in `plugin/bin/` — and byte-identical output; this unit adds none, so the step reads "this unit adds no check-plugin finding", the frontmatter checks passing.
   - `(auto)` `grep -c "audit@" plugin/skills/review/references/security-audit.md plugin/skills/fix/SKILL.md README.md` — every file counts at least 1
 
 ### Phase 3 — Proof on a fixture app with three known holes
@@ -141,3 +142,37 @@ None. Every deferred item in the brief is decided in the Recommendation under th
 **For Phase 2:** 1. esq brief plan now answers audit (null except for audit@<40-hex> Sources) — fix/SKILL.md § Working without a plan can route on it like range; esq review audit-scope takes no arguments and is listed in the usage string.
 2. Resume rows are matched by Source ^review: audit@<40-hex> and Summary prefix "Security audit — not yet covered: ", tokens split on ", " — the reference must write exactly those two strings (they are what P-05 in CONFORMANCE should pin).
 3. The dirty list is capped at 20 paths with the full count beside it; the reference should name the count when it exceeds the list.
+
+### Phase 2 — completed 2026-12-08
+
+**Plan committed at:** 727c5b4
+
+**Commits:** b5eeb5f, 3729b90, 9877914
+
+**Verified:** 9877914d5f24ed2e22a21429bf5b8417cd00065d
+- `scripts/check-conformance.sh`
+- `scripts/check-structure.sh`
+- `scripts/check-plugin.sh`
+- `grep -c "audit@" plugin/skills/review/references/security-audit.md plugin/skills/fix/SKILL.md README.md`
+
+**What got built:** /esq:review security is a mode of review: SKILL.md recognizes the keyword (refusing a second target or polish), prints its own bounded announce line and loads references/security-audit.md, which pins HEAD through esq review audit-scope, maps entry points by the six fixed groups, chooses modules, reads within 250 KB, judges object-level authorization per route/webhook/upload, writes one audit@<hash> fixes brief with a ## Coverage record, and keeps unreached groups in a resume backlog row. /esq:fix re-reviews an audit brief from its audited commit; CONFORMANCE pins the two tokens as Scenario P-08 and the README documents the mode.
+
+**Verification:**
+- (auto) scripts/check-conformance.sh — exit 0, 9 scenarios, 23 clauses (2 new P-08 clauses); mutation: renaming the resume-row prefix in the reference reds P-08, scratch copy only
+- (auto) scripts/check-structure.sh — exit 0: references/security-audit.md resolves, README table exhaustive
+- (auto) scripts/check-plugin.sh — exit 1 on HEAD and on the Origin main alike, byte-identical output, one finding: claude plugin validate --strict warns about files in plugin/bin/; this unit adds none (amendment beside the step)
+- (auto) grep -c "audit@" plugin/skills/review/references/security-audit.md plugin/skills/fix/SKILL.md README.md — 2, 1, 1
+
+**Decided for you:**
+- product: the resume row is filed as ☑️ todo, concern security, layer app — it is deferred audit work a user should see in the security queue — undo: change the esq backlog add flags in plugin/skills/review/references/security-audit.md § 7
+- architecture: the opening announce line for security mode lives in review/SKILL.md, not the reference — it prints before any tool call, so before the reference can load — undo: move the line into references/security-audit.md and announce after loading
+
+**Surprises / decisions made during execution:** - Scenario P-05 already existed in docs/CONFORMANCE.md (the roadmap Shipped line), so the audit tokens are pinned as Scenario P-08, the next free id; check-conformance.sh carries them as need P-08 review.
+- check-plugin.sh exits 1 on the Origin too (claude plugin validate --strict now warns on files in plugin/bin/): an ambient validator change, not this unit; recorded as an amendment under the step rather than a backlog row of this unit.
+- fix/SKILL.md also preserves an audit brief's ## Coverage section when it rewrites the brief (Task 2.2 scope), and the README CLI row and Expertise paragraph name esq review audit-scope and the security-mode module rule.
+
+**Backlog candidates:** None.
+
+**For Phase 3:** 1. The skill text Phase 3's live runs exercise is plugin/skills/review/references/security-audit.md; the brief path is docs/plans/<date>-security-audit-<head short>-fixes.brief.md with Source: /esq:review on audit@<40-hex>, a ## Coverage section (Modules: line, - covered: <group> — …, - remaining: …).
+2. Module selection keys on esq expertise match --all stack/matched, so the fixture package.json declaring express, stripe, multer should select payments-stripe and uploads-and-media.
+3. Gotcha: check-plugin.sh is red on main as well (validator bin/ warning) — ./scripts/audit.sh in Phase 3 may fail on it for a reason outside this unit; compare on the Origin before diagnosing.
