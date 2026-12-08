@@ -4839,7 +4839,7 @@ export async function reviewAuditScope(root) {
 
   // Untrimmed and NUL-separated: a porcelain line opens with a status column that may be a space, and a
   // path may hold one. A rename or copy carries its origin as the next field, which is skipped.
-  const status = execFileSync('git', ['-C', repository, 'status', '--porcelain=v1', '-z', '--untracked-files=all'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const status = execFileSync('git', ['-C', repository, 'status', '--porcelain=v1', '-z', '--untracked-files=all'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 });
   const fields = status.split('\0');
   const dirty = [];
   for (let index = 0; index < fields.length; index += 1) {

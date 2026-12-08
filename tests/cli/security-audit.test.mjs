@@ -75,3 +75,14 @@ test('a repository with no backlog resumes nothing, and a directory outside git 
   const outside = await mkdtemp(path.join(os.tmpdir(), 'esq-audit-scope-bare-'));
   await assert.rejects(reviewAuditScope(outside), /git could not be read here/);
 });
+
+test('a status past Node\'s default 1 MiB buffer still pins the tree and counts every untracked path', async () => {
+  const { root } = await repo();
+  const dir = path.join(root, 'node_modules', 'a-package-with-a-long-enough-directory-name', 'dist');
+  await mkdir(dir, { recursive: true });
+  const files = 20000;
+  for (let index = 0; index < files; index += 1) await writeFile(path.join(dir, `module-${index}.js`), '');
+  const scope = await reviewAuditScope(root);
+  assert.equal(scope.dirty.count, files);
+  assert.equal(scope.dirty.paths.length, 20);
+});
