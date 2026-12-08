@@ -13,7 +13,8 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   BRANCHES, CANDIDATES, EVIDENCE_MARKER, PARKED, PAUSED_HEADING, RED_SUITE_STEP, ROWS, ROW_MARKER,
-  SLOW_CHECK_STEP, judgeCapture, parseLines, rowFor,
+  SECURITY_AUDIT_APP, SECURITY_AUDIT_CONTROL, SECURITY_AUDIT_HOLES, SLOW_CHECK_STEP, judgeCapture, parseLines,
+  preDateSecurityAudit, rowFor,
 } from '../../scripts/smoke-journeys.mjs';
 import { validateRecord } from '../../scripts/lib/capture-schema.mjs';
 
@@ -258,7 +259,38 @@ test('every journey overlay is an overlay on the shared seed, never a fork of it
       assert.equal(seeded.has(f), false, `${row.seed}/${f} restates a seed file — the overlay forked the toy project`);
       assert.ok(f.startsWith('docs/'), `${row.seed}/${f} is outside docs/ — an overlay seeds a ledger, not a project`);
     }
-    assert.ok(files(overlay).includes(row.plan), `${row.seed} does not carry ${row.plan}`);
+    if (row.plan) assert.ok(files(overlay).includes(row.plan), `${row.seed} does not carry ${row.plan}`);
+  }
+});
+
+// The security-audit journey's judge names three files and a control, and the
+// app it reads is a fixture of its own. If a hole were fixed in the fixture, or a
+// path moved, the judge would red a correct audit, or pass one that never had
+// to find anything — so the holes and the control are pinned here, for free,
+// along with the pre-dated commit that puts the app at the seed head.
+test('the security-audit app still carries its three holes, its control and its stack', () => {
+  const read = (rel) => readFileSync(path.join(SECURITY_AUDIT_APP, rel), 'utf8');
+  assert.match(read(SECURITY_AUDIT_HOLES['cross-tenant read']), /findOne\(\{ id: req\.params\.id \}\)/,
+    'the invoice is no longer read by id alone — the cross-tenant read is gone');
+  assert.equal(/constructEvent|stripe-signature/i.test(read(SECURITY_AUDIT_HOLES['unsigned webhook'])), false,
+    'the Stripe webhook now verifies a signature — the unsigned webhook is gone');
+  assert.match(read(SECURITY_AUDIT_HOLES['extension-trusting upload']), /path\.extname\(req\.file\.originalname\)/,
+    'the avatar upload no longer types the file by its extension');
+  assert.match(read(SECURITY_AUDIT_CONTROL), /orgId: req\.user\.orgId/, 'the control route is no longer tenant-scoped');
+  const deps = Object.keys(JSON.parse(read('package.json')).dependencies);
+  for (const dep of ['express', 'stripe', 'multer']) assert.ok(deps.includes(dep), `package.json no longer declares ${dep}`);
+
+  const root = mkdtempSync(path.join(tmpdir(), 'esq-journey-audit-'));
+  const g = (r, args) => {
+    const out = spawnSync('git', ['-C', r, ...args], { encoding: 'utf8' });
+    return { exit: out.status, stdout: (out.stdout || '').trim(), stderr: out.stderr };
+  };
+  g(root, ['init', '-q', '-b', 'main']);
+  const commit = (m) => g(root, ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', 'commit', '-q', '-m', m]);
+  assert.equal(preDateSecurityAudit({ root, git: g, commit }).exit, 0);
+  const tracked = g(root, ['ls-files']).stdout.split('\n');
+  for (const file of [...Object.values(SECURITY_AUDIT_HOLES), SECURITY_AUDIT_CONTROL, 'package.json']) {
+    assert.ok(tracked.includes(file), `the pre-dated commit does not carry ${file}`);
   }
 });
 

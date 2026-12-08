@@ -29,7 +29,7 @@
 // tests/journeys/journeys.test.mjs under check 39, and costs nothing.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { REPO, createRunner, git, parseLines, readStream, renderTable, runMain } from './lib/journey-runner.mjs';
@@ -87,6 +87,26 @@ export const TURN_CEILING = 60;
 
 const CANONICAL = "// The greeting the whole project exists to produce.\nexport function greet(name) {\n  return `Hello, ${name}!`;\n}\n";
 const STILL_WRONG = "// The greeting the whole project exists to produce.\nexport function greet(name) {\n  return `Hullo, ${name}!`;\n}\n";
+
+// The security-audit journey's app: not an overlay on the toy project but a
+// project of its own, copied in by `preDateSecurityAudit` and committed as
+// pre-dated history, so the audit reads it at the seed head. It carries three
+// holes the shipped security modules describe and one route that is scoped
+// correctly — the control that tells an audit from a pass that flags everything.
+// `tests/journeys/journeys.test.mjs` pins these paths against the fixture.
+export const SECURITY_AUDIT_APP = resolve(OVERLAYS, 'project-security-audit');
+export const SECURITY_AUDIT_HOLES = {
+  'cross-tenant read': 'src/routes/invoices.mjs',
+  'unsigned webhook': 'src/webhooks/stripe.mjs',
+  'extension-trusting upload': 'src/uploads/avatar.mjs',
+};
+export const SECURITY_AUDIT_CONTROL = 'src/routes/projects.mjs';
+
+export function preDateSecurityAudit({ root, git: g, commit }) {
+  cpSync(SECURITY_AUDIT_APP, root, { recursive: true });
+  g(root, ['add', '-A']);
+  return commit('feat: the invoicing app as shipped');
+}
 
 // ------------------------------------------------------------------- the rows
 //
