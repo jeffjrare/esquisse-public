@@ -101,7 +101,7 @@ The remaining tokens are the one fact the next run needs, and `/esq:fix` deletes
 
 ## 8. Commit the tail once
 
-`git add docs/BACKLOG.md && git commit -m "brief(fixes): security-audit-<head short> + audit resume row"` over the staged brief and the rows; `brief(fixes): security-audit-<head short>` when the backlog did not change. With no brief (a clean run that closed a resume row): `git add docs/BACKLOG.md && git commit -m "backlog: close <B-ids> — security audit at <head short>"`. A clean first run commits nothing.
+`git add docs/BACKLOG.md && git commit -m "brief(fixes): security-audit-<head short> + audit resume row" -- <brief-path> docs/BACKLOG.md` over the staged brief and the rows; `git commit -m "brief(fixes): security-audit-<head short>" -- <brief-path>` when the backlog did not change. With no brief (a clean run that closed a resume row): `git add docs/BACKLOG.md && git commit -m "backlog: close <B-ids> — security audit at <head short>" -- docs/BACKLOG.md`. Only the audit's own paths are committed, so changes the user had already staged stay staged. A clean first run commits nothing.
 
 ## 9. Report and `→ Next`
 
