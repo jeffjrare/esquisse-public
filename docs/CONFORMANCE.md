@@ -90,6 +90,16 @@ never silence a second item's plan, or a follow-up plan, completing under the sa
 the marker and every entry reads as legacy, so the agent is spawned on every run. Rename a verdict
 token, or drop its scope, and the same acceptance judgment comes back on every refresh.
 
+## Scenario P-08 — the audit Source and resume row a security audit writes
+
+`/esq:review security` writes its brief's `Source:` as `/esq:review on audit@<full 40-hex HEAD>, <date>`.
+`briefPlan` matches `audit@` followed by the full hash and answers `plan: null` with that commit as
+`audit`, which `/esq:fix` takes as the base of its re-review. The same run files the groups its bound did
+not reach as one backlog row whose Summary opens `Security audit — not yet covered: ` and whose Source
+is `review: audit@<hash>`; `esq review audit-scope` returns those rows as `resume`, and the next audit
+starts from them. Rename the Source token and every audit brief is refused as a plan miss; rename the
+summary prefix and every audit restarts from the first group, silently.
+
 ## Scenario L-01 — the lessons entry `esq lessons match` reads
 
 `esq lessons add` writes each entry of `docs/LESSONS.md` as `## L-<10 hex> · <kind> — <cue>`, then a
