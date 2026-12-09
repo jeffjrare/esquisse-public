@@ -66,3 +66,11 @@ esq review audit-scope ran git status --untracked-files=all with no maxBuffer wh
 - **Confidence:** medium <!-- L-15b51e2753 -->
 - **Date:** 2026-12-08 <!-- L-15b51e2753 -->
 The security audit is built to run on a dirty tree, yet its tail ran git add docs/BACKLOG.md && git commit -m ..., committing the whole index and so any unrelated staged change, breaking its no-code-changes bound. The fix names the audit's own paths after --, so other staged changes stay staged. It recurs in any skill tail that commits a ledger or brief on a tree it does not require to be clean. <!-- L-15b51e2753 -->
+
+## L-1fb4ee8949 · lesson — A plan proving a skill with a billed journey capture: an (auto) step re-running it into the checked-in --out is refused at landing
+- **Paths:** `docs/plans/2026-12-08-whole-repo-security-audit.md` <!-- L-1fb4ee8949 -->
+- **Evidence:** `B-228` · fix `fea1c36450cdd4cbaf6badff6138a45e163d9d62` <!-- L-1fb4ee8949 -->
+- **Confidence:** high <!-- L-1fb4ee8949 -->
+- **Check:** B-229 <!-- L-1fb4ee8949 -->
+- **Date:** 2026-12-09 <!-- L-1fb4ee8949 -->
+The plan's Phase 3 wrote the live capture run as an (auto) verification step whose --out was the checked-in capture; once the reference changed, gate verify --unit asked to re-run it and the journey runner refused to write over an existing capture, leaving landing unverified. It was replaced by a non-command lab-evidence line, with the journeys suite step judging the checked-in captures. This recurs in any plan that proves a skill change with a billed journey capture. <!-- L-1fb4ee8949 -->
