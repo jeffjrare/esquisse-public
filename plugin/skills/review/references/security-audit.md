@@ -29,7 +29,7 @@ The group vocabulary is fixed and read in this order:
 | `outbound` | every request to a URL a user or tenant can influence, and outgoing email |
 | `jobs` | queues, crons, workers and consumers that act on stored data |
 
-Recognizing these across frameworks is your judgment; read the pinned tree to find them, in one call: `git ls-tree -r -l <head>` (paths with sizes) chained with the `git grep -n -E '<patterns>' <head> --` that locate handlers, webhook endpoints, upload middleware, outbound clients and job registrations. A resume token `<group>:<path prefix>` limits that group's map to files under the prefix. The map is, per group, its entry points and the files that implement them with their byte sizes; a file serving two groups is mapped to the first.
+Recognizing these across frameworks is your judgment; read the pinned tree to find them, in one call: `git ls-tree -r -l <head>` (paths with sizes) chained with the `git grep -n -E '<patterns>' <head> --` that locate handlers, webhook endpoints, upload middleware, outbound clients and job registrations. A resume token `<group>:<path prefix>` limits that group's map to files under the prefix; `<group>:<file path>:<line>` resumes that one file from that line. The map is, per group, its entry points and the files that implement them with their byte sizes; a file serving two groups is mapped to the first.
 
 ## 3. Choose the modules
 
@@ -37,7 +37,7 @@ Pipe the mapped paths to `esq expertise match --all --paths -`. **`esq:web-secur
 
 ## 4. Spend the budget
 
-Take the groups in order. **A group is started only if its mapped files fit what remains of the 250 KB.** The first group is always read: when it alone exceeds the budget, cut it by directory — whole directories, in map order, while they fit, and a directory that alone exceeds the budget file by file, in map order, its unread files recorded as `<group>:<file path>` tokens — and record each unread directory as a `<group>:<path prefix>` token, so every run reads at least one file. A group not started is recorded whole as `<group>`. Read every file of a started group in one turn (parallel reads, or one chained `git show` for dirty paths, or for every path when the list is cut), and the slices a judgment then needs in one more.
+Take the groups in order. **A group is started only if its mapped files fit what remains of the 250 KB.** The first group is always read: when it alone exceeds the budget, cut it by directory — whole directories, in map order, while they fit, and a directory that alone exceeds the budget file by file, in map order, its unread files recorded as `<group>:<file path>` tokens; a file that alone exceeds the budget is read by line slices while they fit, its unread rest recorded as a `<group>:<file path>:<first unread line>` token — and record each unread directory as a `<group>:<path prefix>` token, so every run reads at least one file. A group not started is recorded whole as `<group>`. Read every file of a started group in one turn (parallel reads, or one chained `git show` for dirty paths, or for every path when the list is cut), and the slices a judgment then needs in one more.
 
 ## 5. Judge every entry point
 
