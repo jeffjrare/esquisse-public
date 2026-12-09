@@ -99,7 +99,8 @@ The audit reads the user's whole committed tree and writes a committed brief and
     - Still red, or a cause outside this unit (the model reading a framework the fixture misrepresents, a harness failure): record the capture, park the journey per `D-park-a-journey-never-loosen-its-judge`, and leave B-210 Open with the named lever in the execution log. Never weaken the judge.
     - Nothing here gates `./scripts/audit.sh`.
 - **Verification:**
-  - `(auto)` `node scripts/smoke-journeys.mjs --only security-audit --out tests/journeys/fixtures/candidate/security-audit-postchange.jsonl` — billed, the capture's judge verdict is ok (this is the second live run; the first wrote `security-audit.jsonl` the same way)
+  - *(lab — evidence, not a landing gate)* the two billed /esq:review security runs are recorded in tests/journeys/fixtures/candidate/security-audit.jsonl and security-audit-postchange.jsonl; their verdicts are judged by the journeys suite step below.
+    - *Amendment 2026-12-09 (fix):* finding from the whole-repo-security-audit fixes brief (B-228) — the old wording was an (auto) step re-running the billed live capture into the checked-in security-audit-postchange.jsonl, which the journey runner refuses at landing ("a capture is never written over"); the new wording records the two captures as lab evidence with no command. The same property holds: both captures stay checked in and the journeys suite step below judges them green and reds the mutation, and a capture never gates delivery (CLAUDE.md rule 1, Task 3.3).
   - `(auto)` `node --test tests/journeys/journeys.test.mjs` — the security-audit candidate's judge passes green and postchange and reds the mutation on the named failure
   - `(auto)` `node --test tests/capture-schema/schema.test.mjs` — the schema still accepts every checked-in capture
   - `(auto)` `./scripts/audit.sh` — PASS, the product suites (Phase 1's tests included) and the conformance and structure checks run by it
