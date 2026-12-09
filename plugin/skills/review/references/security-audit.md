@@ -29,7 +29,7 @@ The group vocabulary is fixed and read in this order:
 | `outbound` | every request to a URL a user or tenant can influence, and outgoing email |
 | `jobs` | queues, crons, workers and consumers that act on stored data |
 
-Recognizing these across frameworks is your judgment; read the pinned tree to find them, in one call: `git ls-tree -r -l <head>` (paths with sizes) chained with the `git grep -n -E '<patterns>' <head> --` that locate handlers, webhook endpoints, upload middleware, outbound clients and job registrations. A resume token `<group>:<path prefix>` limits that group's map to files under the prefix; `<group>:<file path>:<line>` resumes that one file from that line. The map is, per group, its entry points and the files that implement them with their byte sizes; a file serving two groups is mapped to the first.
+Recognizing these across frameworks is your judgment; read the pinned tree to find them, in one call: `git ls-tree -r -l <head>` (paths with sizes) chained with the `git grep -n -E '<patterns>' <head> --` that locate handlers, webhook endpoints, upload middleware, outbound clients and job registrations. A resume token `<group>:<path prefix>` limits that group's map to files under the prefix; `<group>:<file path>:<line>` resumes that one file from that line, or from line 1 when `git diff --quiet <audited> <head> -- <file path>` shows the file changed since the row's audited commit. The map is, per group, its entry points and the files that implement them with their byte sizes; a file serving two groups is mapped to the first.
 
 ## 3. Choose the modules
 
