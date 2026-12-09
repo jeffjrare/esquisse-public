@@ -140,6 +140,10 @@ need U-01 build '### Phase N — ⏸' 'the paused-entry heading form `parsePlan`
 need P-03 check '-fixes.brief.md' 'the corrective-brief filename suffix `CORRECTIVE_BRIEF` matches and `briefPlan` resolves a plan from by slug'
 need P-03 review '-fixes.brief.md' 'the same suffix on the other finder, since either may write the brief'
 
+# --- `/esq:review security` writes the audit Source and the resume row ------
+need P-08 review 'audit@' 'the audit `Source:` token `briefPlan` answers plan-less, with the audited commit as the re-review base'
+need P-08 review 'Security audit — not yet covered: ' 'the resume-row summary prefix `esq review audit-scope` returns as `resume` — renamed, every audit restarts from the first group'
+
 # --- `/esq:backlog` writes the row `backlogTable` parses ---------------------
 need P-04 backlog '| B-NNN | <today>' 'the quick-add row shape the backlog table parser reads, ID column first'
 

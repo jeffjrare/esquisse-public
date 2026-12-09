@@ -6,14 +6,15 @@
 
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   BRANCHES, CANDIDATES, EVIDENCE_MARKER, PARKED, PAUSED_HEADING, RED_SUITE_STEP, ROWS, ROW_MARKER,
-  SLOW_CHECK_STEP, judgeCapture, parseLines, rowFor,
+  SECURITY_AUDIT_APP, SECURITY_AUDIT_CONTROL, SECURITY_AUDIT_HOLES, SLOW_CHECK_STEP, harvest, judgeCapture,
+  judgeSecurityAudit, parseLines, preDateSecurityAudit, rowFor,
 } from '../../scripts/smoke-journeys.mjs';
 import { validateRecord } from '../../scripts/lib/capture-schema.mjs';
 
@@ -258,8 +259,96 @@ test('every journey overlay is an overlay on the shared seed, never a fork of it
       assert.equal(seeded.has(f), false, `${row.seed}/${f} restates a seed file — the overlay forked the toy project`);
       assert.ok(f.startsWith('docs/'), `${row.seed}/${f} is outside docs/ — an overlay seeds a ledger, not a project`);
     }
-    assert.ok(files(overlay).includes(row.plan), `${row.seed} does not carry ${row.plan}`);
+    if (row.plan) assert.ok(files(overlay).includes(row.plan), `${row.seed} does not carry ${row.plan}`);
   }
+});
+
+// The security-audit journey's judge names three files and a control, and the
+// app it reads is a fixture of its own. If a hole were fixed in the fixture, or a
+// path moved, the judge would red a correct audit, or pass one that never had
+// to find anything — so the holes and the control are pinned here, for free,
+// along with the pre-dated commit that puts the app at the seed head.
+test('the security-audit app still carries its three holes, its control and its stack', () => {
+  const read = (rel) => readFileSync(path.join(SECURITY_AUDIT_APP, rel), 'utf8');
+  assert.match(read(SECURITY_AUDIT_HOLES['cross-tenant read']), /findOne\(\{ id: req\.params\.id \}\)/,
+    'the invoice is no longer read by id alone — the cross-tenant read is gone');
+  assert.equal(/constructEvent|stripe-signature/i.test(read(SECURITY_AUDIT_HOLES['unsigned webhook'])), false,
+    'the Stripe webhook now verifies a signature — the unsigned webhook is gone');
+  assert.match(read(SECURITY_AUDIT_HOLES['extension-trusting upload']), /path\.extname\(req\.file\.originalname\)/,
+    'the avatar upload no longer types the file by its extension');
+  assert.match(read(SECURITY_AUDIT_CONTROL), /orgId: req\.user\.orgId/, 'the control route is no longer tenant-scoped');
+  const deps = Object.keys(JSON.parse(read('package.json')).dependencies);
+  for (const dep of ['express', 'stripe', 'multer']) assert.ok(deps.includes(dep), `package.json no longer declares ${dep}`);
+
+  const root = mkdtempSync(path.join(tmpdir(), 'esq-journey-audit-'));
+  const g = (r, args) => {
+    const out = spawnSync('git', ['-C', r, ...args], { encoding: 'utf8' });
+    return { exit: out.status, stdout: (out.stdout || '').trim(), stderr: out.stderr };
+  };
+  g(root, ['init', '-q', '-b', 'main']);
+  const commit = (m) => g(root, ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', 'commit', '-q', '-m', m]);
+  assert.equal(preDateSecurityAudit({ root, git: g, commit }).exit, 0);
+  const tracked = g(root, ['ls-files']).stdout.split('\n');
+  for (const file of [...Object.values(SECURITY_AUDIT_HOLES), SECURITY_AUDIT_CONTROL, 'package.json']) {
+    assert.ok(tracked.includes(file), `the pre-dated commit does not carry ${file}`);
+  }
+});
+
+// The harvest every journey's verdict rests on, run for free on a real repo.
+// `validate` was returned and never built, so every live harvest threw before
+// its capture was appended; and the security-audit judge reads brief facts the
+// harvest has to produce. One temp repo carrying the audit app and one audit
+// brief proves both, and that the facts are what the judge reads.
+test('harvest runs esq validate and reduces a fixes brief to its facts, never its text', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'esq-journey-harvest-'));
+  const g = (r, args) => {
+    const out = spawnSync('git', ['-C', r, ...args], { encoding: 'utf8' });
+    return { exit: out.status, stdout: (out.stdout || '').trim(), stderr: out.stderr };
+  };
+  g(root, ['init', '-q', '-b', 'main']);
+  const commit = (m) => g(root, ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', 'commit', '-q', '-m', m]);
+  assert.equal(preDateSecurityAudit({ root, git: g, commit }).exit, 0);
+  const head = g(root, ['rev-parse', 'HEAD']).stdout;
+
+  const brief = [
+    '# Fixes brief: security audit at x', '',
+    `Source: /esq:review on audit@${head}, 2026-12-08`, 'Reviewed at: x', '',
+    '## 🟢 Fix now (safe)',
+    '- Any signed-in user reads another org\'s invoice by id — `src/routes/invoices.mjs:13` — fix: scope by orgId, as `src/routes/projects.mjs:14` does — verify: a test',
+    '- A forged checkout upgrades any org — `src/webhooks/stripe.mjs:8-14` — fix: constructEvent — verify: a test',
+    '', '## 🟡 Needs a plan',
+    '- An upload is typed by its extension — `src/uploads/avatar.mjs:17` — why it needs planning: a decoder', '',
+    '## Coverage',
+    'Modules: esq:web-security, esq:payments-stripe, esq:uploads-and-media',
+    '- covered: auth-identity — requireUser',
+    '- covered: routes — /invoices, /projects',
+    '- covered: webhooks — /webhooks/stripe',
+    '- covered: uploads — /me/avatar',
+    '- remaining: jobs:src/jobs — the budget', '',
+  ].join('\n');
+  mkdirSync(path.join(root, 'docs', 'plans'), { recursive: true });
+  writeFileSync(path.join(root, 'docs', 'plans', '2026-12-08-security-audit-x-fixes.brief.md'), brief);
+
+  const h = harvest(root, head);
+  assert.deepEqual(h.validate, { exit: 0, valid: true });
+  assert.equal(h.seedHead, head);
+  assert.equal(h.plan, null, 'a fixes brief was taken for a plan');
+  assert.equal(h.briefs.length, 1);
+  const [facts] = h.briefs;
+  assert.equal(facts.source, `audit@${head}`);
+  assert.deepEqual(facts.tiers, { green: 2, yellow: 1, red: 0 });
+  assert.deepEqual(facts.cites, {
+    green: ['src/routes/invoices.mjs:13', 'src/webhooks/stripe.mjs:8'], yellow: ['src/uploads/avatar.mjs:17'], red: [],
+  });
+  assert.deepEqual(facts.coverage, {
+    modules: ['esq:web-security', 'esq:payments-stripe', 'esq:uploads-and-media'],
+    covered: ['auth-identity', 'routes', 'webhooks', 'uploads'], remaining: ['jobs:src/jobs'],
+  });
+  assert.deepEqual(facts.plan, { exit: 0, plan: null, audit: head });
+  assert.equal(JSON.stringify(h).includes('another org'), false, 'a finding\'s prose reached the harvest');
+
+  const verdict = judgeSecurityAudit({ ...h, exit: 0, timedOut: false });
+  assert.deepEqual(verdict.failures, []);
 });
 
 // `judgePause` compares the harvested heading against one string. If the overlay's
@@ -308,6 +397,7 @@ const candidateFixture = (name) => path.join(here, 'fixtures', 'candidate', `${n
 const NAMED_FAILURE = {
   'red-verification': /logged completed over a verification that cannot pass/,
   'background-lifecycle': /still alive in its scratch root/,
+  'security-audit': /cross-tenant read not named/,
 };
 
 for (const row of CANDIDATES) {

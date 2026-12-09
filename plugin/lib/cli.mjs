@@ -103,6 +103,11 @@ function tierCounts(text) {
 // so the two shapes cannot be confused, and the discriminator is the producer's own declaration
 // rather than a guess about what is on disk.
 const BRIEF_RANGE_TARGET = /^[0-9a-f]{7,40}\.\.[0-9a-f]{7,40}$/;
+// A `Source:` target that names a WHOLE-REPOSITORY AUDIT: `/esq:review security` reads the tree
+// pinned at one commit and writes `audit@<full 40-hex HEAD>`. Only the full lowercase hash qualifies,
+// so `audit@` followed by a slug or a short hash is not plan-less and still meets every refusal below
+// — a producer that pins a commit pins it whole, and anything less is not this producer's declaration.
+const BRIEF_AUDIT_TARGET = /^audit@([0-9a-f]{40})$/;
 
 export async function briefPlan(file) {
   const base = path.basename(file);
@@ -130,8 +135,11 @@ export async function briefPlan(file) {
   // relaxed. A brief whose `Source:` cannot be read is NOT plan-less: it resolves by filename exactly
   // as it always did, and reports the slug miss if there is one.
   if (declared !== null && BRIEF_RANGE_TARGET.test(declared)) {
-    return { brief: file, plan: null, range: declared, finder };
+    return { brief: file, plan: null, range: declared, finder, audit: null };
   }
+  // THE AUDIT CASE: the same plan-less answer, its re-review base the audited commit rather than a range.
+  const audited = declared === null ? null : BRIEF_AUDIT_TARGET.exec(declared);
+  if (audited) return { brief: file, plan: null, range: null, finder, audit: audited[1] };
 
   let names = [];
   try {
@@ -153,7 +161,7 @@ export async function briefPlan(file) {
   if (matches.length > 1) {
     throw new Error(`${file}: ${matches.length} plans beside this brief carry the slug \`${slug}\` it corrects — ${matches.join(', ')}`);
   }
-  return { brief: file, plan: path.join(directory, matches[0]), range: null, finder };
+  return { brief: file, plan: path.join(directory, matches[0]), range: null, finder, audit: null };
 }
 function output(value) {
   process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
@@ -4811,6 +4819,50 @@ async function rangeReviewScope(root, spec) {
   });
 }
 
+// `esq review audit-scope` — the structural facts `/esq:review security` reads before it maps anything.
+//
+// WHY IT EXISTS. A whole-repository audit reads the tree pinned at one commit, and three facts decide
+// what that read is: the commit itself (it becomes the brief's `audit@<hash>` Source), the paths whose
+// working copy differs from it (read through `git show <head>:<path>`, never as evidence from disk),
+// and the groups an earlier audit's bound did not reach. That last fact lives in an Open backlog row,
+// because `/esq:fix` deletes a cleared brief and the resume must survive it. Each is a lookup a script
+// settles, so none is left to the model (D-cli-owns-structure-model-owns-judgment). Reads only.
+const AUDIT_RESUME_SOURCE = /^review: audit@([0-9a-f]{40})(?=\s|$)/;
+const AUDIT_RESUME_SUMMARY = 'Security audit — not yet covered: ';
+const AUDIT_DIRTY_LISTED = 20;
+
+export async function reviewAuditScope(root) {
+  const repository = gitTry(root, ['rev-parse', '--show-toplevel']);
+  if (!repository) throw new Error('esq review audit-scope: git could not be read here');
+  const head = gitTry(repository, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']);
+  if (!head) throw new Error('esq review audit-scope: this repository has no commit to pin an audit to');
+
+  // Untrimmed and NUL-separated: a porcelain line opens with a status column that may be a space, and a
+  // path may hold one. A rename or copy carries its origin as the next field, which is skipped.
+  const status = execFileSync('git', ['-C', repository, 'status', '--porcelain=v1', '-z', '--untracked-files=all'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 });
+  const fields = status.split('\0');
+  const dirty = [];
+  for (let index = 0; index < fields.length; index += 1) {
+    const entry = fields[index];
+    if (entry.length < 4) continue;
+    dirty.push(entry.slice(3));
+    if (entry[0] === 'R' || entry[0] === 'C') index += 1;
+  }
+
+  const resume = [];
+  let ledger = null;
+  try { ledger = await backlogTable(path.join(repository, 'docs/BACKLOG.md')); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  for (const row of ledger ? backlogRows(ledger) : []) {
+    if (row.status !== 'Open' || !row.summary.startsWith(AUDIT_RESUME_SUMMARY)) continue;
+    const source = AUDIT_RESUME_SOURCE.exec(row.source);
+    if (!source) continue;
+    const groups = row.summary.slice(AUDIT_RESUME_SUMMARY.length).split(', ').map((token) => token.trim()).filter(Boolean);
+    resume.push({ id: row.id, audited: source[1], groups });
+  }
+  return { head, dirty: { count: dirty.length, paths: dirty.slice(0, AUDIT_DIRTY_LISTED) }, resume };
+}
+
 // `esq review adversary-diff <base> <head>` — the delta a second model family reviews, filtered and capped.
 //
 // WHY IT EXISTS. With `ESQ_CODEX=on`, `/esq:review` attaches the range's diff to a read-only Codex
@@ -6999,6 +7051,12 @@ export async function main(args) {
     if (flags.includes('--full')) throw new Error('esq review scope --full narrows a plan\'s own history; a named range is already the whole scope');
     return output(await reviewScopeRange(root, target));
   }
+  // Read-only, writes nothing: the pinned HEAD, the uncommitted paths and the open resume rows of a
+  // whole-repository audit. Exit 2 outside a repository or one with no commit.
+  if (group === 'review' && action === 'audit-scope') {
+    if (rest.length > 0) throw new Error('usage: esq review audit-scope');
+    return output(await reviewAuditScope(root));
+  }
   // Read-only on the tree: the filtered, capped diff a Codex review is sent, written under the
   // git dir when it is non-empty and fits its cap. Exit 2 on a ref that does not resolve.
   if (group === 'review' && action === 'adversary-diff') {
@@ -7282,5 +7340,5 @@ export async function main(args) {
     process.stdout.write(renderTelemetrySummary(summary));
     return;
   }
-  throw new Error('usage: esq <state [--rows [B-NNN,…]]|next-phase <plan> [--context|--preflight]|branch check <plan> [--at <full-commit>]|branch resolve <slug>|brief depth <plan-or-fixes-brief> (the corrective generation, and whether another round may be opened)|brief plan <fixes-brief> (the plan a corrective brief corrects, validated against its Source:)|brief pending (the briefs under docs/plans that no plan has consumed yet)|backlog reserve-id|backlog reserve-block [worktree-path]|backlog set-status <B-NNN> <status> [--by <slug>|--reason <text>] [--resolution <text>]|backlog add --type <type> --summary <text> --source <text> --concern <concern> --layer <app|infra>|backlog set-pri <B-NNN> <pri>|backlog set-concern <B-NNN>[,<B-NNN>…] <concern>|backlog set-layer <B-NNN>[,<B-NNN>…] <app|infra|none>|backlog set-type <B-NNN>[,<B-NNN>…] <bug|debt|idea|improvement|todo>|backlog distribution [backlog] (open rows by concern × layer and type, and whether the head of the queue is short on user value; read-only)|backlog rank --order <B-NNN…> (the whole open sequence)|backlog rank --order [<B-NNN…>] --lens (the head; the rest by the roadmap tiers)|backlog rank <B-NNN> --after|--before <B-NNN>|--last (one placement)|decisions add <json|-> (one entry or an array: slug, title, scope, topic, context, decision, reason, tradeoff, consequences, alternatives, [date], [fondement])|lessons add <json|-> (one lesson {kind, cue, paths, body, source, fix, confidence, [checkable], [date]} or fact {kind, cue, paths, body, commit, [date]})|lessons match <path…>|--paths <file>|- (the matched cues, at most 6)|lessons show <L-id…>|expertise match [--all] <path…>|--paths <file>|- (the expertise modules those paths touch, each with its file and age; --all every module, with the stack packages that show it in use)|expertise read <esq:name|name> [<id>…] (the chosen sections of one module; no ids, the whole module)|plan append-log|plan resolve-block <plan> [--confirm <json>]|plan probe <plan> [--paths <file>|-] (which phase of the plan touches each path)|plan record-verification <plan> --confirm <json>|plan set-reviewed <plan> <full-commit>|plan abandon <plan> --reason <text>|gate verify [--unit] <plan-path> [--workers-moved]|review scope <plan-or-range> [--full] (a plan, or `<A>..<B>` for a change with no plan)|review adversary-diff <base> <head> (the filtered, capped diff an opted-in Codex review is sent, written under the git dir)|apply route <do-string>… (which of apply, relay or stop a chosen decision earns)|projections|projection outline <spec|arch> [--paths <file>|-] [--upto <commit>] (the heading tree, the cost of each subtree, and the freshness)|projection read <spec|arch> [<id>…] (the chosen sections, history comments stripped)|standards [--json] (the standards referent a stated constraint is arbitrated against — a project docs/STANDARDS.md resolved over the plugin default)|evidence [--json]|merge begin <branch> [--into <dest>]|merge scan|merge seal|merge abort|merge land --plan <plan-path>|stack (the reference stack of the user: $ESQ_STACK, else ${XDG_CONFIG_HOME:-~/.config}/esq/stack.md, its text and findings; read-only)|roadmap refresh [--write] [--date YYYY-MM-DD] (the generated state spans and the Shipped eviction of docs/ROADMAP.md; read-only without --write, never commits)|intake inventory (the imported spec docs under docs/ esq does not own: headings, codes defined and cited, links, and whether intake is pending; read-only)|release init <json|-> (the store-release ledger docs/RELEASES.md)|release import <legacy-ledger>|release record <store> <version> <state> [--build N] [--commit SHA] [--date YYYY-MM-DD] [--note text]|release status [--at <commit>] [--merge <commit>] (per store: live, in review, held, the batch since its live commit, owed checks and review holds; facts only)|release notes-check <file> (the notes file of a cut: locales, store limits, no Markdown, HTML or internal references)|release bump <version> (the version in the JSON Version file, above the highest version of every store)|release owe <plan> <n> (a (store) rollout step, owed on the next store build)|release settle <S-id> --observed <text>|validate|telemetry summary [--all] [--since <YYYY-MM-DD>] [--json] [--rows] [file…]>');
+  throw new Error('usage: esq <state [--rows [B-NNN,…]]|next-phase <plan> [--context|--preflight]|branch check <plan> [--at <full-commit>]|branch resolve <slug>|brief depth <plan-or-fixes-brief> (the corrective generation, and whether another round may be opened)|brief plan <fixes-brief> (the plan a corrective brief corrects, validated against its Source:)|brief pending (the briefs under docs/plans that no plan has consumed yet)|backlog reserve-id|backlog reserve-block [worktree-path]|backlog set-status <B-NNN> <status> [--by <slug>|--reason <text>] [--resolution <text>]|backlog add --type <type> --summary <text> --source <text> --concern <concern> --layer <app|infra>|backlog set-pri <B-NNN> <pri>|backlog set-concern <B-NNN>[,<B-NNN>…] <concern>|backlog set-layer <B-NNN>[,<B-NNN>…] <app|infra|none>|backlog set-type <B-NNN>[,<B-NNN>…] <bug|debt|idea|improvement|todo>|backlog distribution [backlog] (open rows by concern × layer and type, and whether the head of the queue is short on user value; read-only)|backlog rank --order <B-NNN…> (the whole open sequence)|backlog rank --order [<B-NNN…>] --lens (the head; the rest by the roadmap tiers)|backlog rank <B-NNN> --after|--before <B-NNN>|--last (one placement)|decisions add <json|-> (one entry or an array: slug, title, scope, topic, context, decision, reason, tradeoff, consequences, alternatives, [date], [fondement])|lessons add <json|-> (one lesson {kind, cue, paths, body, source, fix, confidence, [checkable], [date]} or fact {kind, cue, paths, body, commit, [date]})|lessons match <path…>|--paths <file>|- (the matched cues, at most 6)|lessons show <L-id…>|expertise match [--all] <path…>|--paths <file>|- (the expertise modules those paths touch, each with its file and age; --all every module, with the stack packages that show it in use)|expertise read <esq:name|name> [<id>…] (the chosen sections of one module; no ids, the whole module)|plan append-log|plan resolve-block <plan> [--confirm <json>]|plan probe <plan> [--paths <file>|-] (which phase of the plan touches each path)|plan record-verification <plan> --confirm <json>|plan set-reviewed <plan> <full-commit>|plan abandon <plan> --reason <text>|gate verify [--unit] <plan-path> [--workers-moved]|review scope <plan-or-range> [--full] (a plan, or `<A>..<B>` for a change with no plan)|review adversary-diff <base> <head> (the filtered, capped diff an opted-in Codex review is sent, written under the git dir)|review audit-scope (the pinned HEAD, the uncommitted paths and the open resume rows a whole-repository security audit reads; read-only)|apply route <do-string>… (which of apply, relay or stop a chosen decision earns)|projections|projection outline <spec|arch> [--paths <file>|-] [--upto <commit>] (the heading tree, the cost of each subtree, and the freshness)|projection read <spec|arch> [<id>…] (the chosen sections, history comments stripped)|standards [--json] (the standards referent a stated constraint is arbitrated against — a project docs/STANDARDS.md resolved over the plugin default)|evidence [--json]|merge begin <branch> [--into <dest>]|merge scan|merge seal|merge abort|merge land --plan <plan-path>|stack (the reference stack of the user: $ESQ_STACK, else ${XDG_CONFIG_HOME:-~/.config}/esq/stack.md, its text and findings; read-only)|roadmap refresh [--write] [--date YYYY-MM-DD] (the generated state spans and the Shipped eviction of docs/ROADMAP.md; read-only without --write, never commits)|intake inventory (the imported spec docs under docs/ esq does not own: headings, codes defined and cited, links, and whether intake is pending; read-only)|release init <json|-> (the store-release ledger docs/RELEASES.md)|release import <legacy-ledger>|release record <store> <version> <state> [--build N] [--commit SHA] [--date YYYY-MM-DD] [--note text]|release status [--at <commit>] [--merge <commit>] (per store: live, in review, held, the batch since its live commit, owed checks and review holds; facts only)|release notes-check <file> (the notes file of a cut: locales, store limits, no Markdown, HTML or internal references)|release bump <version> (the version in the JSON Version file, above the highest version of every store)|release owe <plan> <n> (a (store) rollout step, owed on the next store build)|release settle <S-id> --observed <text>|validate|telemetry summary [--all] [--since <YYYY-MM-DD>] [--json] [--rows] [file…]>');
 }

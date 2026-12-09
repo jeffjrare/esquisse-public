@@ -32,11 +32,16 @@ Print this line first, before any tool call, then continue with the first call i
 Stop at the bound and report what remains uncovered. Announce the resolved target after preflight.
 <!-- announce-open:end -->
 
+**With `security` as the target** (preflight step 1), print this line instead:
+
+> `/esq:review security — whole-repository security audit at HEAD. Bound: no subagents, no code changes, at most one corrective brief, at most 250 KB of source read in full.`
+
 ## Preflight
 
-1. **Resolve the target, which is a plan path or a commit range.** `polish` / `--picky` is a mode flag, not a target — strip it and note the mode (see "The bar").
+1. **Resolve the target, which is a plan path, a commit range or `security`.** `polish` / `--picky` is a mode flag, not a target — strip it and note the mode (see "The bar").
    - A path that exists on disk → that plan.
    - `<A>..<B>`, or a single commit-ish (`HEAD`, a hash, a tag) → **a plan-less review** of exactly those commits (e.g. a fix `/esq:work` made inline, with no plan file). Skip to step 3.
+   - `security` → **the whole-repository security audit** of the tree pinned at `HEAD`. It takes no other target and no `polish` / `--picky` (it uses the normal bar): with either beside it, refuse in one line — `/esq:review security takes no other target or mode: it audits HEAD at the normal bar` — and stop. Otherwise load `${CLAUDE_SKILL_DIR}/references/security-audit.md`, which owns the run from here; none of the steps below applies.
    - **No argument → STOP and ask in one line:** `/esq:review <plan-path>` or `/esq:review <A>..<B>` (or one commit). Never choose the latest plan or offer a guessed plan menu.
 
 2. Read the plan file briefly, with the Read tool — `cat` of a plan past ~30 KB comes back as a preview and costs a second read — for what was supposedly built, plus any prospective contract correction the scope query returns. A commit range has no plan to read.
@@ -271,7 +276,7 @@ If there are any 🟢 or 🟡 findings, emit a corrective brief — otherwise th
 2. Write it in the format below.
 3. `git add` that file only, and do not commit yet: the brief and the backlog rows are **one** tail commit, made at the end of "Out-of-scope observations → backlog".
 
-**Source identifies what this review read.** For a plan-less brief, replace the template's plan slug with `<base>..<head>`, using both full 40-hex hashes returned by `esq review scope`. No moving refs or short hashes. `esq brief plan` returns that range with `plan: null`; the fixer keeps its base but advances the next review's upper bound to its last correction. Never anticipate that correction in this brief's Source.
+**Source identifies what this review read.** For a plan-less brief, replace the template's plan slug with `<base>..<head>`, using both full 40-hex hashes returned by `esq review scope`. No moving refs or short hashes. `esq brief plan` returns that range with `plan: null`; the fixer keeps its base but advances the next review's upper bound to its last correction. Never anticipate that correction in this brief's Source. The security audit writes the third form, `audit@<full 40-hex HEAD>` (`references/security-audit.md`), which `esq brief plan` answers `plan: null` with that commit as `audit`, the base of the fixer's re-review.
 
 ```
 # Fixes brief: <plan title>

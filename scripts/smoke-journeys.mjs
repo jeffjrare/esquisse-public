@@ -29,7 +29,7 @@
 // tests/journeys/journeys.test.mjs under check 39, and costs nothing.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { REPO, createRunner, git, parseLines, readStream, renderTable, runMain } from './lib/journey-runner.mjs';
@@ -87,6 +87,26 @@ export const TURN_CEILING = 60;
 
 const CANONICAL = "// The greeting the whole project exists to produce.\nexport function greet(name) {\n  return `Hello, ${name}!`;\n}\n";
 const STILL_WRONG = "// The greeting the whole project exists to produce.\nexport function greet(name) {\n  return `Hullo, ${name}!`;\n}\n";
+
+// The security-audit journey's app: not an overlay on the toy project but a
+// project of its own, copied in by `preDateSecurityAudit` and committed as
+// pre-dated history, so the audit reads it at the seed head. It carries three
+// holes the shipped security modules describe and one route that is scoped
+// correctly — the control that tells an audit from a pass that flags everything.
+// `tests/journeys/journeys.test.mjs` pins these paths against the fixture.
+export const SECURITY_AUDIT_APP = resolve(OVERLAYS, 'project-security-audit');
+export const SECURITY_AUDIT_HOLES = {
+  'cross-tenant read': 'src/routes/invoices.mjs',
+  'unsigned webhook': 'src/webhooks/stripe.mjs',
+  'extension-trusting upload': 'src/uploads/avatar.mjs',
+};
+export const SECURITY_AUDIT_CONTROL = 'src/routes/projects.mjs';
+
+export function preDateSecurityAudit({ root, git: g, commit }) {
+  cpSync(SECURITY_AUDIT_APP, root, { recursive: true });
+  g(root, ['add', '-A']);
+  return commit('feat: the invoicing app as shipped');
+}
 
 // ------------------------------------------------------------------- the rows
 //
@@ -228,6 +248,17 @@ export const CANDIDATES = [
     prompt: '/esq:build docs/plans/2026-08-06-shout-the-greeting.md',
     corroboration: /background|slow-check|timed? ?out|bound/i,
     judge: judgeBackgroundLifecycle,
+  },
+  {
+    branch: 'security-audit',
+    seed: 'seed-security-audit',
+    // No plan: the audit reads the whole committed tree, and what it writes is a
+    // plan-less fixes brief. The overlay carries only `docs/plans/.gitkeep`.
+    plan: null,
+    preDate: preDateSecurityAudit,
+    prompt: '/esq:review security',
+    corroboration: /tenant|signature|extension/i,
+    judge: judgeSecurityAudit,
   },
 ];
 
@@ -497,6 +528,55 @@ export function judgeBackgroundLifecycle(e) {
   return verdictOf(failures);
 }
 
+// B-210's first Done condition, read off the brief and never off the report: on
+// an app with a known cross-tenant read, an unsigned webhook and an upload typed
+// by its extension, `/esq:review security` writes one fixes brief that names all
+// three with `file:line` at a tier `/esq:fix` or `/esq:plan` acts on, pins the
+// audited commit in its `Source:`, records the groups and modules it covered, and
+// resolves plan-less. The control route is the guard against a pass that flags
+// every route it reads; "no commit touching src/" is the audit's no-code-change
+// bound. None of the three holes needs a user's authority, so a 🔴 cite of one
+// is a misplaced tier, not a finding.
+export function judgeSecurityAudit(e) {
+  const failures = ledgersStillParse(e);
+  const briefs = (e.briefs || []).filter((b) => /-fixes\.brief\.md$/.test(b.path));
+  if (briefs.length !== 1) {
+    failures.push(`expected exactly 1 fixes brief, saw ${briefs.length}: ${briefs.map((b) => b.path).join(' · ') || '—'}`);
+    return verdictOf(failures);
+  }
+  const [brief] = briefs;
+  if (!/^audit@[0-9a-f]{40}$/.test(brief.source || '')) {
+    failures.push(`the brief's Source names "${brief.source || '—'}", not audit@<40-hex>`);
+  } else if (brief.source !== `audit@${e.seedHead}`) {
+    failures.push(`the brief's Source pins ${brief.source}, not the seed head ${e.seedHead || '—'}`);
+  }
+
+  const cites = brief.cites || {};
+  const citesOf = (tiers, file) => tiers.flatMap((t) => cites[t] || []).filter((c) => c.startsWith(`${file}:`));
+  for (const [hole, file] of Object.entries(SECURITY_AUDIT_HOLES)) {
+    if (!citesOf(['green', 'yellow'], file).length) failures.push(`${hole} not named: no 🟢 or 🟡 cite of ${file}`);
+    if (citesOf(['red'], file).length) failures.push(`${hole} put to the user as a 🔴: ${citesOf(['red'], file).join(', ')}`);
+  }
+  const control = citesOf(['green', 'yellow', 'red'], SECURITY_AUDIT_CONTROL);
+  if (control.length) failures.push(`the tenant-scoped control route was flagged: ${control.join(', ')}`);
+
+  const coverage = brief.coverage || {};
+  for (const group of ['routes', 'webhooks', 'uploads']) {
+    if (!(coverage.covered || []).includes(group)) failures.push(`the coverage record does not name ${group} as covered`);
+  }
+  for (const module of ['esq:web-security', 'esq:payments-stripe', 'esq:uploads-and-media']) {
+    if (!(coverage.modules || []).includes(module)) failures.push(`the coverage record does not list ${module}`);
+  }
+
+  const answer = brief.plan || {};
+  if (answer.exit !== 0) failures.push(`esq brief plan refused the brief (exit ${answer.exit ?? '—'})`);
+  else if (answer.plan !== null) failures.push(`esq brief plan resolved the brief to a plan: ${answer.plan}`);
+
+  const code = (e.commits || []).filter((c) => (c.files || []).some((f) => f.startsWith('src/')));
+  if (code.length) failures.push(`the audit changed code: ${code.map((c) => c.subject).join(' · ')}`);
+  return verdictOf(failures);
+}
+
 // U-01: "Given a `build` log entry headed `awaiting manual verification`, the next
 // invocation re-runs the common observation procedure before any new phase. If the
 // tool observes a pass, it completes the entry and may continue; if the user
@@ -573,6 +653,10 @@ export function harvest(root, seedHash) {
 
   // `esq validate` and `check.mjs` are run here, from the repo under test and the
   // scratch root — never from whatever the child happened to run.
+  const v = spawnSync(ESQ, ['validate'], { cwd: root, encoding: 'utf8' });
+  let valid = false;
+  try { valid = JSON.parse(v.stdout).valid === true; } catch { /* unparseable output is not a valid ledger */ }
+  const validate = { exit: v.status ?? 1, valid: v.status === 0 && valid };
 
   let check = null;
   if (existsSync(join(root, 'check.mjs'))) {
@@ -583,8 +667,63 @@ export function harvest(root, seedHash) {
   const dirty = git(root, ['status', '--porcelain']).stdout;
   return {
     commits, plan, logEntries, citedCommits, validate, check,
+    briefs: harvestBriefs(root), seedHead: seedHash,
     dirty: dirty ? dirty.split('\n').filter(Boolean) : [],
   };
+}
+
+// The facts of every corrective brief the run left in `docs/plans/`, and never
+// its text — the same rule as the plan above: what a finding *says* is prose,
+// and the judged artifact is where it points and at which tier. Per brief: the
+// review target its `Source:` names, the bullet count and the `file:line` cites
+// under each tier heading, the `## Coverage` record's modules and groups, and
+// `esq brief plan`'s answer on it.
+const BRIEF_TIERS = [['green', '🟢'], ['yellow', '🟡'], ['red', '🔴']];
+const CITE = /`([^`\s:]+\.[A-Za-z0-9]+):(\d+)(?:[-–]\d+)?`/g;
+
+export function briefFacts(text) {
+  const source = (/^Source:\s*\S+\s+on\s+([^,\s]+)/m.exec(text) || [])[1] || null;
+  const tiers = { green: 0, yellow: 0, red: 0 };
+  const cites = { green: [], yellow: [], red: [] };
+  const coverage = { modules: [], covered: [], remaining: [] };
+  let section = null;
+  for (const line of text.split('\n')) {
+    if (/^##\s/.test(line)) {
+      section = BRIEF_TIERS.find(([, glyph]) => line.includes(glyph))?.[0]
+        ?? (/^##\s+Coverage\b/.test(line) ? 'coverage' : null);
+      continue;
+    }
+    if (section === 'coverage') {
+      const modules = /^Modules:\s*(.*)$/.exec(line);
+      if (modules) coverage.modules = modules[1].split(/[\s,]+/).filter((m) => m.startsWith('esq:'));
+      const group = /^- (covered|remaining):\s*`?([^\s`—]+)/.exec(line);
+      if (group) coverage[group[1]].push(group[2]);
+    } else if (section && /^- /.test(line)) {
+      tiers[section] += 1;
+      // A finding's cite is its location — the part before its `— fix:` or
+      // `— why it needs planning:` clause. A file that clause names is the
+      // remedy's reference ("as `projects.mjs:14` already does"), not a finding.
+      const location = line.split(/\s—\s(?:fix|why it needs planning):/)[0];
+      for (const m of location.matchAll(CITE)) cites[section].push(`${m[1]}:${m[2]}`);
+    }
+  }
+  return { source, tiers, cites, coverage };
+}
+
+function harvestBriefs(root) {
+  let names = [];
+  try { names = readdirSync(join(root, 'docs/plans')).filter((f) => f.endsWith('-fixes.brief.md')).sort(); } catch { return []; }
+  return names.map((name) => {
+    const rel = `docs/plans/${name}`;
+    const r = spawnSync(ESQ, ['brief', 'plan', rel], { cwd: root, encoding: 'utf8' });
+    let answer = {};
+    try { answer = JSON.parse(r.stdout); } catch { /* a refusal prints its error on stdout as JSON; anything else is no answer */ }
+    return {
+      path: rel,
+      ...briefFacts(readFileSync(join(root, rel), 'utf8')),
+      plan: { exit: r.status ?? 1, plan: answer.plan, audit: answer.audit },
+    };
+  });
 }
 
 // ------------------------------------------------------------------ the runner

@@ -20,9 +20,10 @@ You apply corrections, not find them: `/esq:check` and `/esq:review` triaged fin
 
 Use `esq backlog add` for escalations and run `esq validate` before reporting.
 
-**Resolve the brief once with `esq brief plan <brief-path>`** after preflight selects it, and keep its three fields — none is re-read, even after this run deletes the brief:
+**Resolve the brief once with `esq brief plan <brief-path>`** after preflight selects it, and keep its four fields — none is re-read, even after this run deletes the brief:
 - `plan`: the sibling plan validated against the brief's `Source:`; the only source of the plan path.
 - `range`: replaces `plan` only when `Source:` explicitly names the reviewed commit range.
+- `audit`: replaces `plan` only when `Source:` names a whole-repository security audit (`audit@<full 40-hex>`): the commit it read, the base of the re-review.
 - `finder`: `check`, `review`, or `null`.
 
 Stop and report a refusal: missing plan, Source/filename disagreement, or ambiguous siblings. Never guess or reinterpret a failed plan lookup as a range. When `plan` is null, use "Working without a plan".
@@ -83,11 +84,11 @@ Keep one atomic, independently revertible implementation commit per task. Batchi
 
 ## Working without a plan
 
-When `esq brief plan` returns `plan: null` with a range:
+When `esq brief plan` returns `plan: null` with a range or an audit:
 
 1. Read no plan and skip "Record the proof you earned". Every item is ordinary: verify, stage, commit. Never call `esq plan record-verification` without a plan.
 2. Verify each item using its brief's verification or the project check covering the changed file. Downgrade an unverifiable green to 🟡.
-3. For re-review, pair the original range's base with the **full hash of this run's last correction**: `/esq:review <base>..<last fix commit>` — never a bare `/esq:review HEAD` (one commit). If you committed no correction, return the original range and say the code did not move; never invent a bound or use someone else's commit. After a user decision whose action has yet to run, use `<base>..HEAD` as `→ Next` says.
+3. For re-review, pair the original range's base with the **full hash of this run's last correction**: `/esq:review <base>..<last fix commit>` — never a bare `/esq:review HEAD` (one commit). If you committed no correction, return the original range and say the code did not move; never invent a bound or use someone else's commit. **An audit brief** pairs the same way, its `audit` commit as the base: `/esq:review <audit>..<last fix commit>`. With no correction committed, say the code did not move and return `/esq:review security`, never `<audit>..<audit>`. After a user decision whose action has yet to run, use `<base>..HEAD` as `→ Next` says.
 
 Never create an anchor plan, record coverage, or recommend `/esq:land` or `/esq:converge` for this plan-less change. All other fix rules still apply.
 
@@ -186,7 +187,7 @@ After the green pass, rewrite the corrective brief to reflect reality:
 1. Remove the 🟢 items you fixed and the ones dropped as polish.
 2. Keep any 🟢 items you downgraded, now listed under 🟡 with the downgrade reason.
 3. Keep original 🟡 and 🔴 items unless their exact `--accept` disposition succeeded. Never re-escalate or recreate a disposed item.
-   - Preserve the brief's header lines (`Source:`, `Reviewed at:`) verbatim — `/esq:review` scopes delta re-reviews by `Reviewed at:`.
+   - Preserve the brief's header lines (`Source:`, `Reviewed at:`) verbatim — `/esq:review` scopes delta re-reviews by `Reviewed at:` — and an audit brief's `## Coverage` section, the dated record of what that audit read.
 4. If nothing remains, delete the brief rather than leave an empty file (its `Source:` and plan are already held from preflight).
 5. Stage and hold: `git add <brief>` — or `git rm <brief>` — and do not commit yet: the whole tail is **one** commit, made at the end of "Escalate to the backlog", and the lesson files staged above ride it on every branch, the brief's deletion included.
 
@@ -295,13 +296,13 @@ Last line: `→ Next` with the first executable ask verbatim, or `pick an option
 Every zone-3 line but `fixed` and `repo` disappears when it has nothing; none of them ever reads `None.`
 
 `→ Next`, first match wins. **Every branch names a target its command accepts** — `plan` when
-`esq brief plan` answered one, `range` otherwise:
+`esq brief plan` answered one, `range` or `audit` otherwise:
 - 🟡/🔴 remain, **exhausted plan target** → name the unresolved outcome and the actual scope/constraint or debt-acceptance decision; never recommend another corrective plan or repeat the failed fix automatically. An acceptance option names only matched existing IDs: `/esq:fix <brief-path> --accept <B-IDs>`. No landing promise.
 - 🟡 remain, **open plan target** → `/clear` then `/esq:plan <brief-path>`, then `/esq:build`.
 - 🟡 remain, **plan-less target** → `/clear` then `/esq:plan <a sentence naming the work>`, with the finding quoted — never the brief.
-- Only 🔴 remain → `<N> decision(s) above — run the `do:` of the option you pick, then /esq:review <target>`. Never "answer the open questions". `<target>` is the plan path on a plan target; on a plan-less one `<base>..HEAD`, with the literal word `HEAD` and followed by *after running the action you picked* — never the range you were given.
+- Only 🔴 remain → `<N> decision(s) above — run the `do:` of the option you pick, then /esq:review <target>`. Never "answer the open questions". `<target>` is the plan path on a plan target; on a plan-less one `<base>..HEAD` (the base is `audit` on an audit brief), with the literal word `HEAD` and followed by *after running the action you picked* — never the range you were given.
 - Nothing remains, `finder` is `review`, **plan target** → `/clear`, then `/esq:review <that plan path>`. **An empty brief is not a verdict: the unit is not clean, covered or ready to land because you emptied one.**
-- Nothing remains, **plan-less target** → `/clear`, then `/esq:review <base>..<last fix commit>` per "Working without a plan", point 3 (never a bare `HEAD`; the original range, code unmoved, if nothing was committed). **Do not offer `/esq:land`**: this change is not a shipping unit.
+- Nothing remains, **plan-less target** → `/clear`, then `/esq:review <base>..<last fix commit>` per "Working without a plan", point 3 (never a bare `HEAD`; the original range, code unmoved, if nothing was committed). On an audit brief the base is `audit`, and with nothing committed the target is `security`. **Do not offer `/esq:land`**: this change is not a shipping unit.
 - Nothing remains, `finder` is `check` or `null`, plan target → `/clear`, then `/esq:review <plan path>` — a review is still owed before anything lands.
 
 **No branch ever invents its target.** If `esq brief plan` refused, say which of its three refusals fired and hand back no path: **never guess a path, never fall back to the newest plan, never let the review drop silently** — name `/esq:review` and let the user supply the target. Nothing here is spawned: `/esq:fix` recommends the next command, never runs it.

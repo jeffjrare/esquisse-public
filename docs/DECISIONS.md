@@ -5,6 +5,8 @@
 
 | # | Date | Scope | Topic | Décision | Statut |
 |---|------|-------|-------|----------|--------|
+| D-security-audit-resumes-from-a-backlog-row | 2026-12-08 | arch | review | Unreached groups are written to the brief's `## Coverage` and to one Open backlog row `Security audit — not yet covered: <tokens>` sourced `review: audit@<hash>`, which `esq review audit-scope` returns as the resume point; a resumed run sets it Done. | Active |
+| D-security-audit-target-is-audit-at-hash | 2026-12-08 | arch | review | An audit brief's Source is `/esq:review on audit@<40-hex HEAD>, <date>`; esq brief plan answers {plan: null, range: null, audit: <hash>}, and /esq:fix re-reviews `<audit>..<last fix>`. | Active |
 | D-codex-is-the-only-adversary | 2026-12-07 | arch | adversary | Only Codex (ESQ_CODEX=on) remains a provider of adversary.mjs and of /esq:plan, /esq:ideas, /esq:review and /esq:grill; agy, ESQ_GEMINI, agy-readonly.json, the Gemini probe, its tests and its 120 KB diff cap are deleted, and no shipped file or user doc names Gemini. | Active |
 | D-roadmap-state-facts-are-the-clis | 2026-12-07 | arch | roadmap | `esq roadmap refresh [--write]` owns each state line's span between `<!-- GENERATED -->` and `<!-- /GENERATED -->` and the Shipped eviction; prose after the closing marker stays the model's; advance commits a judgment-free refresh itself and spawns /esq:roadmap only for the `legacy` or `acceptance` judgments the verb returns. | Active |
 | D-release-notes-stay-in-the-repo | 2026-12-06 | prod | store-releases | esq writes notes in-repo only; republication elsewhere belongs to a project skill. | Active |
@@ -6101,3 +6103,33 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** Gained: no esq file can drive a Google client or tell a user how to; less prose paid on every gated run. Accepted: users without a Codex login lose their only second opinion, and Codex-only means one model family, not two uncorrelated ones.
 **Conséquences:** Supersedes D-gemini-adversary-opt-in-input-only, D-gemini-adversary-opt-in-read-only-by-policy and D-gemini-adversary-runs-through-agy, and narrows D-adversary-reaches-ideas-review-grill and D-adversary-runs-through-one-script to Codex. A new provider is a new user decision, never a restoration of this one.
 **Alternatives rejetées:** Keep Gemini off by default behind the README warning (the status quo the user rejected: the integration and its how-to stay published); keep the code but drop the docs (a hidden, undocumented outbound call is worse); collapse adversary.mjs to a Codex-only script with no provider argument (rewrites every call form and the hook tests for no user gain).
+
+## D-security-audit-target-is-audit-at-hash — A whole-repository security audit is a review target named audit@<full hash>
+
+**Scope:** arch
+**Topic:** review
+**Date:** 2026-12-08
+**Statut:** Active
+**Fondement:** mandate — brief 2026-12-08-whole-repo-security-audit, Deferred to planning: the Source: form for an audit brief
+
+**Contexte:** /esq:review security audits the committed tree at HEAD and writes a plan-less fixes brief; esq brief plan only knew plan slugs and hex commit ranges.
+**Décision:** An audit brief's Source is `/esq:review on audit@<40-hex HEAD>, <date>`; esq brief plan answers {plan: null, range: null, audit: <hash>}, and /esq:fix re-reviews `<audit>..<last fix>`.
+**Raison:** A named target keeps the audit's identity explicit instead of faking an empty range, and every other Source reader already ignores a token that is not a plan slug. The audited commit is exactly the base the fix re-review needs.
+**Tradeoff:** Gained a stable, pinned audit identity with no change to unitFindings or review scope; accepted one more branch in briefPlan and one in fix's plan-less path.
+**Conséquences:** Any new reader of a brief Source must treat audit@ as plan-less; the token is pinned in docs/CONFORMANCE.md P-05.
+**Alternatives rejetées:** An empty range `<H>..<H>` (no CLI change, but a review of zero commits to every reader); a separate /esq:audit command (rejected by the brief: no new name to remember).
+
+## D-security-audit-resumes-from-a-backlog-row — Groups a security audit did not reach are resumed from one backlog row
+
+**Scope:** arch
+**Topic:** review
+**Date:** 2026-12-08
+**Statut:** Active
+**Fondement:** mandate — brief 2026-12-08-whole-repo-security-audit, Constraints: slices not reached are recorded so the next run resumes them without a hand prompt
+
+**Contexte:** A bounded audit leaves entry-point groups unread; the brief's coverage record dies when /esq:fix deletes a cleared brief.
+**Décision:** Unreached groups are written to the brief's `## Coverage` and to one Open backlog row `Security audit — not yet covered: <tokens>` sourced `review: audit@<hash>`, which `esq review audit-scope` returns as the resume point; a resumed run sets it Done.
+**Raison:** The backlog is the durable ledger for deferred work with CLI writers, and /esq:work and the roadmap already route it; keeping coverage only in the brief would need new keep-alive and retirement rules on a file with two writers.
+**Tradeoff:** Gained resumption that survives brief deletion and appears in the user's queue; accepted the record living in two places (dated brief section, live row).
+**Conséquences:** The row summary prefix is a parsed format pinned in CONFORMANCE P-05; coverage is not invalidated per file change — a run with no open row audits every group.
+**Alternatives rejetées:** Resume from the newest audit brief's `## Coverage` (Codex counter-plan; needs fix to keep emptied briefs and a retirement rule); per-dependency coverage invalidation (speculative).

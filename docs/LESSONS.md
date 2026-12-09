@@ -51,3 +51,26 @@ adversary.mjs spawned the provider detached in its own process group and enforce
 - **Confidence:** high <!-- L-89f02049e7 -->
 - **Date:** 2026-12-07 <!-- L-89f02049e7 -->
 esq roadmap refresh first treated any `acceptance <verdict>` token in an entry's prose as settling the whole entry, so once one covered plan was judged, a second plan finishing later under the same entry (or a follow-up plan on the same row) never raised a judgment again. The fix scoped the token to the plan it judged — `acceptance <verdict> (<plan-slug>)` — and raises one judgment per finished plan without its own verdict; an unscoped verdict settles nothing. The pattern recurs wherever a deterministic pass skips model work on seeing a 'done' marker in a container that holds several units: the marker must name its unit, or a key coarser than the unit (here the row) silences follow-ups. <!-- L-89f02049e7 -->
+
+## L-57e1e22f77 · lesson — A git read via execFileSync whose output grows with the working tree (status, ls-files) overflows Node's default 1 MiB maxBuffer
+- **Paths:** `plugin/lib/cli.mjs`, `tests/cli/security-audit.test.mjs` <!-- L-57e1e22f77 -->
+- **Evidence:** `docs/plans/2026-12-08-whole-repo-security-audit-fixes.brief.md@8e5e80b95b2c7da2e560ec002b90bb0d7a6cbb1a:9` · fix `209013dc723f6165d9654066d75b023b2442c95f` <!-- L-57e1e22f77 -->
+- **Confidence:** high <!-- L-57e1e22f77 -->
+- **Check:** B-227 <!-- L-57e1e22f77 -->
+- **Date:** 2026-12-08 <!-- L-57e1e22f77 -->
+esq review audit-scope ran git status --untracked-files=all with no maxBuffer while its sibling git diff reads passed 256 MiB; an un-ignored node_modules of 20 000 files produced ~1.6 MB of status and the call threw ENOBUFS, exiting 2. The fix passes maxBuffer: 256 * 1024 * 1024 and a test writes 20 000 untracked files. It recurs on every new execFileSync git call in plugin/lib whose output scales with the tree rather than with a bounded argument. <!-- L-57e1e22f77 -->
+
+## L-15b51e2753 · lesson — A skill's bookkeeping tail that runs a bare git commit on a tree it allows to be dirty commits whatever the user had already staged
+- **Paths:** `plugin/skills/review/references/security-audit.md` <!-- L-15b51e2753 -->
+- **Evidence:** `docs/plans/2026-12-08-whole-repo-security-audit-fixes.brief.md@8e5e80b95b2c7da2e560ec002b90bb0d7a6cbb1a:10` · fix `96d512207ae55580f7743dcc5c8efa9853bd4217` <!-- L-15b51e2753 -->
+- **Confidence:** medium <!-- L-15b51e2753 -->
+- **Date:** 2026-12-08 <!-- L-15b51e2753 -->
+The security audit is built to run on a dirty tree, yet its tail ran git add docs/BACKLOG.md && git commit -m ..., committing the whole index and so any unrelated staged change, breaking its no-code-changes bound. The fix names the audit's own paths after --, so other staged changes stay staged. It recurs in any skill tail that commits a ledger or brief on a tree it does not require to be clean. <!-- L-15b51e2753 -->
+
+## L-1fb4ee8949 · lesson — A plan proving a skill with a billed journey capture: an (auto) step re-running it into the checked-in --out is refused at landing
+- **Paths:** `docs/plans/2026-12-08-whole-repo-security-audit.md` <!-- L-1fb4ee8949 -->
+- **Evidence:** `B-228` · fix `fea1c36450cdd4cbaf6badff6138a45e163d9d62` <!-- L-1fb4ee8949 -->
+- **Confidence:** high <!-- L-1fb4ee8949 -->
+- **Check:** B-229 <!-- L-1fb4ee8949 -->
+- **Date:** 2026-12-09 <!-- L-1fb4ee8949 -->
+The plan's Phase 3 wrote the live capture run as an (auto) verification step whose --out was the checked-in capture; once the reference changed, gate verify --unit asked to re-run it and the journey runner refused to write over an existing capture, leaving landing unverified. It was replaced by a non-command lab-evidence line, with the journeys suite step judging the checked-in captures. This recurs in any plan that proves a skill change with a billed journey capture. <!-- L-1fb4ee8949 -->
