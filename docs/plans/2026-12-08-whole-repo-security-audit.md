@@ -4,7 +4,7 @@
 
 **Origin:** main
 
-**Reviewed at:** d09b08b16a16c2e14b78e09ba86e9efafc9866b7
+**Reviewed at:** 18dcd01bbf128adca92c9694c6e83c540a3b74d0
 
 ## Context
 B-210, scoped by the grill brief `docs/plans/2026-12-08-whole-repo-security-audit.brief.md`. Today `/esq:review` reads only a plan's diff or a commit range (`plugin/skills/review/SKILL.md:37-47`), and expertise loads only for touched paths (`:51`). So holes that are already in shipped code are never read: a cross-tenant read, an unsigned webhook, an upload that trusts the file extension. The plan-less fixes-brief path already exists end to end: `esq brief plan` returns `plan: null` for a hex range `Source:` (`plugin/lib/cli.mjs:105-134`), `/esq:fix` applies 🟢 items and hands back a range re-review (`plugin/skills/fix/SKILL.md` § Working without a plan), and converge refuses `plan: null` (`plugin/skills/converge/SKILL.md:67-68`). The audit only needs a new target identity and a procedure that feeds that path. The brief's `## Resolved decisions` are carried as written: breadth is every matched security module, the audit is a mode of `/esq:review`, it reads the tree pinned at `HEAD`, the age of a defect doesn't matter, the re-review is a range review, module selection is stack **or** code evidence, a brief is written whenever there are findings or uncovered slices, Codex does not run, and the finding bar is the normal one.
