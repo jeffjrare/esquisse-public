@@ -246,6 +246,8 @@ The execution proposal is [ROADMAP.md](ROADMAP.md). Rank projects its sequence; 
 | B-227 | 2026-12-08 | 💡 idea | checks | app | lo? | 2500 | Check candidate — A git read via execFileSync whose output grows with the working tree (status, ls-files) overflows Node's default 1 MiB maxBuffer | lesson: L-57e1e22f77 |  |  | Open |
 | B-228 | 2026-12-08 | 🐛 bug | checks | infra | hi? |  | whole-repo-security-audit Phase 3 billed step reuses an existing --out path, unrunnable at landing | work · Done by whole-repo-security-audit |  |  | Done |
 | B-229 | 2026-12-09 | 💡 idea | checks | app | lo? | 2600 | Check candidate — A plan proving a skill with a billed journey capture: an (auto) step re-running it into the checked-in --out is refused at landing | lesson: L-1fb4ee8949 |  |  | Open |
+| B-230 | 2026-12-10 | ✨ improvement | security | app | med? | 3300 | Expertise candidate: vulnerable dependencies — advisories (npm audit, osv), lockfile pinning, transitive bumps, abandoned or typosquatted packages, when a bump is urgent vs. routine | user, 2026-12-09: expertise catalog gap (security) |  |  | Open |
+| B-231 | 2026-12-10 | ✨ improvement | security | app | med? | 3400 | Expertise candidate: mobile security — secrets in the app bundle, secure storage (Keychain/Keystore), deep-link and WebView trust in Capacitor, certificate pinning, what a decompiled APK/IPA reveals | user, 2026-12-09: expertise catalog gap (security) |  |  | Open |
 
 ---
 
