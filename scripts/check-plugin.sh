@@ -78,9 +78,25 @@ if ! command -v timeout >/dev/null 2>&1; then
   # macOS ships no `timeout`; failing loud beats running the validator unbounded.
   printf 'check-plugin.sh: GNU timeout not found — install coreutils\n' >&2; exit 2
 elif command -v claude >/dev/null 2>&1; then
-  SECONDS=0; out=$(claude_bounded plugin validate --strict "$ROOT" 2>&1); rc=$?; elapsed=$SECONDS
+  # --json so a strict failure is read by its fields: the one warning the validator gives on
+  # `path: "bin"` says claude.ai would refuse the package, a host esq does not ship to (it
+  # installs through its marketplace into Claude Code, which loads bin/). Every error, and
+  # every other warning, still fails; output that does not parse fails whole.
+  SECONDS=0; out=$(claude_bounded plugin validate --strict --json "$ROOT" 2>&1); rc=$?; elapsed=$SECONDS
   if claude_hung "$rc" "$elapsed"; then fail "claude plugin validate --strict $ROOT $hung"
-  elif [[ "$rc" -ne 0 ]]; then fail "Claude plugin validator rejected the package: $out"; fi
+  elif [[ "$rc" -ne 0 ]]; then
+    left=$(printf '%s' "$out" | node -e '
+      let r; try { r = JSON.parse(require("node:fs").readFileSync(0, "utf8")); } catch { process.exit(2); }
+      const out = []; let skipped = 0;
+      for (const e of [r.manifest, ...(r.contents || [])].filter(Boolean)) {
+        for (const x of e.errors || []) out.push(`error ${x.path}: ${x.message}`);
+        for (const x of e.warnings || []) if (x.path === "bin") skipped++; else out.push(`warning ${x.path}: ${x.message}`);
+      }
+      if (!out.length && !skipped) process.exit(2);
+      console.log(out.join("\n"));' 2>/dev/null); prc=$?
+    if [[ "$prc" -ne 0 ]]; then fail "Claude plugin validator rejected the package: $out"
+    elif [[ -n "$left" ]]; then fail "Claude plugin validator rejected the package: $left"; fi
+  fi
   if [[ "$ROOT" == plugin && -f .claude-plugin/marketplace.json ]]; then
     SECONDS=0; out=$(claude_bounded plugin validate --strict . 2>&1); rc=$?; elapsed=$SECONDS
     if claude_hung "$rc" "$elapsed"; then fail "claude plugin validate --strict . $hung"
