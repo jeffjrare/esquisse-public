@@ -129,9 +129,9 @@ These are design commitments, not a claim of measured savings on every task.
 | `/esq:backlog [text-or-IDs]` | Capture, list, prioritize and update tasks, each classified by type, concern and layer (`app`/`infra`) when it is filed; `publish` exports them | `docs/BACKLOG.md`; `publish` writes a CSV, and a Google Sheet when a connector is available |
 | `/esq:sweep` | Reconcile backlog items against evidence of delivery | Backlog closures; questions only for unresolved cases |
 | `/esq:roadmap [plan-or-edit]` | Show and refresh the queue; `plan` derives its order under your recorded criterion (lens) and shows what the open work is made of | `docs/ROADMAP.md`; backlog concern, layer, priority and rank updates when ordering; a concern × layer and type table above the order, and a rebalance proposal when the head of the queue is short on user value |
-| `/esq:advance [Now-entry-or-B-NNN-or-docs/<brief>.md]` | The one entry point: set up a new project from its brief, then work the roadmap's `Now` items, or any one backlog item by its ID, render UI directions, and ask you once what only you can settle | For a project esq has not set up (imported specs in `docs/`, or the brief you name), the `/esq:harvest` intake and a first roadmap before the walk; inline fixes, plans, rendered directions; grills you accept, each followed by its UI render; each plan it wrote built, reviewed and landed locally; never pushes |
+| `/esq:advance [Now-entry-or-B-NNN-or-docs/<brief>.md]` | The one entry point: set up a new project from its brief, then work the roadmap's `Now` items, or any one backlog item by its ID, render UI directions, and ask you once what only you can settle | For a project esq has not set up (imported specs in `docs/`, or the brief you name), the `/esq:harvest` intake and a first roadmap before the walk; inline fixes, plans, rendered directions; grills you accept, each followed by its UI render; each plan it wrote built, reviewed and landed locally, with one repair when landing finds a test the work broke; never pushes |
 | `/esq:autopilot <plan>` | Build remaining phases sequentially, one worker per phase | Code and execution logs |
-| `/esq:converge <plan-or-fixes-brief>` | Run review → fix, then plan → build → review any 🟡 left, or resume an existing brief | Readiness report, and a lesson for a 🟡 its corrective round closed whose contrast recurs; no merge |
+| `/esq:converge <plan-or-fixes-brief>` | Run review → fix, then plan → build → review any 🟡 left, or resume an existing brief (a `/esq:check` brief: fix, then the review it never had) | Readiness report, and a lesson for a 🟡 its corrective round closed whose contrast recurs; no merge |
 | `/esq:epic [new title-or-slug]` | Group a theme spanning several plans and backlog items | `docs/epics/<slug>.md` |
 | `/esq:worktree [name-or-action]` | Create, list, remove or merge linked worktrees | Separate working directories and reserved backlog ID blocks |
 | `/esq:status` | Orient without changing anything | Plan, backlog, pending briefs, roadmap, whether the spec and architecture still describe the code (the verdict `/esq:land` uses), in a project with `docs/RELEASES.md` one fact line per app store (live, in review, batch, owed checks), and next action — `/esq:advance` when `docs/` holds imported specs esq has not adopted and no plan is under way |
@@ -448,7 +448,8 @@ has to act on it:
 | Clean | The work moves on toward landing |
 
 `/esq:converge <plan>` runs review → fix for you and reports whether the work is
-ready; it never merges. A 🟡 left over is not a question for you: converge plans it,
+ready; it never merges. Given a `/esq:check` brief, it applies the fixes and then runs
+the review no one has run yet, rather than handing it back to you. A 🟡 left over is not a question for you: converge plans it,
 builds it phase by phase and reviews it again, within the two-corrective-plan bound
 below, and stops only on a decision that is yours. `/esq:check` is an optional, deeper phase-by-phase
 reconciliation; it does not count as a review.
@@ -574,7 +575,9 @@ writes no brief and reports what it covered. Codex never runs in this mode.
   judgment (an older state line to split, an item's acceptance). Last, each plan the run wrote is
   built with `/esq:autopilot`, reviewed with `/esq:converge` and landed with
   `/esq:land`, in the same session, each announcing its own bound and asking you at its
-  own gates. The merge is local and nothing is pushed: publishing stays yours. Anything
+  own gates. When landing stops on a test the work itself broke, advance repairs it once
+  (`/esq:work` on that test, `/esq:converge`, `/esq:land` again) before anything reaches
+  you. The merge is local and nothing is pushed: publishing stays yours. Anything
   still waiting on you is one numbered list under NEEDS YOU, most valuable first, and
   `→ Next` is always its first line.
 - `/esq:ideas [focus]` proposes grounded features, adjustments, content and container

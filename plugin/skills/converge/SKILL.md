@@ -35,7 +35,7 @@ The `/clear` stops ending `/esq:check`, `/esq:review` and `/esq:fix` are `[conte
 3. **🟡 survives, no gate open, and `esq brief depth <brief>` answers `open`** → the corrective round in "Close a 🟡 without the user": `/esq:plan <brief>`, `/esq:build` once per phase of the plan it writes, then steps 1–3 again on that corrective plan.
 4. Report and stop. Per round: at most two step agents, plus, for a corrective round, one plan agent and one build agent per phase; plus one apply agent per approved decision routed `apply`. Rounds stop where `esq brief depth` answers `exhausted` — two corrective generations at most.
 
-`/esq:check` remains a user-requested diagnosis. Never follow a worker's `→ Next`, repeat a step, or add a re-review after fix within a round. Brief entry starts at step 2 under the provenance rules in Preflight.
+`/esq:check` remains a user-requested diagnosis. Never follow a worker's `→ Next`, repeat a step, or add a re-review after fix within a round. Brief entry starts at step 2 under the provenance rules in Preflight; from a check brief, the round from step 1 that follows its fix is a first review, not a re-review.
 
 ## What this run leaves behind, and what it never claims
 
@@ -67,7 +67,7 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
      Run `esq brief plan <brief-path>` once and retain `plan`, `range`, `finder` after the brief is deleted. Stop on any resolution refusal; never guess.
      - `plan: null`: stop and recommend `/esq:fix <brief-path>`. Never pass its range as a plan; fix handles the corrected range.
      - `finder: review`: eligible for coverage after the clean bar, as the fix half of review → fix.
-     - `finder: check` or `null`: fix only, then `○ not ready — fixes applied, no review has read this unit` → `/esq:review <plan-path>`. Never write `**Reviewed at:**` or `plan(converged):`. Disclose missing provenance for `null` and announce this outcome before spending.
+     - `finder: check` or `null`: no review has read this unit, and reading it is work, not the user's. After the fix step, run one round from step 1 on the resolved plan: its review reads the fixes too, and the itinerary continues from there as on any plan. Disclose missing provenance for `null`. A 🟡 or 🔴 the entry brief still holds after its fix stays reported with that brief's path, and keeps the run from the clean bar.
 
    - A plan path → start at step 1.
    - No argument → the most recently modified `*.md` in `docs/plans/` excluding `*.brief.md` and `*.log.md`. None → STOP and say so.
@@ -91,7 +91,7 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
 
    Entering from a brief, drop the review and its cost, and say what the run can end at — which `finder` already decided:
    > from a **review** brief: `Converge on <slug> from <brief> — branch <same>: fix, at most 1. Can end ready to land.`
-   > from a **check** brief, or one declaring no finder: `Converge on <slug> from <brief> — branch <same>: fix, at most 1. Ends at /esq:review — no review has read this unit.`
+   > from a **check** brief, or one declaring no finder: `Converge on <slug> from <brief> — branch <same>: fix, then review → fix — no review has read this unit; at most 3 subagents, and a surviving 🟡 opens a corrective round (<remaining> left).`
    <!-- announce:end -->
 
    Do not ask for confirmation — the invocation was the confirmation.
@@ -324,9 +324,9 @@ Reached when a round ends with 🟡 surviving in its brief, no gate open and no 
 
 **The clean bar, cheapest first.** Stop at the first that fails and report `○ not ready` with the command that clears it:
 
-1. **No gate is left open, and no 🟢, 🟡 or 🔴 survives in the last round's brief.** Both are already in hand from the step classifications — do not re-read a brief.
+1. **No gate is left open, and no 🟢, 🟡 or 🔴 survives in the last round's brief, nor in a check brief this run entered from.** Both are already in hand from the step classifications — do not re-read a brief.
 2. **`unit.open` is still empty.** The fix steps may have filed a 🐛/⚠️ row; re-read it with `esq branch check <plan-path>` again, once, since `HEAD` and the ledger have moved since preflight. A row still standing means not ready. The same answer's `removed.uncovered` must be empty too — a module the unit deleted or orphaned that no `## Capability inventory` names is not ready, `→ Next` `/esq:review <plan-path>`, since `/esq:land` refuses it.
-3. **A review has actually read this unit.** Either step 1 ran `/esq:review`, or preflight's `finder` was `review`. A `check` brief, or one whose `Source:` names no finder, fails: report `○ not ready — fixes applied, no review has read this unit`, make `→ Next` `/esq:review <plan-path>`, and stop here: **nothing below runs.** This adds no step.
+3. **A review has actually read this unit.** Either step 1 ran `/esq:review` in this run, or preflight's `finder` was `review`. Neither — a check brief whose review round never ran — fails: report `○ not ready — fixes applied, no review has read this unit`, make `→ Next` `/esq:review <plan-path>`, and stop here: **nothing below runs.** This adds no step.
 
 ### Record what a corrective round taught
 
