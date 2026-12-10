@@ -2,7 +2,7 @@
 
 <!-- Managed only by /esq:roadmap. Durable order/reasons change through plan or an explicit edit. -->
 <!-- State is generated from backlog rows, plan logs and epic status on every run. -->
-<!-- Latest derive: 2026-12-08 — default lens kept, order unchanged: ship-expertise-batch-5 shipped the attack-log modules (not llm-features), so B-197 keeps the head; two stale facts corrected in why-now lines. -->
+<!-- Latest derive: 2026-12-09 — default lens kept; security-audit shipped (B-210 Done) and leaves for Shipped; B-223 (README session capture, new since the last derive) gets its own entry after repo-front-polish; rest of the order unchanged. -->
 
 **Lens:** user and business value first (default) — 2026-12-06
 **Tiers:** user:hi · security:med · legal:med · bug:med · checks:lo · ops:lo · debt:lo · internal:lo · deps:lo
@@ -20,11 +20,6 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 
 ## Next
 
-### security-audit
-**covers:** B-210
-**why now:** the largest new capability for esq's users: findings on code no plan touched, which diff-scoped review and path-matched expertise never reach (B-093); it reuses review, the expertise catalog and /esq:fix, so it leads the new features at moderate size
-**state:** <!-- GENERATED --> planned — B-210 Planned (on esq/whole-repo-security-audit) [hi?] <!-- /GENERATED -->
-
 ### plan-fresh-eyes
 **covers:** B-211
 **why now:** protects the cost of every multi-phase build for users with no vendor gate on (Gemini off, Codex quota-bound); placed after the audit because it reopens D-codex-adversary-opt-in-input-only and needs a grill first
@@ -39,6 +34,11 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 **covers:** B-219, B-222, B-221
 **why now:** the rest of a visitor's first view after the README (workshop files at the root, an anonymous author, no topics or release); small, but B-222 and B-221 hinge on the owner's own name and GitHub settings, so it follows the work esq can finish alone
 **state:** <!-- GENERATED --> not started — B-219 Open [hi?]; B-222 Open [hi?]; B-221 Open [hi?] <!-- /GENERATED -->
+
+### readme-session-capture
+**covers:** B-223
+**why now:** finishes the front door readme-front-door opened: a visitor sees one real session run plan to merge instead of reading about it; placed right after repo-front-polish because it shares its precondition on the owner's machine (asciinema+agg or VHS installed, a live Claude Code session) and is the second half of the same first view
+**state:** <!-- GENERATED --> not started — B-223 Open [hi?] <!-- /GENERATED -->
 
 ### measured-cost-table
 **covers:** B-218
@@ -104,8 +104,8 @@ The remaining ranked backlog work has no committed implementation position: B-15
 
 ## Shipped
 <!-- Implemented work, newest first, recent entries retained; this does not assert publication. Individual dispositions are in BACKLOG.md. -->
+- 2026-12-10 · security-audit — B-210 (done)
 - 2026-12-07 · readme-front-door — B-216, B-217, B-215 (done)
 - 2026-10-20 · reread-cost — B-070 (done: Dropped, closing condition unproducible; reopen on a named re-read)
 - 2026-09-30 · sigpipe-site-check — B-078 (done)
 - 2026-09-30 · preparation-concision — B-182 (done: Dropped as accepted limit)
-- 2026-09-30 · verdict-under-mandate — B-190 (done)
