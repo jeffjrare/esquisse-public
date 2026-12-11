@@ -599,7 +599,8 @@ Use separate Git worktrees for independent sessions:
 Open the reported directory in another terminal. Each tree has its own working
 files and its own block of backlog IDs, so two sessions never hand out the same ID.
 Merge with `/esq:worktree merge feature-b` from the destination checkout, or use
-`land` for planned work. The merge reconciles the backlog and decision records; other
+`land` for planned work. The merge reconciles the backlog and decision records, and
+keeps both when two branches each appended new detail sections in the same place; other
 conflicts stay ordinary Git conflicts.
 
 ## Sessions and models

@@ -5814,7 +5814,10 @@ export function mergeBegin(root, branch, into) {
     switched = true;
   }
 
-  const merging = gitRun(repository, ['merge', '--no-ff', '--no-commit', `refs/heads/${branch}`]);
+  // zdiff3 markers carry the base side of every hunk, so a hunk where both branches only added text
+  // is told apart from one where they rewrote the same lines — whatever the user's own merge style —
+  // while lines both sides wrote identically still leave the hunk, as in git's default style (git 2.35+).
+  const merging = gitRun(repository, ['-c', 'merge.conflictStyle=zdiff3', 'merge', '--no-ff', '--no-commit', `refs/heads/${branch}`]);
   if (!mergeInProgress(repository)) {
     // git declined to start one at all — an unrelated history, a would-be-overwritten file. Put HEAD
     // back where it was found; there is no merge state to abort.
@@ -5931,14 +5934,15 @@ function splitConflicts(text) {
     const theirs = [];
     let side = ours;
     let closed = false;
+    let diff3 = false;
     for (index += 1; index < lines.length; index += 1) {
       raw.push(lines[index]);
-      if (/^\|{7}/.test(lines[index])) { side = base; continue; }
+      if (/^\|{7}/.test(lines[index])) { side = base; diff3 = true; continue; }
       if (/^={7}$/.test(lines[index])) { side = theirs; continue; }
       if (/^>{7} /.test(lines[index])) { closed = true; break; }
       side.push(lines[index]);
     }
-    segments.push({ type: 'conflict', ours, base, theirs, raw, closed });
+    segments.push({ type: 'conflict', ours, base, theirs, raw, closed, diff3 });
   }
   segments.push({ type: 'text', lines: buffer });
   return segments;
@@ -5997,10 +6001,49 @@ function resolveRowHunk(segment, columns, baseRows) {
   return { lines, applied };
 }
 
+// A detail section's heading, per ledger: the same shapes the duplicate scan counts, anchored to one line.
+const SECTION_HEADING = {
+  'docs/BACKLOG.md': /^## *(B-\d+)(?![A-Za-z0-9-])/,
+  'docs/DECISIONS.md': /^## *(D-[A-Za-z0-9-]+)/,
+};
+
+// One conflict hunk where both sides only *added* whole detail sections at the same place — two
+// branches each closing a row and appending its `## B-NNN` resolution, or each recording a decision —
+// resolved by keeping both, destination first. Nothing is chosen: the base had nothing there
+// (the zdiff3 base side is present and empty), every line belongs to a section headed by an ID, the two
+// sides share no ID, and no ID had a section at the fork point. Anything else — an edited section,
+// prose outside a heading, a two-way hunk whose base is unknown — returns `null` and keeps its markers.
+function resolveSectionHunk(segment, heading, baseText) {
+  if (!heading || !segment.diff3 || segment.base.some((line) => line.trim() !== '')) return null;
+  const parse = (side) => {
+    const ids = [];
+    for (const line of side) {
+      if (/^## /.test(line)) {
+        const match = line.match(heading);
+        if (!match) return null;
+        ids.push(match[1]);
+      } else if (ids.length === 0 && line.trim() !== '') return null;
+    }
+    return ids.length > 0 ? ids : null;
+  };
+  const ours = parse(segment.ours);
+  const theirs = parse(segment.theirs);
+  if (!ours || !theirs) return null;
+  const all = [...ours, ...theirs];
+  if (new Set(all).size !== all.length) return null;
+  if (all.some((id) => baseText !== null && new RegExp(`^## *${id}(?![A-Za-z0-9-])`, 'm').test(baseText))) return null;
+
+  const trimEnd = (side) => { const lines = [...side]; while (lines.length && lines.at(-1).trim() === '') lines.pop(); return lines; };
+  const trimStart = (side) => { const lines = [...side]; while (lines.length && lines[0].trim() === '') lines.shift(); return lines; };
+  const tail = segment.theirs.length && segment.theirs.at(-1).trim() === '' ? [''] : [];
+  return { lines: [...trimEnd(segment.ours), '', ...trimEnd(trimStart(segment.theirs)), ...tail], ids: all };
+}
+
 // Write every conflicted ledger row the rules settle, and nothing else. This is what makes the
 // attended and unattended paths reconcile *identically*: the derivable half is applied here, in one
 // implementation, and what survives is exactly the set of questions a human has to answer — an `ask`
-// cell, a conflicted detail section, a non-ledger file. Those keep their markers, and `seal` then
+// cell, a detail section both sides edited, a non-ledger file. Sections each side only added are kept,
+// both of them, by `resolveSectionHunk`. Those keep their markers, and `seal` then
 // refuses on them rather than committing git's unresolved text.
 async function applyDerivedRows(repository, mergeBase) {
   const applied = [];
@@ -6018,13 +6061,21 @@ async function applyDerivedRows(repository, mergeBase) {
     // to the merged header; `HEAD:<file>` stays the fallback for a working tree that will not parse.
     const ours = parseLedgerTable(text) ?? parseLedgerTable(gitOut(repository, ['show', `HEAD:${file}`]));
     if (!ours) continue;
-    const base = mergeBase ? parseLedgerTable(gitOut(repository, ['show', `${mergeBase}:${file}`])) : null;
+    const baseText = mergeBase ? gitOut(repository, ['show', `${mergeBase}:${file}`]) : null;
+    const base = baseText === null ? null : parseLedgerTable(baseText);
 
     const segments = splitConflicts(text);
     let changed = false;
     const out = [];
     for (const segment of segments) {
       if (segment.type === 'text') { out.push(...segment.lines); continue; }
+      const sections = segment.closed ? resolveSectionHunk(segment, SECTION_HEADING[file], baseText) : null;
+      if (sections) {
+        out.push(...sections.lines);
+        for (const id of sections.ids) applied.push({ file, id, cells: [{ column: 'section', value: 'kept', rule: 'both-sides-added' }] });
+        changed = true;
+        continue;
+      }
       const resolved = segment.closed ? resolveRowHunk(segment, ours.columns, base?.rows) : null;
       if (!resolved) { out.push(...segment.raw); continue; }
       out.push(...resolved.lines);

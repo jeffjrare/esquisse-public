@@ -113,7 +113,7 @@ Follow the CLI's verdict; do not reimplement its precedence:
 - Remaining Rank asks for the intended order when both sides changed the same cell; never silently prefer the destination.
 - Divergent free text (including Summary/Source), decision Statut, Dropped disagreements and off-ladder values can require ask. Do not invent a rule for them.
 
-Batch every actual ask into **one exchange**, including conflicted detail sections: show both values side by side; use AskUserQuestion when available or numbered plain text. Detail choices are ours/theirs/both in order. Never guess an answer or abort merely over a cell disagreement.
+A hunk where both sides only **added** whole `## B-NNN`/`## D-…` sections (empty base side, distinct IDs, none at the fork point) is not a question: seal keeps both, destination first. Batch every actual ask into **one exchange**, including detail sections both sides edited: show both values side by side; use AskUserQuestion when available or numbered plain text. Detail choices are ours/theirs/both in order. Never guess an answer or abort merely over a cell disagreement.
 
 For a hunk containing an ask, write the **whole answered hunk**: one row per ID, chosen values plus the CLI's returned derived values, preserving the merged table's actual columns and all one-sided rows. Remove only that hunk's markers. Purely derived table hunks remain for seal to write.
 

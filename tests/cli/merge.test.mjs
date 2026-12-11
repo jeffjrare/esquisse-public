@@ -1094,3 +1094,62 @@ test('B-184: a legacy rank on a closed row neither blocks collision repair nor g
   assert.deepEqual((await storedOrder(root)).filter(([id]) => id !== 'B-050').map(([id]) => id), ['B-001', 'B-010', 'B-020']);
   assert.equal((await validate(root)).valid, true);
 });
+
+test('two branches that each close a row and append its section land with both sections, no question asked', async () => {
+  const table = (one, two) => backlog(`B-001 | med | ${one} | first`, `B-002 | med | ${two} | second`);
+  const decisions = (...rows) => `| ID | Date | Decision |\n| --- | --- | --- |\n${rows.map((row) => `| ${row} |`).join('\n')}\n`;
+  const root = await forked({
+    seed: {
+      'docs/BACKLOG.md': `${table('Open', 'Open')}\n## B-000 — older\n\nolder prose\n`,
+      'docs/DECISIONS.md': `${decisions('D-seed | 2026-01-01 | seed')}\n## D-seed — seed\n\nseed body\n`,
+    },
+    onMain: {
+      'docs/BACKLOG.md': `${table('Done', 'Open')}\n## B-000 — older\n\nolder prose\n\n## B-001 — first\n\n**Resolution:** main shipped it\n`,
+      'docs/DECISIONS.md': `${decisions('D-seed | 2026-01-01 | seed', 'D-main | 2026-02-01 | main')}\n## D-seed — seed\n\nseed body\n\n## D-main — main\n\nmain body\n`,
+    },
+    onBranch: {
+      'docs/BACKLOG.md': `${table('Open', 'Done')}\n## B-000 — older\n\nolder prose\n\n## B-002 — second\n\n**Resolution:** featB shipped it\n`,
+      'docs/DECISIONS.md': `${decisions('D-seed | 2026-01-01 | seed', 'D-branch | 2026-02-02 | branch')}\n## D-seed — seed\n\nseed body\n\n## D-branch — branch\n\nbranch body\n`,
+    },
+  });
+  assert.equal(mergeBegin(root, 'featB').verdict, 'held');
+  const sealed = await mergeSeal(root);
+  assert.equal(sealed.verdict, 'sealed', sealed.reason);
+  assert.equal(
+    await readFile(path.join(root, 'docs/BACKLOG.md'), 'utf8'),
+    `${table('Done', 'Done')}\n## B-000 — older\n\nolder prose\n\n## B-001 — first\n\n**Resolution:** main shipped it\n\n## B-002 — second\n\n**Resolution:** featB shipped it\n`,
+  );
+  assert.equal(
+    await readFile(path.join(root, 'docs/DECISIONS.md'), 'utf8'),
+    `${decisions('D-seed | 2026-01-01 | seed', 'D-main | 2026-02-01 | main', 'D-branch | 2026-02-02 | branch')}\n## D-seed — seed\n\nseed body\n\n## D-main — main\n\nmain body\n\n## D-branch — branch\n\nbranch body\n`,
+  );
+  assert.deepEqual(
+    sealed.applied.filter((row) => row.cells[0].rule === 'both-sides-added').map((row) => [row.file, row.id]),
+    [['docs/BACKLOG.md', 'B-001'], ['docs/BACKLOG.md', 'B-002'], ['docs/DECISIONS.md', 'D-main'], ['docs/DECISIONS.md', 'D-branch']],
+  );
+  await rm(root, { recursive: true, force: true });
+});
+
+test('an appended hunk that is not purely new ID sections keeps its markers', async () => {
+  const seed = `${backlog('B-001 | med | Open | first')}\n## B-001 — first\n\nseed prose\n`;
+  // Prose with no ID heading on one side.
+  const prose = await forked({
+    seed: { 'docs/BACKLOG.md': seed },
+    onMain: { 'docs/BACKLOG.md': `${seed}\n## B-002 — main\n\nmain\n` },
+    onBranch: { 'docs/BACKLOG.md': `${seed}\nloose featB note\n` },
+  });
+  // A section that already existed at the fork point, re-added below on one side.
+  const existing = await forked({
+    seed: { 'docs/BACKLOG.md': seed },
+    onMain: { 'docs/BACKLOG.md': `${seed}\n## B-002 — main\n\nmain\n` },
+    onBranch: { 'docs/BACKLOG.md': `${seed}\n## B-001 — again\n\nfeatB\n` },
+  });
+  for (const root of [prose, existing]) {
+    assert.equal(mergeBegin(root, 'featB').verdict, 'held');
+    const refused = await mergeSeal(root);
+    assert.equal(refused.refuse, true);
+    assert.equal(refused.applied.some((row) => row.cells[0].rule === 'both-sides-added'), false);
+    assert.match(await readFile(path.join(root, 'docs/BACKLOG.md'), 'utf8'), /^<{7} /m);
+    await rm(root, { recursive: true, force: true });
+  }
+});
