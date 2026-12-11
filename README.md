@@ -140,7 +140,7 @@ These are design commitments, not a claim of measured savings on every task.
 | `/esq:arch` | Refresh architecture and project instructions from the code | `CLAUDE.md`, project skills and `docs/ARCHITECTURE.md` |
 | `/esq:ideas [focus] [features\|adjust\|content\|container]`, `/esq:ideas capture <n,…>` | Propose grounded ideas, user value first: new features, adjustments, content and container (architecture, structure, surfaces) | A ranked slate you pick from in one question; picked ideas become backlog rows with a suggested priority, the rest kept for a later `capture`; with `ESQ_CODEX=on`, a blind Codex slate (the focus sent out, ≤15 min background, waited for) joins the pool before the cut |
 | `/esq:promise [page-or-feature] [--sense \| --copy] [--all]` | Check that what the product promises works in the running app; sweep it for UX nonsense; write or improve page copy | `docs/PROMISES.md` verdicts with evidence and a backlog row per promise that does not hold, per defect seen on the way and for the part of the ask it cannot judge; `--sense` backlog rows; `--copy` a before/after page, then approved copy committed page by page |
-| `/esq:ui [screen-problem-spec-or-B-NNN] [--greenfield <brief-or-copy>]` | Inspect an existing interface (the journeys through a screen and every screen a change reaches, sliced when large, or a spec document of several journeys) or one screen a user misread, or explore one before implementation | A rendered recommended direction across the screens it changes (two in `--greenfield`, or when the choice is yours), each drawn from a territory of the product's own domain (its documents, tools, materials, places) and, when the choice is yours, from references outside software it finds and cites itself (up to 3 captures, within 16 in all), developed from a sketch sheet of 4–6 takes it shows you, each direction's palette, type and layout written down and revised wherever any similar product would land on the same, never asking you for inspiration, live, animated and walkable, built against the UI craft and accessibility expertise modules, gated on contrast, focus, target size, phone width, reduced motion and states, component states, control contrast and accessible names, a comparison page, each direction's HTML source committed beside a planning brief; each next slice filed as a backlog row holding its share of the mandate (the source, not the page, is what `/esq:build` builds from); backlog rows for the defects outside the work |
+| `/esq:ui [screen-problem-spec-or-B-NNN] [--greenfield <brief-or-copy>]` | Inspect an existing interface (the journeys through a screen and every screen a change reaches, sliced when large, or a spec document of several journeys) or one screen a user misread, or explore one before implementation | A rendered recommended direction across the screens it changes (two in `--greenfield`, or when the choice is yours), each drawn from a territory of the product's own domain (its documents, tools, materials, places) and, when the choice of look is yours (not for a fix that keeps the look), from references outside software it finds and cites itself (up to 3 captures, within 16 in all), developed from a sketch sheet of 4–6 takes it shows you, each direction's palette, type and layout written down and revised wherever any similar product would land on the same, never asking you for inspiration, live, animated and walkable, built against the UI craft and accessibility expertise modules, gated on contrast, focus, target size, phone width, reduced motion and states, component states, control contrast and accessible names, a comparison page, each direction's HTML source committed beside a planning brief; each next slice filed as a backlog row holding its share of the mandate (the source, not the page, is what `/esq:build` builds from); backlog rows for the defects outside the work |
 
 In every example, use the actual paths the previous command reported. `review` and
 `check` need an explicit target and ask for one when it is missing.
@@ -274,15 +274,18 @@ so you play the hover, the press and the transitions before choosing. It may bre
 app's own visual rules where only habit set them, and it ships only after it passes
 contrast, focus, 44 px targets (48 px when shipping Android), phone width (every control it
 adds or moves on a screen with a phone layout is captured at ~390 px), reduced motion,
-its empty, loading and error states, and each control's states, contrast and name. Each direction's own HTML (no embedded screenshots, one section per screen)
+its empty, loading and error states, and each control's states, contrast and name, read by
+one bundled script that drives its own headless Chrome, so no run writes those checks again. Each direction's own HTML (no embedded screenshots, one section per screen)
 is committed beside the brief, and that is what `/esq:build` reads when it builds the screen,
 so a mockup is never too big to read.
 
 **A screen someone misread?** `/esq:ui B-NNN` (or a sentence saying what went wrong)
 captures the screen as they met it, along with the screens of its journey and the ones
 its fix would also change. It renders the fix where it lands (two directions when the
-choice is yours) on a comparison page, and writes the brief `plan` picks up. `/esq:work`
-routes such an item there itself.
+choice is yours) on a comparison page, and writes the brief `plan` picks up. When the fix
+keeps the app's look (something cut, hidden or misread), it skips the outside references
+and the sketch sheet: the two directions are the two answers to the problem, held to the
+same live read, states and gate. `/esq:work` routes such an item there itself.
 
 **Does the product do what it says?** `/esq:promise` collects every promise the product
 makes: the marketing site, pricing, onboarding and `docs/SPEC.md`. It walks each one in the
