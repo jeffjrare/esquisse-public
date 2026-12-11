@@ -2,7 +2,7 @@
 
 <!-- Managed only by /esq:roadmap. Durable order/reasons change through plan or an explicit edit. -->
 <!-- State is generated from backlog rows, plan logs and epic status on every run. -->
-<!-- Latest derive: 2026-12-09 — default lens kept; security-audit shipped (B-210 Done) and leaves for Shipped; B-223 (README session capture, new since the last derive) gets its own entry after repo-front-polish; rest of the order unchanged. -->
+<!-- Latest derive: 2026-12-11 — default lens kept; B-230 and B-231 (security expertise candidates, filed 2026-12-09) get one entry, security-expertise, at the head of Next right behind the AI-features batch they share a shape with; rest of the order unchanged. -->
 
 **Lens:** user and business value first (default) — 2026-12-06
 **Tiers:** user:hi · security:med · legal:med · bug:med · checks:lo · ops:lo · debt:lo · internal:lo · deps:lo
@@ -19,6 +19,11 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 **state:** <!-- GENERATED --> not started — B-197 Open [hi] <!-- /GENERATED -->
 
 ## Next
+
+### security-expertise
+**covers:** B-230, B-231
+**why now:** two catalog gaps the user named 2026-12-09 (vulnerable dependencies, mobile app security) that change what esq builds into every user's app; the same known-size module shape as batches 1–5 and ai-features-expertise, so it lands whole and cheap right behind it, ahead of units that need a grill or the owner's machine
+**state:** <!-- GENERATED --> not started — B-230 Open [med?]; B-231 Open [med?] <!-- /GENERATED -->
 
 ### plan-fresh-eyes
 **covers:** B-211
