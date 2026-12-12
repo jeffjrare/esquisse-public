@@ -1153,3 +1153,22 @@ test('an appended hunk that is not purely new ID sections keeps its markers', as
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('collision repair reads a row whose Summary escapes a pipe as open, and keeps the escape', async (t) => {
+  const piped = (rank) => `| B-002 | 2026-09-24 | bug | med? | ${rank} | read \`a \\| b\` or a \\| b | manual | | | Open |\n`;
+  const ranked = (...rows) => rankedBacklog(['B-001', 100], ...rows) + piped(300) + rankedBacklog(['B-003', 400]).split('\n').slice(2).join('\n');
+  const root = await forked({
+    seed: { 'docs/BACKLOG.md': ranked() },
+    onMain: { 'docs/BACKLOG.md': ranked(['B-010', 200]) },
+    onBranch: { 'docs/BACKLOG.md': ranked(['B-020', 200]) },
+  });
+  t.after(() => rm(root, { recursive: true, force: true }));
+  mergeBegin(root, 'featB');
+  const sealed = await mergeSeal(root);
+  assert.equal(sealed.verdict, 'sealed', JSON.stringify(sealed));
+  assert.deepEqual((await storedOrder(root)).map(([id, rank]) => [id, rank]),
+    [['B-001', '100'], ['B-010', '200'], ['B-020', '300'], ['B-002', '400'], ['B-003', '500']]);
+  const text = await readFile(path.join(root, 'docs/BACKLOG.md'), 'utf8');
+  assert.match(text, /^\| B-002 \|.*\| 400 \| read `a \\\| b` or a \\\| b \| manual \|.*\| Open \|$/m, text);
+  assert.equal((await validate(root)).valid, true);
+});

@@ -5712,9 +5712,10 @@ export function derive(ours, theirs, base, column = null) {
 // every ledger.
 const LEDGER_ID = /^(B-\d+|D-[A-Za-z0-9-]+)$/;
 
-function splitRow(line) {
-  return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
-}
+// The shared splitter: an escaped `\|` or a pipe inside backticks stays in its cell, and stays
+// escaped when the row is written back. A plain split read such a row's Status from the wrong
+// column, so collision repair took an open row for a closed one and renumbered others onto it.
+const splitRow = splitTableRow;
 
 function parseLedgerTable(text) {
   if (typeof text !== 'string') return null;
