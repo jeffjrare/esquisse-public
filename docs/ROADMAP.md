@@ -2,7 +2,7 @@
 
 <!-- Managed only by /esq:roadmap. Durable order/reasons change through plan or an explicit edit. -->
 <!-- State is generated from backlog rows, plan logs and epic status on every run. -->
-<!-- Latest derive: 2026-12-11 — default lens kept; B-230 and B-231 (security expertise candidates, filed 2026-12-09) get one entry, security-expertise, at the head of Next right behind the AI-features batch they share a shape with; rest of the order unchanged. -->
+<!-- Latest derive: 2026-12-12 — default lens kept; no row filed, closed or reclassified since 2026-12-11, so every entry, edge and why-now stands; ranks re-projected from this order. -->
 
 **Lens:** user and business value first (default) — 2026-12-06
 **Tiers:** user:hi · security:med · legal:med · bug:med · checks:lo · ops:lo · debt:lo · internal:lo · deps:lo
