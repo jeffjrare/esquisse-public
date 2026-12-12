@@ -18,12 +18,12 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 **why now:** the only open row a user of esq gets directly, asked for by the user (2026-10-23) and drawn from two real projects (events-tracker ai-import, assets-prospection smart-ai); batches 1–5 shipped the same way (ship-expertise-batch-2/3/4/5; batch 5 took the attack-log modules, leaving llm-features for this one), so it is a known-size, low-risk unit that lands whole
 **state:** <!-- GENERATED --> not started — B-197 Open [hi] <!-- /GENERATED -->
 
-## Next
-
 ### security-expertise
 **covers:** B-230, B-231
 **why now:** two catalog gaps the user named 2026-12-09 (vulnerable dependencies, mobile app security) that change what esq builds into every user's app; the same known-size module shape as batches 1–5 and ai-features-expertise, so it lands whole and cheap right behind it, ahead of units that need a grill or the owner's machine
 **state:** <!-- GENERATED --> not started — B-230 Open [med?]; B-231 Open [med?] <!-- /GENERATED -->
+
+## Next
 
 ### plan-fresh-eyes
 **covers:** B-211
