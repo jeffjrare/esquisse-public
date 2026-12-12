@@ -156,3 +156,10 @@ None: scope and order were set by the user (B-230, B-231 filed 2026-12-09; roadm
 **Backlog candidates:** None.
 
 **For Phase 3:** Last phase: the unit is ready for /esq:review. The release (./scripts/update.sh) and the SessionStart confirmation in a Capacitor project are the plan's (user) rollout.
+
+### Phase 2 — reverified 2026-12-12
+
+**Reverified by:** security-expertise-modules-fixes item 4
+
+**Verified:** 636fffd629e6fab8ec60f5b40456b207f2b64917
+- `./scripts/audit.sh`
