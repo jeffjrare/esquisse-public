@@ -74,3 +74,10 @@ The security audit is built to run on a dirty tree, yet its tail ran git add doc
 - **Check:** B-229 <!-- L-1fb4ee8949 -->
 - **Date:** 2026-12-09 <!-- L-1fb4ee8949 -->
 The plan's Phase 3 wrote the live capture run as an (auto) verification step whose --out was the checked-in capture; once the reference changed, gate verify --unit asked to re-run it and the journey runner refused to write over an existing capture, leaving landing unverified. It was replaced by a non-command lab-evidence line, with the journeys suite step judging the checked-in captures. This recurs in any plan that proves a skill change with a billed journey capture. <!-- L-1fb4ee8949 -->
+
+## L-cb1a03c23e · lesson — A new expertise module takes over a fact from an older one: other modules' ownership sentences still name the old owner, one hop away
+- **Paths:** `plugin/expertise/auth-sessions.md` <!-- L-cb1a03c23e -->
+- **Evidence:** `docs/plans/2026-12-12-security-expertise-modules-fixes.brief.md@41f33ebaef747af5019db85c117e261d6d5652c4:11` · fix `636fffd629e6fab8ec60f5b40456b207f2b64917` <!-- L-cb1a03c23e -->
+- **Confidence:** medium <!-- L-cb1a03c23e -->
+- **Date:** 2026-12-12 <!-- L-cb1a03c23e -->
+mobile-security took native token storage from capacitor-ios, and capacitor-ios was repointed, but auth-sessions' boundary sentence still sent Keychain storage to esq:capacitor-ios, which no longer holds the rule. The fix named esq:mobile-security directly in auth-sessions. It recurs whenever a module is added or a fact moves between modules: every module whose boundary paragraph names the old owner for that fact needs the new owner, not only the module the fact left. <!-- L-cb1a03c23e -->
