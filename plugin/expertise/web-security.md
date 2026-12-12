@@ -1,6 +1,6 @@
 ---
 name: web-security
-description: Server-side web security: input trust, injection, access control, SSRF, webhooks, WebSockets, CORS, CSP, rate limits and secrets. Use before writing or changing a route, an admin route or middleware, a query built from input, a fetch to a URL a user or an AI agent supplied, an incoming webhook, a WebSocket server, CORS or security headers, an expensive or public listing endpoint, what the bundle or the logs contain, or dependencies.
+description: Server-side web security: input trust, injection, access control, SSRF, webhooks, WebSockets, CORS, CSP, rate limits and secrets. Use before writing or changing a route, an admin route or middleware, a query built from input, a fetch to a URL a user or an AI agent supplied, an incoming webhook, a WebSocket server, CORS or security headers, an expensive or public listing endpoint, or what the bundle or the logs contain.
 ---
 
 # Web security: every byte from the client is the attacker's
@@ -13,7 +13,7 @@ description: Server-side web security: input trust, injection, access control, S
 
 **If today is more than 180 days past `**As of:**`, say so in one line before relying on a list or a framework default, and keep going.** Re-check a dated fact against its source before it decides anything.
 
-**A project skill on the same topic wins** where the two disagree. Session cookies, CSRF, rotation and revocation belong to `esq:auth-sessions`; Stripe's webhook signatures to `esq:payments-stripe` (every other provider's webhook is this module's); what a form shows when the server refuses it to `esq:forms-and-failures`. This module owns what the server trusts, what it lets through and what it leaks.
+**A project skill on the same topic wins** where the two disagree. Session cookies, CSRF, rotation and revocation belong to `esq:auth-sessions`; Stripe's webhook signatures to `esq:payments-stripe` (every other provider's webhook is this module's); what a form shows when the server refuses it to `esq:forms-and-failures`; which packages are installed, how and how fast an advisory against one is answered to `esq:dependency-security`. This module owns what the server trusts, what it lets through and what it leaks.
 
 A security hole never shows in the author's own use: the author sends the requests the UI builds. It shows when someone edits an id in the URL, points a URL field at the cloud's metadata address, or reads the bundle. Each rule below says how to send that request first.
 
@@ -70,4 +70,4 @@ A security hole never shows in the author's own use: the author sends the reques
 
 ## Dependencies
 
-- **Dependencies are audited and locked.** *Why:* supply chain failures are A03: a vulnerable transitive package, or an install that resolves a different version than the one tested. *Fix:* commit the lockfile and install with `npm ci` (or the package manager's frozen mode) in CI and deploys; run `npm audit --omit=dev` (or the equivalent) in CI and fix or record each high finding; review a new dependency's install scripts and maintainers before adding it. *Check:* the CI log shows the audit step and the frozen install.
+- **Advisories, lockfiles, frozen installs, release age, install scripts, transitive overrides and choosing a package belong to `esq:dependency-security`.**
