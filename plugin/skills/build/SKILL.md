@@ -28,7 +28,7 @@ Do NOT use plan mode. You need to write code.
 <!-- announce-open:start -->
 Print this line first, before any tool call, then continue with the first call in the same response:
 
-> `/esq:build — executing one phase. Bound: exactly one phase, no subagents, one commit per task.`
+> `/esq:build — executing one phase. Bound: exactly one phase, no subagents, one commit per task, and before a plan's first phase at most one merge of its origin.`
 
 Stop at the bound and report what remains uncovered. Announce the resolved target after preflight.
 <!-- announce-open:end -->
@@ -41,6 +41,7 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
 2. If no plan file is found or path is invalid, STOP and tell the user how to invoke `/esq:build` properly
 3. **One preflight call: `esq next-phase <plan-path> --preflight`.** It answers the branch-ownership verdict first, then the continuity anchor and the plan context — three facts, one subprocess. On a run that goes on, `branch` is only `verdict`, `branch`, `recorded`, `refuse` and `reason`; the unit's open rows are recomputed before logging (step 3 of "Append to execution log"). `branch` is the only thing that decides ownership: it compares the current branch against the plan's recorded `**Branch:**` and every other shipping unit's recorded branch. Route off `branch.refuse`, never off the prose:
    - **`refuse: false`** → carry the verdict into the announce line in step 9 — `branch <name>` for `ok`, and `branch unrecorded — legacy plan` for a plan written before the field existed — and continue unchanged. Nothing else in this command reads it.
+     **Before a plan's first phase** (`context.completed` is 0 and no entry is paused), run `esq merge refresh --plan <plan-path>` once, before step 6's working set: it merges the plan's `**Origin:**` into its branch when the origin moved on after the unit was cut and the branch carries nothing outside `docs/` yet, so the phase builds on what landed meanwhile. `refreshed` → one fact line, `✔ brought <branch> in — <behind> commits`. Any refusal (`up-to-date`, `started`, a conflict, a collision) left everything as it was: build on, and name it in one `○` line only when it is not `up-to-date` or `started`. Never a stop, never an ask, never a command for the user.
    - **`refuse: true`** → the response carries no plan text, by design. STOP here, before a byte is written. Put the refusal to the user as the option set in "Refuse a branch this plan does not own" below. Do not read the plan's phases, do not edit the plan header, and never switch a branch yourself.
      It is an **authority** stop and that option set is the only shape it takes. In the plugin the section is `${CLAUDE_SKILL_DIR}/references/refuse-a-branch.md`: you MUST load it before you write the refusal, and it is loaded on this branch and on no other — a `refuse: false` run never reads it.
 4. **The plan context is that same response.** Keep the returned `state`, `phase`, `entry` and `context` for phase selection and announcement.

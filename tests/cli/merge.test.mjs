@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { derive, mergeAbort, mergeBegin, mergeLand, mergeRenumber, mergeScan, mergeSeal, reserveId, state, validate } from '../../plugin/lib/cli.mjs';
+import { derive, mergeAbort, mergeBegin, mergeLand, mergeRefresh, mergeRenumber, mergeScan, mergeSeal, reserveId, state, validate } from '../../plugin/lib/cli.mjs';
 
 // Real git, in throwaway repositories, for the reason `ship.test.mjs` gives: these verbs are claims
 // about git's own state — whether MERGE_HEAD is alive, what `merge-base` says, what an abort restores
@@ -820,6 +820,43 @@ test('land merges the plan’s branch into the plan’s origin, and never lands 
   await rm(root, { recursive: true, force: true });
 });
 
+test('refresh brings the origin into a unit that carries only docs/, and never into one with code', async () => {
+  // The unit was cut, then its origin moved on: the plan, and a backlog row, are all the branch holds.
+  const root = await landable();
+  git(root, 'switch', '-q', 'featB');
+  const featB = git(root, 'rev-parse', 'refs/heads/featB');
+  const main = git(root, 'rev-parse', 'refs/heads/main');
+  const refreshed = await mergeRefresh(root, PLAN);
+  assert.equal(refreshed.verdict, 'refreshed');
+  assert.equal(refreshed.refreshed, true);
+  assert.equal(refreshed.landed, false);
+  assert.equal(refreshed.behind, 1);
+  assert.equal(refreshed.branch, 'main');
+  assert.equal(refreshed.destination, 'featB');
+  assert.equal(git(root, 'log', '-1', '--format=%s'), 'merge: main into featB');
+  assert.equal(git(root, 'branch', '--show-current'), 'featB');
+  assert.equal(git(root, 'rev-parse', 'refs/heads/main'), main);
+  assert.notEqual(git(root, 'rev-parse', 'refs/heads/featB'), featB);
+  assert.equal(git(root, 'status', '--porcelain'), '');
+  assert.equal(await readFile(path.join(root, 'docs/BACKLOG.md'), 'utf8'), backlog('B-001 | hi | Planned | shared'));
+  // A second refresh has nothing to bring.
+  assert.equal((await mergeRefresh(root, PLAN)).verdict, 'up-to-date');
+  await rm(root, { recursive: true, force: true });
+
+  // Code on the unit's branch: whatever was proven on it stays proven, and nothing moves.
+  const started = await landable();
+  git(started, 'switch', '-q', 'featB');
+  await write(started, 'src/app.js', 'work\n');
+  commit(started, 'feat: work');
+  const before = snapshot(started);
+  const refused = await mergeRefresh(started, PLAN);
+  assert.equal(refused.verdict, 'started');
+  assert.equal(refused.refreshed, false);
+  assert.equal(refused.refuse, true);
+  assert.deepEqual(snapshot(started), before);
+  await rm(started, { recursive: true, force: true });
+});
+
 test('a plan that names no landing is refused before git, by field and never by value', async () => {
   // No plan file at all: the verb has no authority to read, so it reads none.
   const missing = await landable();
@@ -1041,7 +1078,7 @@ test('land over the binary: exit 0 when it lands, 1 on every refusal, 2 on usage
   // `land` takes one argument shape and no other: a bare branch is usage, not a landing.
   const wrong = await esq('merge', 'land');
   assert.equal(wrong.code, 2);
-  assert.match(JSON.parse(wrong.stderr).error, /usage: esq merge .*\|land --plan <plan-path>>/);
+  assert.match(JSON.parse(wrong.stderr).error, /usage: esq merge .*\|land --plan <plan-path>\|refresh --plan <plan-path>>/);
   const bare = await esq('merge', 'land', 'featB');
   assert.equal(bare.code, 2);
   const flag = await esq('merge', 'land', '--plan');

@@ -6515,6 +6515,21 @@ function handOff(branch, destination) {
 // itself, the merge is aborted, HEAD is back on the branch this was called from, and the source
 // branch and every commit on it are untouched.
 export async function mergeLand(root, planPath) {
+  return unattendedMerge(root, planPath, false);
+}
+
+// The same composition the other way round: the unit's `**Origin:**` merged into its `**Branch:**`,
+// so a unit cut before another one landed starts from what its origin holds now. Only for a unit
+// whose branch carries nothing but `docs/` yet — no code, so no phase proof and no review can go
+// stale — and never renumbering: an ID the origin holds has landed, and a collision is a no-op refusal.
+// Best effort by contract: every refusal leaves HEAD, both branches and the tree as they were, and the
+// caller builds on regardless.
+export async function mergeRefresh(root, planPath) {
+  const result = await unattendedMerge(root, planPath, true);
+  return result.verdict === 'landed' ? { ...result, verdict: 'refreshed', landed: false, refreshed: true } : { ...result, refreshed: false };
+}
+
+async function unattendedMerge(root, planPath, reverse) {
   const shape = {
     verdict: null, landed: false, plan: planPath ?? null, branch: null, destination: null,
     site: null, cwd: null,
@@ -6544,12 +6559,23 @@ export async function mergeLand(root, planPath) {
   try { header = await readText(path.resolve(root, planPath)); }
   catch { return refuse('plan', `the plan file could not be read: ${planPath}`); }
 
-  const branch = parseBranch(header);
-  const origin = parseOrigin(header);
+  let branch = parseBranch(header);
+  let origin = parseOrigin(header);
   if (!branch) return refuse('plan', 'the plan records no **Branch:** — there is no branch to land');
   if (!origin) return refuse('legacy', 'the plan records no **Origin:** — it is a legacy plan, and a legacy plan never lands', { branch: safeRef(branch) ? branch : null });
   if (!safeRef(branch)) return refuse('unsafe', "the plan's **Branch:** field is not a usable git ref");
   if (!safeRef(origin)) return refuse('unsafe', "the plan's **Origin:** field is not a usable git ref", { branch });
+  let behind = null;
+  if (reverse) {
+    // From here on `branch` is what is merged and `origin` where: the origin, into the unit's branch.
+    const base = gitOut(repository, ['merge-base', `refs/heads/${branch}`, `refs/heads/${origin}`]);
+    if (!base) return refuse('absent', `${branch} and ${origin} share no history this checkout can read`, { branch: origin, destination: branch });
+    const touched = (gitOut(repository, ['diff', '--name-only', base, `refs/heads/${branch}`]) ?? '').split('\n').filter(Boolean);
+    const code = touched.filter((file) => !file.startsWith('docs/'));
+    if (code.length > 0) return refuse('started', `${branch} already carries work outside docs/ (${code.length} file(s)), so bringing ${origin} in now would stale what was proven on it — the landing merges them instead`, { branch: origin, destination: branch });
+    behind = Number(gitOut(repository, ['rev-list', '--count', `refs/heads/${branch}..refs/heads/${origin}`]) || 0);
+    [branch, origin] = [origin, branch];
+  }
 
   // Where this merge can actually happen, resolved here and not carried in — the same rule the two
   // refs above obey, and for the same reason: this is the process that is about to write, and a site
@@ -6616,7 +6642,7 @@ export async function mergeLand(root, planPath) {
   // slug minted twice is still refused: a slug is a name someone chose, not a counter.
   let scanned = await mergeScan(mergeRoot);
   let collisions = scanned.duplicates.filter((duplicate) => duplicate.classification === 'absent-at-base');
-  if (collisions.length > 0 && collisions.every((collision) => collision.file === 'docs/BACKLOG.md')) {
+  if (!reverse && collisions.length > 0 && collisions.every((collision) => collision.file === 'docs/BACKLOG.md')) {
     mergeAbort(mergeRoot);
     const fixed = mergeRenumber(mergeRoot, branch, held.destination);
     if (fixed.verdict === 'renumbered') {
@@ -6664,7 +6690,7 @@ export async function mergeLand(root, planPath) {
   // merge commit was made is a fact the report owes its reader.
   return {
     ...shape, ...carrying(), cwd: null, verdict: 'landed', landed: true,
-    applied: sealed.applied, commit: sealed.commit,
+    applied: sealed.applied, commit: sealed.commit, ...(reverse ? { behind } : {}),
     reason: sealed.reason,
   };
 }
@@ -7491,7 +7517,7 @@ export async function main(args) {
   // autonomous landing, and a user typing `/esq:worktree merge` is the authority; `scan` writes
   // nothing at all.
   if (group === 'merge') {
-    const usage = 'usage: esq merge <begin <branch> [--into <dest>]|scan|seal|abort|renumber <branch> [--into <dest>]|land --plan <plan-path>>';
+    const usage = 'usage: esq merge <begin <branch> [--into <dest>]|scan|seal|abort|renumber <branch> [--into <dest>]|land --plan <plan-path>|refresh --plan <plan-path>>';
     // `begin` is the attended verb and takes the two refs from its caller. `land` takes none: both
     // of its refs come from the plan header it is pointed at, in-process, so no caller can aim an
     // unattended landing anywhere the plan does not name.
@@ -7512,6 +7538,9 @@ export async function main(args) {
     } else if (action === 'land') {
       if (rest.length !== 2 || rest[0] !== '--plan') throw new Error(usage);
       result = await mergeLand(root, rest[1]);
+    } else if (action === 'refresh') {
+      if (rest.length !== 2 || rest[0] !== '--plan') throw new Error(usage);
+      result = await mergeRefresh(root, rest[1]);
     } else if (action === 'scan' && rest.length === 0) {
       result = await mergeScan(root);
     } else if (action === 'seal' && rest.length === 0) {
@@ -7643,5 +7672,5 @@ export async function main(args) {
     process.stdout.write(renderTelemetrySummary(summary));
     return;
   }
-  throw new Error('usage: esq <state [--rows [B-NNN,…]]|next-phase <plan> [--context|--preflight]|branch check <plan> [--at <full-commit>]|branch resolve <slug>|brief depth <plan-or-fixes-brief> (the corrective generation, and whether another round may be opened)|brief plan <fixes-brief> (the plan a corrective brief corrects, validated against its Source:)|brief pending (the briefs under docs/plans that no plan has consumed yet)|backlog reserve-id|backlog reserve-block [worktree-path]|backlog set-status <B-NNN> <status> [--by <slug>|--reason <text>] [--resolution <text>]|backlog add --type <type> --summary <text> --source <text> --concern <concern> --layer <app|infra>|backlog set-pri <B-NNN> <pri>|backlog set-concern <B-NNN>[,<B-NNN>…] <concern>|backlog set-layer <B-NNN>[,<B-NNN>…] <app|infra|none>|backlog set-type <B-NNN>[,<B-NNN>…] <bug|debt|idea|improvement|todo>|backlog distribution [backlog] (open rows by concern × layer and type, and whether the head of the queue is short on user value; read-only)|backlog rank --order <B-NNN…> (the whole open sequence)|backlog rank --order [<B-NNN…>] --lens (the head; the rest by the roadmap tiers)|backlog rank <B-NNN> --after|--before <B-NNN>|--last (one placement)|decisions add <json|-> (one entry or an array: slug, title, scope, topic, context, decision, reason, tradeoff, consequences, alternatives, [date], [fondement])|lessons add <json|-> (one lesson {kind, cue, paths, body, source, fix, confidence, [checkable], [date]} or fact {kind, cue, paths, body, commit, [date]})|lessons match <path…>|--paths <file>|- (the matched cues, at most 6)|lessons show <L-id…>|expertise match [--all] <path…>|--paths <file>|- (the expertise modules those paths touch, each with its file and age; --all every module, with the stack packages that show it in use)|expertise read <esq:name|name> [<id>…] (the chosen sections of one module; no ids, the whole module)|plan append-log|plan resolve-block <plan> [--confirm <json>]|plan probe <plan> [--paths <file>|-] (which phase of the plan touches each path)|plan record-verification <plan> --confirm <json>|plan set-reviewed <plan> <full-commit>|plan abandon <plan> --reason <text>|gate verify [--unit] <plan-path> [--workers-moved]|review scope <plan-or-range> [--full] (a plan, or `<A>..<B>` for a change with no plan)|review adversary-diff <base> <head> (the filtered, capped diff an opted-in Codex review is sent, written under the git dir)|review audit-scope (the pinned HEAD, the uncommitted paths and the open resume rows a whole-repository security audit reads; read-only)|apply route <do-string>… (which of apply, relay or stop a chosen decision earns)|projections|projection outline <spec|arch> [--paths <file>|-] [--upto <commit>] (the heading tree, the cost of each subtree, and the freshness)|projection read <spec|arch> [<id>…] (the chosen sections, history comments stripped)|standards [--json] (the standards referent a stated constraint is arbitrated against — a project docs/STANDARDS.md resolved over the plugin default)|evidence [--json]|merge begin <branch> [--into <dest>]|merge scan|merge seal|merge abort|merge renumber <branch> [--into <dest>] (gives each backlog ID minted on both sides a free number, on the side that has not landed)|merge land --plan <plan-path>|stack (the reference stack of the user: $ESQ_STACK, else ${XDG_CONFIG_HOME:-~/.config}/esq/stack.md, its text and findings; read-only)|roadmap refresh [--write] [--date YYYY-MM-DD] (the generated state spans and the Shipped eviction of docs/ROADMAP.md; read-only without --write, never commits)|intake inventory (the imported spec docs under docs/ esq does not own: headings, codes defined and cited, links, and whether intake is pending; read-only)|release init <json|-> (the store-release ledger docs/RELEASES.md)|release import <legacy-ledger>|release record <store> <version> <state> [--build N] [--commit SHA] [--date YYYY-MM-DD] [--note text]|release status [--at <commit>] [--merge <commit>] (per store: live, in review, held, the batch since its live commit, owed checks and review holds; facts only)|release notes-check <file> (the notes file of a cut: locales, store limits, no Markdown, HTML or internal references)|release bump <version> (the version in the JSON Version file, above the highest version of every store)|release owe <plan> <n> (a (store) rollout step, owed on the next store build)|release settle <S-id> --observed <text>|validate|telemetry summary [--all] [--since <YYYY-MM-DD>] [--json] [--rows] [file…]>');
+  throw new Error('usage: esq <state [--rows [B-NNN,…]]|next-phase <plan> [--context|--preflight]|branch check <plan> [--at <full-commit>]|branch resolve <slug>|brief depth <plan-or-fixes-brief> (the corrective generation, and whether another round may be opened)|brief plan <fixes-brief> (the plan a corrective brief corrects, validated against its Source:)|brief pending (the briefs under docs/plans that no plan has consumed yet)|backlog reserve-id|backlog reserve-block [worktree-path]|backlog set-status <B-NNN> <status> [--by <slug>|--reason <text>] [--resolution <text>]|backlog add --type <type> --summary <text> --source <text> --concern <concern> --layer <app|infra>|backlog set-pri <B-NNN> <pri>|backlog set-concern <B-NNN>[,<B-NNN>…] <concern>|backlog set-layer <B-NNN>[,<B-NNN>…] <app|infra|none>|backlog set-type <B-NNN>[,<B-NNN>…] <bug|debt|idea|improvement|todo>|backlog distribution [backlog] (open rows by concern × layer and type, and whether the head of the queue is short on user value; read-only)|backlog rank --order <B-NNN…> (the whole open sequence)|backlog rank --order [<B-NNN…>] --lens (the head; the rest by the roadmap tiers)|backlog rank <B-NNN> --after|--before <B-NNN>|--last (one placement)|decisions add <json|-> (one entry or an array: slug, title, scope, topic, context, decision, reason, tradeoff, consequences, alternatives, [date], [fondement])|lessons add <json|-> (one lesson {kind, cue, paths, body, source, fix, confidence, [checkable], [date]} or fact {kind, cue, paths, body, commit, [date]})|lessons match <path…>|--paths <file>|- (the matched cues, at most 6)|lessons show <L-id…>|expertise match [--all] <path…>|--paths <file>|- (the expertise modules those paths touch, each with its file and age; --all every module, with the stack packages that show it in use)|expertise read <esq:name|name> [<id>…] (the chosen sections of one module; no ids, the whole module)|plan append-log|plan resolve-block <plan> [--confirm <json>]|plan probe <plan> [--paths <file>|-] (which phase of the plan touches each path)|plan record-verification <plan> --confirm <json>|plan set-reviewed <plan> <full-commit>|plan abandon <plan> --reason <text>|gate verify [--unit] <plan-path> [--workers-moved]|review scope <plan-or-range> [--full] (a plan, or `<A>..<B>` for a change with no plan)|review adversary-diff <base> <head> (the filtered, capped diff an opted-in Codex review is sent, written under the git dir)|review audit-scope (the pinned HEAD, the uncommitted paths and the open resume rows a whole-repository security audit reads; read-only)|apply route <do-string>… (which of apply, relay or stop a chosen decision earns)|projections|projection outline <spec|arch> [--paths <file>|-] [--upto <commit>] (the heading tree, the cost of each subtree, and the freshness)|projection read <spec|arch> [<id>…] (the chosen sections, history comments stripped)|standards [--json] (the standards referent a stated constraint is arbitrated against — a project docs/STANDARDS.md resolved over the plugin default)|evidence [--json]|merge begin <branch> [--into <dest>]|merge scan|merge seal|merge abort|merge renumber <branch> [--into <dest>] (gives each backlog ID minted on both sides a free number, on the side that has not landed)|merge land --plan <plan-path>|merge refresh --plan <plan-path> (brings the plan Origin into its Branch while that branch carries nothing outside docs/)|stack (the reference stack of the user: $ESQ_STACK, else ${XDG_CONFIG_HOME:-~/.config}/esq/stack.md, its text and findings; read-only)|roadmap refresh [--write] [--date YYYY-MM-DD] (the generated state spans and the Shipped eviction of docs/ROADMAP.md; read-only without --write, never commits)|intake inventory (the imported spec docs under docs/ esq does not own: headings, codes defined and cited, links, and whether intake is pending; read-only)|release init <json|-> (the store-release ledger docs/RELEASES.md)|release import <legacy-ledger>|release record <store> <version> <state> [--build N] [--commit SHA] [--date YYYY-MM-DD] [--note text]|release status [--at <commit>] [--merge <commit>] (per store: live, in review, held, the batch since its live commit, owed checks and review holds; facts only)|release notes-check <file> (the notes file of a cut: locales, store limits, no Markdown, HTML or internal references)|release bump <version> (the version in the JSON Version file, above the highest version of every store)|release owe <plan> <n> (a (store) rollout step, owed on the next store build)|release settle <S-id> --observed <text>|validate|telemetry summary [--all] [--since <YYYY-MM-DD>] [--json] [--rows] [file…]>');
 }

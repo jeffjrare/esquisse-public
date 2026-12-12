@@ -5,6 +5,7 @@
 
 | # | Date | Scope | Topic | Décision | Statut |
 |---|------|-------|-------|----------|--------|
+| D-a-unit-not-started-takes-its-origin-in-first | 2026-12-12 | func | safe-shipping | `esq merge refresh --plan <plan>` merges the plan's `**Origin:**` into its `**Branch:**` through the unattended engine (begin, scan, seal), only while that branch carries nothing outside `docs/`, never renumbering, and aborts as a no-op on any conflict, ask or collision. `/esq:build` calls it once before a plan's first phase and builds on whatever it answers. | Active |
 | D-land-switches-to-the-plans-branch | 2026-12-12 | func | safe-shipping | `esq branch check` reads a plan absent from the checkout from the one other local branch whose copy records that branch as its `**Branch:**`, and answers `mismatch` with `recorded`; none or several → the ENOENT stands. `/esq:land` on `mismatch` over a clean tree runs `git switch <recorded>` itself, once, then reruns its preflight. A dirty tree, a refused switch, a repeated mismatch, `detached` and `owned-elsewhere` still stop. | Active |
 | D-the-unlanded-side-takes-a-new-number | 2026-12-12 | func | ledgers | `reserve-id` mints above the highest ID of its block on every local and remote-tracking ref. When a collision still reaches a merge, `esq merge renumber <branch> --into <dest>` gives each incoming backlog ID the next free number of its block and rewrites every whole-word citation on the incoming branch in one commit; `esq merge land` and `/esq:worktree merge` call it once and begin the merge again. It refuses when the merge base already cites the ID, or when the incoming branch is checked out dirty. A decision slug minted twice still refuses. | Active |
 | D-security-audit-resumes-from-a-backlog-row | 2026-12-08 | arch | review | Unreached groups are written to the brief's `## Coverage` and to one Open backlog row `Security audit — not yet covered: <tokens>` sourced `review: audit@<hash>`, which `esq review audit-scope` returns as the resume point; a resumed run sets it Done. | Active |
@@ -6163,3 +6164,17 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** Gained a landing that starts from any branch. Accepted that a stop after the switch leaves the checkout on the plan's branch, where its remedy (build, review) runs anyway.
 **Conséquences:** `/esq:build` and `/esq:converge` keep their `mismatch` question: there, building on the current branch is a real alternative.
 **Alternatives rejetées:** Switch on `detached` too (commits on a detached HEAD would be orphaned); guess `esq/<slug>` from the file name (a convention, not a fact git holds).
+
+## D-a-unit-not-started-takes-its-origin-in-first — Before a plan's first phase, build merges in what its origin gained since the unit was cut
+
+**Scope:** func
+**Topic:** safe-shipping
+**Date:** 2026-12-12
+**Statut:** Active
+
+**Contexte:** On 2026-12-12, after contact-import-polish landed into `test`, the next in-flight unit's branch was 22 commits behind `test`, including files its plan would touch. The session handed back `git merge test` for the user to run before `/esq:autopilot`.
+**Décision:** `esq merge refresh --plan <plan>` merges the plan's `**Origin:**` into its `**Branch:**` through the unattended engine (begin, scan, seal), only while that branch carries nothing outside `docs/`, never renumbering, and aborts as a no-op on any conflict, ask or collision. `/esq:build` calls it once before a plan's first phase and builds on whatever it answers.
+**Raison:** Starting a unit from its origin as it stands now is a rule, not a judgment: nothing was proven on the branch yet, so nothing goes stale, and later conflicts at landing shrink.
+**Tradeoff:** Gained units that start from what landed meanwhile, with no hand merge. Accepted that a unit already carrying code is left as it is and meets its origin only at landing.
+**Conséquences:** A refusal is never a stop: a conflict the engine cannot settle is met again, attended, when the unit lands.
+**Alternatives rejetées:** Merge the origin before every phase (would stale phase proofs and review coverage, paid again at landing); rebase the branch (rewrites commits other checkouts may hold); leave it to the user (the stop this removes).
