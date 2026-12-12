@@ -123,3 +123,36 @@ None: scope and order were set by the user (B-230, B-231 filed 2026-12-09; roadm
 **Backlog candidates:** None.
 
 **For Phase 2:** 1. security-audit.md's step-3 join list now ends with a sentence on esq:dependency-security; add esq:mobile-security to the stack/matched list in the preceding sentence. 2. The README table sits alphabetically except the existing deploy-vps/credits-and-abuse order; insert mobile-security after landing-seo. 3. git grep on a new untracked file exits 1 trivially: stage it intent-to-add (git add -N) before the project-trace grep so the check actually reads the file; check-plugin now counts 26 modules, so 27 after mobile-security as the audit step expects.
+
+### Phase 2 — completed 2026-12-12
+
+**Plan committed at:** edd8f40
+
+**Commits:** b385468
+
+**Verified:** b38546859fd11c799746d9b0a4c076955716f1eb
+- `git grep -niE 'tamialog|tamival|events-tracker|goprosperia|prospection|synergie|B-[0-9]{3}|\bD-[a-z]+(-[a-z]+)+' -- plugin/expertise/mobile-security.md`
+- `plugin/bin/esq expertise match shell/capacitor.config.ts shell/android/app/src/main/AndroidManifest.xml shell/android/app/src/main/res/xml/network_security_config.xml shell/ios/App/App/App.entitlements frontend/src/lib/deepLinks.ts frontend/src/deep-links/handler.ts frontend/src/App.tsx shell/android/app/build.gradle`
+- `grep -niE 'custom (URL )?scheme' plugin/expertise/capacitor-android.md`
+- `d=$(mktemp -d) && printf '{"dependencies":{"@capacitor/core":"1"}}' > "$d/package.json" && printf '{"hook_event_name":"SessionStart","source":"startup","cwd":"%s"}' "$d" | node plugin/scripts/session-expertise.mjs`
+- `d=$(mktemp -d) && printf '{"dependencies":{"react":"1","next":"1","express":"1","tailwindcss":"1","zod":"1"}}' > "$d/package.json" && printf '{"hook_event_name":"SessionStart","source":"startup","cwd":"%s"}' "$d" | node plugin/scripts/session-expertise.mjs`
+- `./scripts/audit.sh`
+
+**What got built:** New expertise module plugin/expertise/mobile-security.md (secrets in the APK/IPA, Keychain/Keystore storage and the iOS reinstall clear, deep links as untrusted input and tokens only over verified links, allowNavigation and cleartext and WebView debugging, pinning as a decision with backup pin and expiry, what decompiling shows), matched on the Capacitor config, manifest, plist, entitlements, network security config and deep-link/secure-storage paths and announced on @capacitor/core|android|ios; capacitor-android's token-storage and custom-scheme sentences and capacitor-ios's Keychain bullet now point to it, security-audit.md joins it, and the README table gains its row.
+
+**Verification:**
+- (auto) git grep -niE '<project-trace pattern>' -- plugin/expertise/mobile-security.md — no match, exit 1 (file staged intent-to-add first so git grep read it)
+- (auto) plugin/bin/esq expertise match <8 paths> — esq:mobile-security matched the first six, neither App.tsx nor build.gradle; unread []
+- (auto) grep -niE 'custom (URL )?scheme' plugin/expertise/capacitor-android.md — one hit: 'Which links may carry a token, and why a custom URL scheme may not, is esq:mobile-security's.'
+- (auto) SessionStart hook with @capacitor/core — additionalContext names mobile-security.md
+- (auto) SessionStart hook with react/next/express/tailwindcss/zod — additionalContext names neither mobile-security.md nor dependency-security.md
+- (auto) ./scripts/audit.sh — exit 0, 'Clean — 7 checks (product)': 24 skills and 27 expertise modules validate, README coverage clean, conformance intact, product suites green (29 s wall-clock)
+
+**Surprises / decisions made during execution:** - Sources and dates checked 2026-12-12: Capacitor security guide (no secrets in app code, Keychain/Keystore for tokens, custom schemes claimable by any app, PKCE), Capacitor config reference (allowNavigation default [], server.cleartext, android.allowMixedContent and both webContentsDebuggingEnabled default false, androidScheme https), Capacitor deep-links guide (appUrlOpen examples route the path unvalidated), Android network security configuration (cleartext off by default from API 28; SPKI SHA-256 pin-set with backup pin and expiration), @aparajita/capacitor-secure-storage README (Capacitor 8; Keychain on iOS, Keystore AES-GCM on Android; iOS keeps Keychain data after uninstall), OWASP MASVS control groups (RESILIENCE separate from the controls). Not checked against a source: Apple's Associated Domains page (rendered no body), the bridge exposure of allowNavigation origins (secondary sources and Capacitor's Bridge.java as reported, not read), iOS NSPinnedDomains and NSAllowsArbitraryLoads wording, the WebView ignoring native pinning plugins — stated as general practice.
+- Unverified on a device (no device or build in this repo): every *check* in the module — the run-as storage read, the reinstall sign-out, the adb/simctl deep-link probes, an external link leaving the app, the proxy refusal under a pin set, and the unzip-and-grep of a release artefact.
+- A secondary search reported a 2026 Capacitor advisory on remote content at the app origin; not verified at its source, so the module does not cite it.
+- dependency-security still names web-security as bundle-secret owner and does not point to mobile-security: dependency-security.md is outside this phase's file list.
+
+**Backlog candidates:** None.
+
+**For Phase 3:** Last phase: the unit is ready for /esq:review. The release (./scripts/update.sh) and the SessionStart confirmation in a Capacitor project are the plan's (user) rollout.
