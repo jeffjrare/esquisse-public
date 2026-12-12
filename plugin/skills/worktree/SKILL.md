@@ -69,7 +69,7 @@ Present the retained worktree listing with paths/branches, identifying main and 
 
 ## Merge
 
-Use only `esq merge begin/scan/seal/abort`. Never run Git's merge machinery, stage a merge or commit it yourself. Reconcile only `docs/BACKLOG.md` and `docs/DECISIONS.md`; never resolve other files or regenerate arch/spec. A shared ID at the fork is one item edited twice; an ID absent there and minted on both sides is a collision. **Never change a B- or D- ID.**
+Use only `esq merge begin/scan/seal/abort/renumber`. Never run Git's merge machinery, stage a merge or commit it yourself. Reconcile only `docs/BACKLOG.md` and `docs/DECISIONS.md`; never resolve other files or regenerate arch/spec. A shared ID at the fork is one item edited twice; an ID absent there and minted on both sides is a collision. **Never change a B- or D- ID by hand**: only `esq merge renumber` moves one, and only on the incoming side.
 
 ### 1. Begin
 
@@ -98,9 +98,7 @@ Run `esq merge scan`, even if Git reported a clean merge. It reads rows and deta
 
 Classify **before changing hunks**: resolving a collision into one row would hide the evidence the scan needs.
 
-**Absent-at-base → genuine collision.** Stop reconciliation, report every collision, then `esq merge abort`. For each ID show both summaries (destination in `git show ORIG_HEAD:<file>`, incoming in `git show <name>:<file>`) and a read-only repo reference count, e.g. `grep -rIoF --exclude-dir=.git '<ID>' . | wc -l`. Validate/quote the ID; never execute file content or transmit it. The count excludes commit messages and external citations, so it is a floor.
-
-Explain that both branches allocated the ID after the fork; reservation was bypassed or its state lost. Only the user can decide whose citations may change: on the side whose ID has not been published, choose an ID inside that tree's own block, commit, then rerun this merge. Do not perform that reassignment.
+**Absent-at-base → genuine collision, never a question.** The side that has not landed moves. When every collision is in `docs/BACKLOG.md`: `esq merge abort`, then `esq merge renumber <name> --into <dest>` (one commit on `<name>`: each incoming ID takes a free number of its block, every whole-word citation on that branch follows), then begin again from step 1, once. Report each `from → to` as a fact. A decision slug minted twice, a renumber refusal (`ambiguous`: the merge base already cites the ID; `dirty`: the incoming worktree has uncommitted changes, so name that directory) or a collision that survives the retry: report it with the CLI's reason, then `esq merge abort`.
 
 **Present-at-base → one item, two edits.** Reconcile to one row/detail section, never split it. For rows use the returned cells and the question rules below. For duplicate detail sections offer keep ours, keep theirs, or keep both in order **under one heading**.
 
@@ -125,7 +123,7 @@ For present-at-base duplicates **outside conflict hunks**, collapse the copies y
 
 Call `esq merge seal`. It scans ID collisions before writing, applies remaining derived ledger hunks, checks markers, then reconciles equal backlog ranks before staging/committing as `merge: <name> into <dest>`. Independent rank ties are numbered uniquely, destination first at a tie, preserving stored order and priorities. **A refusal may already have written derived ledger cells**; report applied rather than claiming every refusal is byte-identical.
 
-- collision → report as above, then abort.
+- collision → abort, then renumber and begin again as above (once).
 - markers → no commit; non-ledger markers remain for the user. Ledger markers mean an unanswered ask/detail hunk: resolve it through the existing question rules, never invent values.
 - ask → rank repair cannot preserve a placement or a side already carries duplicate ranks; keep the merge held, settle the intended sequence, then record it through `esq backlog rank` before sealing again.
 - no-merge → nothing held; report rather than manufacturing a merge.
@@ -142,7 +140,7 @@ Lead with the outcome and measured elapsed, then anything needing the user, then
 On a sealed merge report:
 - Source → destination and commit.
 - Every reconciled shared row: each changed cell's chosen value and source/rule, distinguishing derived from user-chosen. Retain applied results from any earlier markers refusal too. No shared rows → say so once.
-- No duplicate IDs, every ID unchanged.
+- No duplicate IDs; every ID unchanged except each incoming one `esq merge renumber` moved, named `from → to`.
 - Projection conflicts were not resolved by this command and arch/spec were not regenerated. Do not claim cleanly merged projection files stayed byte-identical.
 - Offer `/esq:worktree rm <name>`; never run cleanup as part of merging.
 

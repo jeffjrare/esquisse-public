@@ -5,6 +5,7 @@
 
 | # | Date | Scope | Topic | Décision | Statut |
 |---|------|-------|-------|----------|--------|
+| D-the-unlanded-side-takes-a-new-number | 2026-12-12 | func | ledgers | `reserve-id` mints above the highest ID of its block on every local and remote-tracking ref. When a collision still reaches a merge, `esq merge renumber <branch> --into <dest>` gives each incoming backlog ID the next free number of its block and rewrites every whole-word citation on the incoming branch in one commit; `esq merge land` and `/esq:worktree merge` call it once and begin the merge again. It refuses when the merge base already cites the ID, or when the incoming branch is checked out dirty. A decision slug minted twice still refuses. | Active |
 | D-security-audit-resumes-from-a-backlog-row | 2026-12-08 | arch | review | Unreached groups are written to the brief's `## Coverage` and to one Open backlog row `Security audit — not yet covered: <tokens>` sourced `review: audit@<hash>`, which `esq review audit-scope` returns as the resume point; a resumed run sets it Done. | Active |
 | D-security-audit-target-is-audit-at-hash | 2026-12-08 | arch | review | An audit brief's Source is `/esq:review on audit@<40-hex HEAD>, <date>`; esq brief plan answers {plan: null, range: null, audit: <hash>}, and /esq:fix re-reviews `<audit>..<last fix>`. | Active |
 | D-codex-is-the-only-adversary | 2026-12-07 | arch | adversary | Only Codex (ESQ_CODEX=on) remains a provider of adversary.mjs and of /esq:plan, /esq:ideas, /esq:review and /esq:grill; agy, ESQ_GEMINI, agy-readonly.json, the Gemini probe, its tests and its 120 KB diff cap are deleted, and no shipped file or user doc names Gemini. | Active |
@@ -6133,3 +6134,17 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** Gained resumption that survives brief deletion and appears in the user's queue; accepted the record living in two places (dated brief section, live row).
 **Conséquences:** The row summary prefix is a parsed format pinned in CONFORMANCE P-05; coverage is not invalidated per file change — a run with no open row audits every group.
 **Alternatives rejetées:** Resume from the newest audit brief's `## Coverage` (Codex counter-plan; needs fix to keep emptied briefs and a retirement rule); per-dependency coverage invalidation (speculative).
+
+## D-the-unlanded-side-takes-a-new-number — A backlog ID minted on both branches is renumbered on the side that has not landed
+
+**Scope:** func
+**Topic:** ledgers
+**Date:** 2026-12-12
+**Statut:** Active
+
+**Contexte:** Two branches switched in one checkout share ID block 0, and `reserve-id` only read the checked-out ledger, so `test` and a shipping unit's branch both minted B-596 on 2026-12-12 (assets-prospection). `esq merge land` and `/esq:worktree merge` then refused and asked the user to renumber one side by hand — a stop whose answer was a rule, not a judgment: an orchestrated `/esq:advance` ended with two merge commands to type and no work landed.
+**Décision:** `reserve-id` mints above the highest ID of its block on every local and remote-tracking ref. When a collision still reaches a merge, `esq merge renumber <branch> --into <dest>` gives each incoming backlog ID the next free number of its block and rewrites every whole-word citation on the incoming branch in one commit; `esq merge land` and `/esq:worktree merge` call it once and begin the merge again. It refuses when the merge base already cites the ID, or when the incoming branch is checked out dirty. A decision slug minted twice still refuses.
+**Raison:** The destination's ID has landed and may be pushed or cited; the incoming ID is cited only from its own unlanded branch, so moving it keeps 'an ID that has landed is never renumbered' whole while removing a stop that only supplied this rule. Reading other refs at mint time removes the common cause.
+**Tradeoff:** Gained landings that never stop on a counter clash; accepted commit messages already written on the incoming branch keeping the old number, and a text rewrite that also reaches code comments citing it on that branch.
+**Conséquences:** Supersedes the 'never reassigned' clause of D-merge-base-decides-shared-row's abort and of D-a-collision-is-reported-before-a-question for backlog IDs (the scan still runs before any ask). `docs/SPEC.md` § merge ('An ID is never changed to resolve a collision') and the ARCHITECTURE ledger row are stale until `/esq:spec` and `/esq:arch` refresh them.
+**Alternatives rejetées:** Keep the stop and only prevent at mint (a collision from a remote branch fetched later, or a ledger edited by hand, would still end the run); renumber the destination side (rewrites IDs already on the shared branch); ask the user which side moves (the answer is always the same).

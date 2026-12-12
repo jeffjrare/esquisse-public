@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { realpathSync } from 'node:fs';
+import { realpathSync, rmSync } from 'node:fs';
 import { appendFile, mkdir, open, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -551,6 +551,57 @@ export async function reserveBlock(directory) {
   }
 }
 
+// Every `docs/BACKLOG.md` a ref of this repository carries — local branches and remote-tracking ones —
+// read as text, one per distinct blob, in three git processes whatever the number of refs. A block
+// keeps two *worktrees* apart, but two branches switched in one checkout share block 0, and each saw
+// only its own copy of the ledger: `test` and a shipping unit's branch both minted B-596 the same
+// afternoon and the landing stopped on it (assets-prospection, 2026-12-12). The other branches' ledgers
+// are what a mint must not collide with, so they are read here. `null` under the CLI's test seam or
+// when git cannot answer — the caller then mints from its own file alone, the historical behavior.
+function refBacklogTexts(top) {
+  if (process.env.NODE_ENV === 'test' && process.env.ESQ_TEST_GIT_ROOT) return null;
+  const tips = gitOut(top, ['for-each-ref', '--format=%(objectname)', 'refs/heads/', 'refs/remotes/']);
+  if (tips === null) return null;
+  const unique = [...new Set(tips.split('\n').filter(Boolean))];
+  if (unique.length === 0) return [];
+  try {
+    const checked = execFileSync('git', ['-C', top, 'cat-file', '--batch-check=%(objectname) %(objecttype)'], {
+      input: `${unique.map((tip) => `${tip}:docs/BACKLOG.md`).join('\n')}\n`, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], maxBuffer: 16 * 1024 * 1024,
+    });
+    const blobs = [...new Set(checked.split('\n').map((line) => /^([0-9a-f]+) blob$/.exec(line)?.[1]).filter(Boolean))];
+    if (blobs.length === 0) return [];
+    const raw = execFileSync('git', ['-C', top, 'cat-file', '--batch'], {
+      input: `${blobs.join('\n')}\n`, stdio: ['pipe', 'pipe', 'ignore'], maxBuffer: 512 * 1024 * 1024,
+    });
+    // `--batch` frames each object as `<oid> <type> <size>\n<size bytes>\n`; the size is in bytes,
+    // which is why the output stays a Buffer until each body is cut out of it.
+    const texts = [];
+    let offset = 0;
+    while (offset < raw.length) {
+      const end = raw.indexOf(0x0a, offset);
+      if (end < 0) break;
+      const header = /^[0-9a-f]+ blob (\d+)$/.exec(raw.subarray(offset, end).toString('utf8'));
+      if (!header) return null;
+      const size = Number(header[1]);
+      texts.push(raw.subarray(end + 1, end + 1 + size).toString('utf8'));
+      offset = end + 1 + size + 1;
+    }
+    return texts;
+  } catch { return null; }
+}
+
+// The highest `B-` number inside [low, high] that any of `texts` holds as a row or a detail heading.
+function highestIdIn(texts, low, high) {
+  let highest = null;
+  for (const text of texts) {
+    for (const match of String(text).matchAll(/^(?:\| *|## *)B-(\d+)(?![A-Za-z0-9-])/gm)) {
+      const id = Number(match[1]);
+      if (id >= low && id <= high && (highest === null || id > highest)) highest = id;
+    }
+  }
+  return highest;
+}
+
 export async function reserveId(root, file) {
   const { table, idColumn } = await backlogTable(file);
   const block = await reserveBlock(root);
@@ -558,6 +609,9 @@ export async function reserveId(root, file) {
   const used = table.rows
     .map((row) => row[idColumn]?.match(/^B-(\d+)$/)?.[1])
     .filter(Boolean).map(Number).filter((id) => id >= low && id <= high);
+  // Above every ID this block already holds on any branch, not only on the checked-out one.
+  const elsewhere = highestIdIn(refBacklogTexts(block.worktree ?? root) ?? [], low, high);
+  if (elsewhere !== null) used.push(elsewhere);
   const next = used.length === 0 ? low : Math.max(...used) + 1;
   if (next > high) throw new Error(`ID block ${low}-${high} is exhausted`);
   return { id: `B-${String(next).padStart(3, '0')}`, block: { low, high }, ...(block.reserved ? { reservedBlock: true } : {}) };
@@ -6268,6 +6322,146 @@ export function mergeAbort(root) {
   }
   return { ...shape, verdict: 'aborted', reason: 'the merge was aborted; the working tree is as it was before it began' };
 }
+
+// git with a stdin and an environment of its own — the temporary index `mergeRenumber` builds its
+// commit in, and the blobs it hashes. Same total shape as `gitRun`.
+function gitWith(root, args, { input, env } = {}) {
+  const result = spawnSync('git', ['-C', root, ...args], { input, env: env ? { ...process.env, ...env } : process.env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (result.error) return { status: null, stdout: '', stderr: String(result.error.message) };
+  return { status: result.status, stdout: result.stdout ?? '', stderr: (result.stderr ?? '').trim() };
+}
+
+// The backlog rows and detail headings of one ledger text, by ID.
+function backlogIdLines(text) {
+  const lines = new Map();
+  for (const line of String(text ?? '').split('\n')) {
+    const id = /^(?:\| *|## *)(B-\d+)(?![A-Za-z0-9-])/.exec(line)?.[1];
+    if (id) lines.set(id, [...(lines.get(id) ?? []), line]);
+  }
+  return lines;
+}
+
+// Two branches that each minted the same `B-` number after their fork used to stop every landing
+// until a human renumbered one side by hand — and the only thing that hand supplied was a rule:
+// **the side that has not landed yet moves.** The destination's ID is already on the shared branch,
+// cited from its plans, its commits and possibly a pushed remote; the incoming branch's ID is cited
+// only from that branch's own commits, so it is not yet a citation key anywhere the destination can
+// see, and renaming it there keeps "an ID that has landed is never renumbered" whole. So this verb
+// does it, as structure: it finds the IDs both ledgers carry as different items and the merge base
+// does not, gives each incoming one the next free number of its own block — free on every branch and
+// remote-tracking ref — rewrites every whole-word occurrence on the incoming branch's tree (row,
+// detail heading, plans, briefs, code comments), and records that as one commit on top of it.
+//
+// It refuses rather than guessing when the ID already appears anywhere in the merge base: an
+// occurrence there could mean either item. It never touches the destination. It builds the commit in
+// a temporary index, so it needs no checkout; a source branch checked out in some worktree is moved
+// with `reset --keep` there, which refuses on uncommitted changes, and is refused first when dirty.
+// Commit messages already written keep the old number — history is never rewritten.
+export function mergeRenumber(root, branch, into) {
+  const shape = { verdict: null, branch: branch ?? null, destination: into ?? null, renumbered: [], commit: null, refuse: false, reason: null };
+  const refuse = (reason, verdict = 'refused', extra = {}) => ({ ...shape, ...extra, verdict, refuse: true, reason });
+  const repository = gitOut(root, ['rev-parse', '--show-toplevel']);
+  if (!repository) return refuse('not inside a git working tree');
+  if (!safeRef(branch)) return refuse('the branch to renumber is not a usable git ref');
+  if (into !== undefined && into !== null && !safeRef(into)) return refuse('the destination is not a usable git ref');
+  if (mergeInProgress(repository)) return refuse('a merge is in progress — abort it first: it holds the tip this would move', 'merge-in-progress');
+  const destination = into ?? (gitOut(repository, ['branch', '--show-current']) || null);
+  if (!destination) return refuse('HEAD is detached and no destination was given');
+  if (destination === branch) return refuse(`${branch} is the destination itself`, 'self');
+  const tip = gitOut(repository, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}^{commit}`]);
+  if (!tip) return refuse(`branch ${branch} does not exist`, 'absent');
+  const destTip = gitOut(repository, ['rev-parse', '--verify', '--quiet', `refs/heads/${destination}^{commit}`]);
+  if (!destTip) return refuse(`destination branch ${destination} does not exist`, 'absent', { destination });
+  const base = gitOut(repository, ['merge-base', tip, destTip]);
+  if (!base) return refuse(`${branch} and ${destination} share no history`, 'refused', { destination });
+
+  const ledger = 'docs/BACKLOG.md';
+  const sourceText = gitOut(repository, ['show', `${tip}:${ledger}`]);
+  const destText = gitOut(repository, ['show', `${destTip}:${ledger}`]);
+  const baseText = gitOut(repository, ['show', `${base}:${ledger}`]);
+  const sourceLines = backlogIdLines(sourceText);
+  const destLines = backlogIdLines(destText);
+  // Minted on both sides, absent at the fork, and not the same lines — the last clause keeps one item
+  // that reached both branches by cherry-pick from being split in two.
+  const ids = [...sourceLines.keys()]
+    .filter((id) => destLines.has(id) && !presentAtBase(baseText, id))
+    .filter((id) => sourceLines.get(id).join('\n') !== destLines.get(id).join('\n'))
+    .sort((a, b) => Number(a.slice(2)) - Number(b.slice(2)));
+  if (ids.length === 0) return { ...shape, destination, verdict: 'none', reason: `no backlog ID was minted on both ${branch} and ${destination}` };
+
+  for (const id of ids) {
+    const seen = gitRun(repository, ['grep', '-q', '-I', '-w', '-F', '-e', id, base, '--']);
+    if (seen.status === 0) return refuse(`${id} already appears in the merge base, so an occurrence on ${branch} could mean either item`, 'ambiguous', { destination });
+    if (seen.status !== 1) return refuse(seen.stderr || `git could not search the merge base for ${id}`, 'refused', { destination });
+  }
+
+  const checkout = worktreeRecords(repository).find((record) => record.branch === branch && !record.prunable) ?? null;
+  if (checkout) {
+    const status = gitOut(checkout.path, ['status', '--porcelain']);
+    if (status !== '') return refuse(`${branch} is checked out at ${checkout.path} with uncommitted changes — commit or stash them there first`, 'dirty', { destination });
+  }
+
+  // Each incoming ID takes the next number of its own block that no branch, remote-tracking ref or
+  // earlier renumbering in this call holds.
+  const witnesses = [...(refBacklogTexts(repository) ?? []), sourceText ?? '', destText ?? ''];
+  const mapping = [];
+  for (const id of ids) {
+    const number = Number(id.slice(2));
+    const low = number < ID_BLOCK_SIZE ? 1 : Math.floor(number / ID_BLOCK_SIZE) * ID_BLOCK_SIZE;
+    const high = number < ID_BLOCK_SIZE ? ID_BLOCK_SIZE - 1 : low + ID_BLOCK_SIZE - 1;
+    const taken = [highestIdIn(witnesses, low, high), ...mapping.map((entry) => Number(entry.to.slice(2))).filter((n) => n >= low && n <= high)].filter((n) => n !== null);
+    const next = taken.length === 0 ? low : Math.max(...taken) + 1;
+    if (next > high) return refuse(`ID block ${low}-${high} is exhausted — no free number to give ${id}`, 'exhausted', { destination });
+    mapping.push({ from: id, to: `B-${String(next).padStart(3, '0')}`, files: [] });
+  }
+
+  const listed = gitWith(repository, ['-c', 'core.quotepath=off', 'grep', '-l', '-z', '-I', '-w', '-F', ...ids.flatMap((id) => ['-e', id]), tip, '--']);
+  if (listed.status !== 0 && listed.status !== 1) return refuse(listed.stderr || `git could not search ${branch}`, 'refused', { destination });
+  const files = listed.stdout.split('\0').filter(Boolean).map((entry) => entry.slice(tip.length + 1));
+  const patterns = mapping.map((entry) => ({ entry, pattern: new RegExp(`(?<![A-Za-z0-9_])${entry.from}(?![A-Za-z0-9_])`, 'g') }));
+
+  const gitDir = gitOut(repository, ['rev-parse', '--absolute-git-dir']);
+  if (!gitDir) return refuse('git could not name its own directory', 'refused', { destination });
+  const index = path.join(gitDir, `esq-renumber-${process.pid}.index`);
+  const env = { GIT_INDEX_FILE: index };
+  try {
+    const step = (args, input) => {
+      const result = gitWith(repository, args, { input, env });
+      if (result.status !== 0) throw new Error(result.stderr || `git ${args[0]} failed`);
+      return result.stdout.trim();
+    };
+    step(['read-tree', tip]);
+    for (const file of files) {
+      const mode = /^(\d+) blob /.exec(step(['ls-tree', tip, '--', file]))?.[1];
+      if (!mode) continue;
+      const read = gitWith(repository, ['cat-file', 'blob', `${tip}:${file}`]);
+      if (read.status !== 0) throw new Error(read.stderr || `git could not read ${file}`);
+      let text = read.stdout;
+      for (const { entry, pattern } of patterns) {
+        if (pattern.test(text)) entry.files.push(file);
+        pattern.lastIndex = 0;
+        text = text.replace(pattern, entry.to);
+      }
+      const blob = step(['hash-object', '-w', '--stdin'], text);
+      step(['update-index', '--cacheinfo', `${mode},${blob},${file}`]);
+    }
+    const tree = step(['write-tree']);
+    const message = `backlog: renumber ${mapping.map((entry) => `${entry.from} → ${entry.to}`).join(', ')}\n\n${mapping.length === 1 ? 'This ID was' : 'These IDs were'} also minted on ${destination} after the fork; the side that has not landed takes a new number.`;
+    const made = gitWith(repository, ['commit-tree', tree, '-p', tip, '-m', message], { env });
+    if (made.status !== 0) throw new Error(made.stderr || 'git commit-tree failed');
+    const sha = made.stdout.trim();
+    const moved = checkout
+      ? gitRun(checkout.path, ['reset', '--keep', sha])
+      : gitRun(repository, ['update-ref', '-m', 'esq merge renumber', `refs/heads/${branch}`, sha, tip]);
+    if (moved.status !== 0) return refuse(moved.stderr || `could not move ${branch} to the renumbering commit`, 'refused', { destination });
+    return { ...shape, destination, verdict: 'renumbered', renumbered: mapping, commit: sha, reason: `${mapping.map((entry) => `${entry.from} → ${entry.to}`).join(', ')} on ${branch}, in ${new Set(mapping.flatMap((entry) => entry.files)).size} file(s)` };
+  } catch (error) {
+    return refuse(error.message, 'refused', { destination });
+  } finally {
+    rmSync(index, { force: true });
+  }
+}
+
 // The line a human runs when the landing did not happen. Every refusal below carries one: a user
 // whose runs never land has to be able to finish by hand from the line they were given, and the
 // plan's own risk note makes a bare reason with no next step a defect rather than a detail.
@@ -6300,7 +6494,7 @@ export async function mergeLand(root, planPath) {
   const shape = {
     verdict: null, landed: false, plan: planPath ?? null, branch: null, destination: null,
     site: null, cwd: null,
-    mergeBase: null, conflicts: [], asks: [], collisions: [], applied: [], commit: null,
+    mergeBase: null, conflicts: [], asks: [], collisions: [], renumbered: [], applied: [], commit: null,
     refuse: false, reason: null, command: null,
   };
   const repository = gitOut(root, ['rev-parse', '--show-toplevel']);
@@ -6352,7 +6546,7 @@ export async function mergeLand(root, planPath) {
   // inherits it and none can print a bare line that repeats this run's own location failure.
   const cwd = site.verdict === 'worktree' ? site.path : null;
 
-  const held = mergeBegin(mergeRoot, branch, origin);
+  let held = mergeBegin(mergeRoot, branch, origin);
   // `begin` checks every precondition against refs before HEAD moves, so its six refusal verdicts —
   // `dirty`, `absent`, `self`, `up-to-date`, `merge-in-progress`, `refused` — arrive here as no-ops
   // already. They keep their own verdict and reason; `land` only adds what did not happen and how a
@@ -6361,16 +6555,21 @@ export async function mergeLand(root, planPath) {
   // second `land` of the same branch.
   if (held.refuse) return refuse(held.verdict, held.reason, { branch, destination: held.destination ?? origin, site, cwd });
 
-  const carrying = { branch, destination: held.destination, site, cwd, mergeBase: held.mergeBase };
+  // Whether the *first* begin moved HEAD: a retried begin starts on the destination already, and the
+  // branch to put back is still the one this landing started on.
+  const switched = held.switched;
+  let renumbered = [];
+  const carrying = () => ({ branch, destination: held.destination, site, cwd, mergeBase: held.mergeBase, renumbered });
   // Undo everything `begin` did, HEAD included. `git merge --abort` restores the tree and index; the
   // switch back is what makes the refusal a no-op for the caller rather than only for the repository.
   // It restores the branch of the tree the merge was *held in* — which is `mergeRoot`, not the caller's
   // checkout: reading `startedOn` from the invoking directory would put the wrong branch back, in the
-  // wrong tree, on the path whose whole promise is that it changed nothing.
+  // wrong tree, on the path whose whole promise is that it changed nothing. A renumbering commit
+  // already made on the source branch stays: it is the one write a refusal keeps, and it is reported.
   const abort = (verdict, reason, extra = {}) => {
     mergeAbort(mergeRoot);
-    if (held.switched && startedOn) gitRun(mergeRoot, ['switch', '--', startedOn]);
-    return refuse(verdict, reason, { ...carrying, ...extra });
+    if (switched && startedOn) gitRun(mergeRoot, ['switch', '--', startedOn]);
+    return refuse(verdict, reason, { ...carrying(), ...extra });
   };
 
   // A file outside the ledgers is never a rule's to settle — it has no schema, no ladder and no ID.
@@ -6384,14 +6583,40 @@ export async function mergeLand(root, planPath) {
   // The scan runs before the questions, because a collision *is* one: two items minted under one
   // number differ in every free-text cell, so reported as an `ask` it would reach the user as
   // "two different values with no documented ordering" and never mention that B-020 is now two items.
-  // The ID fact is both cheaper to explain and the one that must not be answered by reconciling.
   // `seal` scans again before its own first write; this scan is what lets the refusal *abort* rather
   // than leave a held merge behind for nobody.
-  const scanned = await mergeScan(mergeRoot);
-  const collisions = scanned.duplicates.filter((duplicate) => duplicate.classification === 'absent-at-base');
+  //
+  // A backlog collision is not a question either: the side that has not landed moves, and
+  // `mergeRenumber` applies exactly that rule on the source branch, then the merge is begun once more.
+  // Once — a collision that survives its own renumbering is reported, never looped on. A decision
+  // slug minted twice is still refused: a slug is a name someone chose, not a counter.
+  let scanned = await mergeScan(mergeRoot);
+  let collisions = scanned.duplicates.filter((duplicate) => duplicate.classification === 'absent-at-base');
+  if (collisions.length > 0 && collisions.every((collision) => collision.file === 'docs/BACKLOG.md')) {
+    mergeAbort(mergeRoot);
+    const fixed = mergeRenumber(mergeRoot, branch, held.destination);
+    if (fixed.verdict === 'renumbered') {
+      renumbered = fixed.renumbered;
+      held = mergeBegin(mergeRoot, branch, held.destination);
+      if (held.refuse) {
+        if (switched && startedOn) gitRun(mergeRoot, ['switch', '--', startedOn]);
+        return refuse(held.verdict, held.reason, { ...carrying(), destination: held.destination ?? origin });
+      }
+      if (held.conflicts.other.length > 0) {
+        const files = held.conflicts.other;
+        return abort('conflict', `${files.join(', ')} conflicted outside the ledgers — no rule reconciles a file with no schema`, { conflicts: files });
+      }
+      scanned = await mergeScan(mergeRoot);
+      collisions = scanned.duplicates.filter((duplicate) => duplicate.classification === 'absent-at-base');
+    } else {
+      if (switched && startedOn) gitRun(mergeRoot, ['switch', '--', startedOn]);
+      const ids = [...new Set(collisions.map((collision) => collision.id))];
+      return refuse('collision', `${ids.join(', ')} ${ids.length === 1 ? 'was' : 'were'} minted on both sides and absent at the merge base, and renumbering the incoming side was refused: ${fixed.reason}`, { ...carrying(), collisions });
+    }
+  }
   if (collisions.length > 0) {
     const ids = [...new Set(collisions.map((collision) => collision.id))];
-    return abort('collision', `${ids.join(', ')} ${ids.length === 1 ? 'was' : 'were'} minted on both sides and absent at the merge base — two items under one ID; no ID is ever reassigned to make that go away`, { collisions });
+    return abort('collision', `${ids.join(', ')} ${ids.length === 1 ? 'was' : 'were'} minted on both sides and absent at the merge base — two items under one ID${renumbered.length > 0 ? ' even after the incoming backlog IDs were renumbered' : ''}`, { collisions });
   }
 
   // The first `ask` stops the landing. Two sessions editing one row's free text is ordinary, and the
@@ -6414,7 +6639,7 @@ export async function mergeLand(root, planPath) {
   // must be run in, and a successful landing hands back no command. `site` stays, because where the
   // merge commit was made is a fact the report owes its reader.
   return {
-    ...shape, ...carrying, cwd: null, verdict: 'landed', landed: true,
+    ...shape, ...carrying(), cwd: null, verdict: 'landed', landed: true,
     applied: sealed.applied, commit: sealed.commit,
     reason: sealed.reason,
   };
@@ -7242,7 +7467,7 @@ export async function main(args) {
   // autonomous landing, and a user typing `/esq:worktree merge` is the authority; `scan` writes
   // nothing at all.
   if (group === 'merge') {
-    const usage = 'usage: esq merge <begin <branch> [--into <dest>]|scan|seal|abort|land --plan <plan-path>>';
+    const usage = 'usage: esq merge <begin <branch> [--into <dest>]|scan|seal|abort|renumber <branch> [--into <dest>]|land --plan <plan-path>>';
     // `begin` is the attended verb and takes the two refs from its caller. `land` takes none: both
     // of its refs come from the plan header it is pointed at, in-process, so no caller can aim an
     // unattended landing anywhere the plan does not name.
@@ -7269,6 +7494,8 @@ export async function main(args) {
       result = await mergeSeal(root);
     } else if (action === 'abort' && rest.length === 0) {
       result = mergeAbort(root);
+    } else if (action === 'renumber') {
+      result = mergeRenumber(root, ...branchAndInto());
     } else {
       throw new Error(usage);
     }
@@ -7392,5 +7619,5 @@ export async function main(args) {
     process.stdout.write(renderTelemetrySummary(summary));
     return;
   }
-  throw new Error('usage: esq <state [--rows [B-NNN,…]]|next-phase <plan> [--context|--preflight]|branch check <plan> [--at <full-commit>]|branch resolve <slug>|brief depth <plan-or-fixes-brief> (the corrective generation, and whether another round may be opened)|brief plan <fixes-brief> (the plan a corrective brief corrects, validated against its Source:)|brief pending (the briefs under docs/plans that no plan has consumed yet)|backlog reserve-id|backlog reserve-block [worktree-path]|backlog set-status <B-NNN> <status> [--by <slug>|--reason <text>] [--resolution <text>]|backlog add --type <type> --summary <text> --source <text> --concern <concern> --layer <app|infra>|backlog set-pri <B-NNN> <pri>|backlog set-concern <B-NNN>[,<B-NNN>…] <concern>|backlog set-layer <B-NNN>[,<B-NNN>…] <app|infra|none>|backlog set-type <B-NNN>[,<B-NNN>…] <bug|debt|idea|improvement|todo>|backlog distribution [backlog] (open rows by concern × layer and type, and whether the head of the queue is short on user value; read-only)|backlog rank --order <B-NNN…> (the whole open sequence)|backlog rank --order [<B-NNN…>] --lens (the head; the rest by the roadmap tiers)|backlog rank <B-NNN> --after|--before <B-NNN>|--last (one placement)|decisions add <json|-> (one entry or an array: slug, title, scope, topic, context, decision, reason, tradeoff, consequences, alternatives, [date], [fondement])|lessons add <json|-> (one lesson {kind, cue, paths, body, source, fix, confidence, [checkable], [date]} or fact {kind, cue, paths, body, commit, [date]})|lessons match <path…>|--paths <file>|- (the matched cues, at most 6)|lessons show <L-id…>|expertise match [--all] <path…>|--paths <file>|- (the expertise modules those paths touch, each with its file and age; --all every module, with the stack packages that show it in use)|expertise read <esq:name|name> [<id>…] (the chosen sections of one module; no ids, the whole module)|plan append-log|plan resolve-block <plan> [--confirm <json>]|plan probe <plan> [--paths <file>|-] (which phase of the plan touches each path)|plan record-verification <plan> --confirm <json>|plan set-reviewed <plan> <full-commit>|plan abandon <plan> --reason <text>|gate verify [--unit] <plan-path> [--workers-moved]|review scope <plan-or-range> [--full] (a plan, or `<A>..<B>` for a change with no plan)|review adversary-diff <base> <head> (the filtered, capped diff an opted-in Codex review is sent, written under the git dir)|review audit-scope (the pinned HEAD, the uncommitted paths and the open resume rows a whole-repository security audit reads; read-only)|apply route <do-string>… (which of apply, relay or stop a chosen decision earns)|projections|projection outline <spec|arch> [--paths <file>|-] [--upto <commit>] (the heading tree, the cost of each subtree, and the freshness)|projection read <spec|arch> [<id>…] (the chosen sections, history comments stripped)|standards [--json] (the standards referent a stated constraint is arbitrated against — a project docs/STANDARDS.md resolved over the plugin default)|evidence [--json]|merge begin <branch> [--into <dest>]|merge scan|merge seal|merge abort|merge land --plan <plan-path>|stack (the reference stack of the user: $ESQ_STACK, else ${XDG_CONFIG_HOME:-~/.config}/esq/stack.md, its text and findings; read-only)|roadmap refresh [--write] [--date YYYY-MM-DD] (the generated state spans and the Shipped eviction of docs/ROADMAP.md; read-only without --write, never commits)|intake inventory (the imported spec docs under docs/ esq does not own: headings, codes defined and cited, links, and whether intake is pending; read-only)|release init <json|-> (the store-release ledger docs/RELEASES.md)|release import <legacy-ledger>|release record <store> <version> <state> [--build N] [--commit SHA] [--date YYYY-MM-DD] [--note text]|release status [--at <commit>] [--merge <commit>] (per store: live, in review, held, the batch since its live commit, owed checks and review holds; facts only)|release notes-check <file> (the notes file of a cut: locales, store limits, no Markdown, HTML or internal references)|release bump <version> (the version in the JSON Version file, above the highest version of every store)|release owe <plan> <n> (a (store) rollout step, owed on the next store build)|release settle <S-id> --observed <text>|validate|telemetry summary [--all] [--since <YYYY-MM-DD>] [--json] [--rows] [file…]>');
+  throw new Error('usage: esq <state [--rows [B-NNN,…]]|next-phase <plan> [--context|--preflight]|branch check <plan> [--at <full-commit>]|branch resolve <slug>|brief depth <plan-or-fixes-brief> (the corrective generation, and whether another round may be opened)|brief plan <fixes-brief> (the plan a corrective brief corrects, validated against its Source:)|brief pending (the briefs under docs/plans that no plan has consumed yet)|backlog reserve-id|backlog reserve-block [worktree-path]|backlog set-status <B-NNN> <status> [--by <slug>|--reason <text>] [--resolution <text>]|backlog add --type <type> --summary <text> --source <text> --concern <concern> --layer <app|infra>|backlog set-pri <B-NNN> <pri>|backlog set-concern <B-NNN>[,<B-NNN>…] <concern>|backlog set-layer <B-NNN>[,<B-NNN>…] <app|infra|none>|backlog set-type <B-NNN>[,<B-NNN>…] <bug|debt|idea|improvement|todo>|backlog distribution [backlog] (open rows by concern × layer and type, and whether the head of the queue is short on user value; read-only)|backlog rank --order <B-NNN…> (the whole open sequence)|backlog rank --order [<B-NNN…>] --lens (the head; the rest by the roadmap tiers)|backlog rank <B-NNN> --after|--before <B-NNN>|--last (one placement)|decisions add <json|-> (one entry or an array: slug, title, scope, topic, context, decision, reason, tradeoff, consequences, alternatives, [date], [fondement])|lessons add <json|-> (one lesson {kind, cue, paths, body, source, fix, confidence, [checkable], [date]} or fact {kind, cue, paths, body, commit, [date]})|lessons match <path…>|--paths <file>|- (the matched cues, at most 6)|lessons show <L-id…>|expertise match [--all] <path…>|--paths <file>|- (the expertise modules those paths touch, each with its file and age; --all every module, with the stack packages that show it in use)|expertise read <esq:name|name> [<id>…] (the chosen sections of one module; no ids, the whole module)|plan append-log|plan resolve-block <plan> [--confirm <json>]|plan probe <plan> [--paths <file>|-] (which phase of the plan touches each path)|plan record-verification <plan> --confirm <json>|plan set-reviewed <plan> <full-commit>|plan abandon <plan> --reason <text>|gate verify [--unit] <plan-path> [--workers-moved]|review scope <plan-or-range> [--full] (a plan, or `<A>..<B>` for a change with no plan)|review adversary-diff <base> <head> (the filtered, capped diff an opted-in Codex review is sent, written under the git dir)|review audit-scope (the pinned HEAD, the uncommitted paths and the open resume rows a whole-repository security audit reads; read-only)|apply route <do-string>… (which of apply, relay or stop a chosen decision earns)|projections|projection outline <spec|arch> [--paths <file>|-] [--upto <commit>] (the heading tree, the cost of each subtree, and the freshness)|projection read <spec|arch> [<id>…] (the chosen sections, history comments stripped)|standards [--json] (the standards referent a stated constraint is arbitrated against — a project docs/STANDARDS.md resolved over the plugin default)|evidence [--json]|merge begin <branch> [--into <dest>]|merge scan|merge seal|merge abort|merge renumber <branch> [--into <dest>] (gives each backlog ID minted on both sides a free number, on the side that has not landed)|merge land --plan <plan-path>|stack (the reference stack of the user: $ESQ_STACK, else ${XDG_CONFIG_HOME:-~/.config}/esq/stack.md, its text and findings; read-only)|roadmap refresh [--write] [--date YYYY-MM-DD] (the generated state spans and the Shipped eviction of docs/ROADMAP.md; read-only without --write, never commits)|intake inventory (the imported spec docs under docs/ esq does not own: headings, codes defined and cited, links, and whether intake is pending; read-only)|release init <json|-> (the store-release ledger docs/RELEASES.md)|release import <legacy-ledger>|release record <store> <version> <state> [--build N] [--commit SHA] [--date YYYY-MM-DD] [--note text]|release status [--at <commit>] [--merge <commit>] (per store: live, in review, held, the batch since its live commit, owed checks and review holds; facts only)|release notes-check <file> (the notes file of a cut: locales, store limits, no Markdown, HTML or internal references)|release bump <version> (the version in the JSON Version file, above the highest version of every store)|release owe <plan> <n> (a (store) rollout step, owed on the next store build)|release settle <S-id> --observed <text>|validate|telemetry summary [--all] [--since <YYYY-MM-DD>] [--json] [--rows] [file…]>');
 }

@@ -129,8 +129,8 @@ A project without that file sees none of this: every call below is chained behin
 
 ## Read the merge result
 
-- Success: exit 0, `landed: true`, commit, destination and site.
-- Refusal: exit 1, `landed: false`, verdict, reason and, when safe refs are known, command. Verdicts include plan, legacy, unsafe, destination, dirty, absent, self, up-to-date, merge-in-progress, conflict, collision, ask, markers and refused.
+- Success: exit 0, `landed: true`, commit, destination and site. A non-empty `renumbered` means a backlog ID both branches minted after the fork was given a free number on the incoming branch, before the merge (one `backlog: renumber` commit there): report each `from → to` as one Facts line, never as a question.
+- Refusal: exit 1, `landed: false`, verdict, reason and, when safe refs are known, command. Verdicts include plan, legacy, unsafe, destination, dirty, absent, self, up-to-date, merge-in-progress, conflict, collision, ask, markers and refused. A collision verdict is what remains after the primitive's own renumbering: a decision slug minted twice, or a backlog ID it could not move (its reason says why).
 - Up-to-date and legacy are no-ops, not failures. Destination can become unusable during verification; the primitive checks it again.
 - Relay command **verbatim**. If cwd is non-null, both ask and Next must say `in <cwd>: <command>`. Never invent a merge line, echo unsafe refs or repair missing authority to manufacture a command. A missing/unsafe-header refusal with command null reports the field to correct.
 - The primitive aborts refused landings and restores the merge checkout's starting branch. Never retry it, resolve an ask/collision, stage a merge or run Git merge machinery yourself. The separate backlog commit, if any, remains.

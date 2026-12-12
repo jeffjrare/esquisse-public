@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { derive, mergeAbort, mergeBegin, mergeLand, mergeScan, mergeSeal, state, validate } from '../../plugin/lib/cli.mjs';
+import { derive, mergeAbort, mergeBegin, mergeLand, mergeRenumber, mergeScan, mergeSeal, reserveId, state, validate } from '../../plugin/lib/cli.mjs';
 
 // Real git, in throwaway repositories, for the reason `ship.test.mjs` gives: these verbs are claims
 // about git's own state — whether MERGE_HEAD is alive, what `merge-base` says, what an abort restores
@@ -963,25 +963,43 @@ test('land aborts on the first ask, a non-ledger conflict and a minted-twice ID 
   assert.equal(await readFile(path.join(source, 'src/app.txt'), 'utf8'), 'main\n');
   assert.equal(mergeHead(source), null);
 
-  // Two items minted under one number. `seal` refuses on this too; `land` reaches it first so the
-  // refusal can abort, and no ID is reassigned to make it go away.
+  // Two items minted under one number in the backlog. `seal` refuses on this; `land` reaches it first,
+  // and lands anyway: the incoming side, which has not landed, takes the next free number.
   const minted = await forked({
     seed: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared'), [PLAN]: planFile('featB', 'main') },
-    onBranch: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared', 'B-020 | med | Open | featB item') },
-    onMain: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared', 'B-020 | med | Open | main item') },
+    onBranch: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared', 'B-020 | med | Open | featB item'), 'docs/plans/featB.md': 'Delivers B-020, not B-0200.\n' },
+    onMain: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared', 'B-020 | med | Open | main item'), 'docs/plans/main.md': 'Delivers B-020.\n' },
   });
-  const mintedBefore = snapshot(minted);
-  const refusedMint = await mergeLand(minted, PLAN);
+  const landedMint = await mergeLand(minted, PLAN);
+  assert.equal(landedMint.verdict, 'landed', landedMint.reason);
+  assert.deepEqual(landedMint.renumbered.map((entry) => [entry.from, entry.to, entry.files.sort()]), [['B-020', 'B-021', ['docs/BACKLOG.md', 'docs/plans/featB.md']]]);
+  assert.equal(await readFile(path.join(minted, 'docs/plans/featB.md'), 'utf8'), 'Delivers B-021, not B-0200.\n');
+  assert.equal(await readFile(path.join(minted, 'docs/plans/main.md'), 'utf8'), 'Delivers B-020.\n');
+  const mergedBacklog = await readFile(path.join(minted, 'docs/BACKLOG.md'), 'utf8');
+  assert.match(mergedBacklog, /^\| B-020 \| med \| Open \| main item \|$/m);
+  assert.match(mergedBacklog, /^\| B-021 \| med \| Open \| featB item \|$/m);
+  assert.equal(git(minted, 'log', '-1', '--format=%s', 'featB'), 'backlog: renumber B-020 → B-021');
+  assert.equal(git(minted, 'branch', '--show-current'), 'main');
+  assert.equal(git(minted, 'status', '--porcelain'), '');
+
+  // A decision slug minted twice is still a collision: a slug is a name, not a counter.
+  const slug = await forked({
+    seed: { 'docs/DECISIONS.md': '| # | Date |\n|---|---|\n', [PLAN]: planFile('featB', 'main') },
+    onBranch: { 'docs/DECISIONS.md': '| # | Date |\n|---|---|\n| D-same | featB |\n' },
+    onMain: { 'docs/DECISIONS.md': '| # | Date |\n|---|---|\n| D-same | main |\n' },
+  });
+  const slugBefore = snapshot(slug);
+  const refusedMint = await mergeLand(slug, PLAN);
   assert.equal(refusedMint.verdict, 'collision');
-  assert.match(refusedMint.reason, /B-020 was minted on both sides/);
+  assert.match(refusedMint.reason, /D-same was minted on both sides/);
   assert.equal(refusedMint.command, '/esq:worktree merge featB into main');
-  assert.deepEqual(refusedMint.collisions.map((collision) => [collision.id, collision.classification]), [['B-020', 'absent-at-base']]);
+  assert.deepEqual(refusedMint.collisions.map((collision) => [collision.id, collision.classification]), [['D-same', 'absent-at-base']]);
   // The two rows also differ in every free-text cell, so the collision is reported *ahead* of the
-  // `ask` it would otherwise arrive as: "no documented ordering for Summary" never mentions that
-  // B-020 is now two items, and reconciling that cell is precisely the wrong answer.
+  // `ask` it would otherwise arrive as.
   assert.deepEqual(refusedMint.asks, []);
-  assert.deepEqual(snapshot(minted), mintedBefore);
-  assert.equal(mergeHead(minted), null);
+  assert.deepEqual(refusedMint.renumbered, []);
+  assert.deepEqual(snapshot(slug), slugBefore);
+  assert.equal(mergeHead(slug), null);
 
   // A conflicted detail section is prose: no row, no rule, and `seal`'s marker refusal is what stops
   // it. `land` turns that refusal into an abort, so nothing is left held here either.
@@ -999,7 +1017,7 @@ test('land aborts on the first ask, a non-ledger conflict and a minted-twice ID 
   assert.equal(mergeHead(section), null);
   assert.equal(await readFile(path.join(section, 'docs/BACKLOG.md'), 'utf8'), `${backlog('B-001 | med | Planned | shared')}\n## B-001 — the item\n\nmain prose\n`);
 
-  for (const root of [asked, source, minted, section]) await rm(root, { recursive: true, force: true });
+  for (const root of [asked, source, minted, slug, section]) await rm(root, { recursive: true, force: true });
 });
 
 test('land over the binary: exit 0 when it lands, 1 on every refusal, 2 on usage', async () => {
@@ -1171,4 +1189,59 @@ test('collision repair reads a row whose Summary escapes a pipe as open, and kee
   const text = await readFile(path.join(root, 'docs/BACKLOG.md'), 'utf8');
   assert.match(text, /^\| B-002 \|.*\| 400 \| read `a \\\| b` or a \\\| b \| manual \|.*\| Open \|$/m, text);
   assert.equal((await validate(root)).valid, true);
+});
+
+test('renumber moves only the incoming side, refuses an ID the merge base already cites, and moves a checked-out branch in place', async (t) => {
+  // Cited at the fork: an occurrence on featB could mean either item, so nothing is guessed.
+  const cited = await forked({
+    seed: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared'), 'docs/notes.md': 'B-020 is next\n' },
+    onBranch: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared', 'B-020 | med | Open | featB item') },
+    onMain: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared', 'B-020 | med | Open | main item') },
+  });
+  const featBBefore = git(cited, 'rev-parse', 'featB');
+  const refused = mergeRenumber(cited, 'featB', 'main');
+  assert.equal(refused.verdict, 'ambiguous');
+  assert.equal(refused.refuse, true);
+  assert.equal(git(cited, 'rev-parse', 'featB'), featBBefore);
+
+  // Nothing minted twice: a no-op that says so.
+  const plain = await forked({
+    seed: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared') },
+    onBranch: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared', 'B-002 | med | Open | featB item') },
+  });
+  assert.equal(mergeRenumber(plain, 'featB', 'main').verdict, 'none');
+
+  // featB checked out in a linked worktree: the commit lands there with `reset --keep`, and the
+  // next free number skips one a third branch already holds.
+  const linked = await forked({
+    seed: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared') },
+    onBranch: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared', 'B-020 | med | Open | featB item') },
+    onMain: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared', 'B-020 | med | Open | main item') },
+  });
+  git(linked, 'branch', 'other', 'main');
+  git(linked, 'switch', '-q', 'other');
+  await write(linked, 'docs/BACKLOG.md', backlog('B-001 | med | Open | shared', 'B-020 | med | Open | main item', 'B-021 | med | Open | other item'));
+  commit(linked, 'other');
+  git(linked, 'switch', '-q', 'main');
+  const tree = `${linked}-featB`;
+  t.after(async () => { await rm(tree, { recursive: true, force: true }); });
+  git(linked, 'worktree', 'add', '-q', tree, 'featB');
+  const moved = mergeRenumber(linked, 'featB', 'main');
+  assert.equal(moved.verdict, 'renumbered', moved.reason);
+  assert.deepEqual(moved.renumbered.map((entry) => [entry.from, entry.to]), [['B-020', 'B-022']]);
+  assert.equal(git(tree, 'rev-parse', 'HEAD'), moved.commit);
+  assert.equal(git(tree, 'status', '--porcelain'), '');
+  assert.match(await readFile(path.join(tree, 'docs/BACKLOG.md'), 'utf8'), /^\| B-022 \| med \| Open \| featB item \|$/m);
+
+  for (const root of [cited, plain, linked]) await rm(root, { recursive: true, force: true });
+});
+
+test('reserve-id in one checkout skips a number another branch already minted', async () => {
+  const root = await forked({
+    seed: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared') },
+    onBranch: { 'docs/BACKLOG.md': backlog('B-001 | med | Open | shared', 'B-002 | med | Open | featB item') },
+  });
+  // On main, whose own ledger stops at B-001, featB's B-002 is still taken.
+  assert.equal((await reserveId(root, path.join(root, 'docs/BACKLOG.md'))).id, 'B-003');
+  await rm(root, { recursive: true, force: true });
 });
