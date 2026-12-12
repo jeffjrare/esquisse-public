@@ -21,7 +21,7 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 ### security-expertise
 **covers:** B-230, B-231
 **why now:** two catalog gaps the user named 2026-12-09 (vulnerable dependencies, mobile app security) that change what esq builds into every user's app; the same known-size module shape as batches 1–5 and ai-features-expertise, so it lands whole and cheap right behind it, ahead of units that need a grill or the owner's machine
-**state:** <!-- GENERATED --> not started — B-230 Open [med?]; B-231 Open [med?] <!-- /GENERATED -->
+**state:** <!-- GENERATED --> planned — B-230 Planned (on esq/security-expertise-modules) [med?]; B-231 Planned (on esq/security-expertise-modules) [med?] <!-- /GENERATED -->
 
 ## Next
 
