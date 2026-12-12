@@ -94,3 +94,32 @@ None: scope and order were set by the user (B-230, B-231 filed 2026-12-09; roadm
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-12
+
+**Plan committed at:** d70ab60
+
+**Commits:** 674eec2
+
+**Verified:** 674eec24c3ccfcdabe009aab160b66bf395ce78d
+- `git grep -niE 'tamialog|tamival|events-tracker|goprosperia|prospection|synergie|B-[0-9]{3}|\bD-[a-z]+(-[a-z]+)+' -- plugin/expertise/dependency-security.md`
+- `plugin/bin/esq expertise match backend/package.json pnpm-lock.yaml pnpm-workspace.yaml .github/dependabot.yml .renovaterc.json frontend/src/App.tsx`
+- `grep -nE 'npm ci|npm audit' plugin/expertise/web-security.md`
+- `grep -c 'esq:dependency-security' plugin/skills/review/references/security-audit.md plugin/expertise/web-security.md`
+
+**What got built:** New expertise module plugin/expertise/dependency-security.md (advisory reading, same-day vs routine with three worked cases, frozen installs, minimum release age, install-script allow-lists, scoped transitive overrides, package choice), matched on every manifest, lockfile, workspace/registry and Dependabot/Renovate path with no Stack line; web-security's dependency rule is now a one-line pointer, security-audit.md joins the module whenever a package.json or lockfile is tracked at HEAD, and the README table gains its row while web-security's loses 'audited and locked dependencies'.
+
+**Verification:**
+- (auto) git grep -niE '<project-trace pattern>' -- plugin/expertise/dependency-security.md — no match, exit 1 (file staged intent-to-add so git grep saw it)
+- (auto) plugin/bin/esq expertise match backend/package.json pnpm-lock.yaml pnpm-workspace.yaml .github/dependabot.yml .renovaterc.json frontend/src/App.tsx — esq:dependency-security matched the first five, not App.tsx; unread []
+- (auto) grep -nE 'npm ci|npm audit' plugin/expertise/web-security.md — no match, exit 1
+- (auto) grep -c 'esq:dependency-security' security-audit.md web-security.md — 1 and 2
+- (extra, targeted) ./scripts/check-plugin.sh and ./scripts/check-structure.sh — 26 expertise modules validate, README coverage clean; node --test tests/cli/expertise.test.mjs tests/hooks/session-expertise.test.mjs — 16 pass (1.3 s). Whole ./scripts/audit.sh left to Phase 2, the plan's last phase, which runs it as written.
+
+**Surprises / decisions made during execution:** - Sources and dates checked 2026-12-12: pnpm settings (dependency-resolution: minimumReleaseAge in minutes, default 1440 in pnpm 11, minimumReleaseAgeExclude; build: allowBuilds replaced onlyBuiltDependencies in v11, strictDepBuilds default true, unreviewed builds blocked); npm v12 config (min-release-age in days, default null; allow-scripts / strict-allow-scripts / ignore-scripts) and package.json overrides (nested and version-keyed); OSV-Scanner V2 usage (scan source -L, --recursive); Dependabot options reference (cooldown default-days etc., version updates only, never security updates); Renovate configuration options (minimumReleaseAge as a duration string); OpenSSF Concise Guide for Evaluating Open Source Software. Not checked against a source: the yarn audit/immutable flags and CISA KEV wording, stated as general practice.
+- The plan's Recommendation said pnpm `onlyBuiltDependencies`; pnpm 11 replaced it with `allowBuilds`, so the module names allowBuilds and notes the replacement.
+- dependency-security does not point to esq:mobile-security yet: that module lands in Phase 2 and dependency-security.md is not in Phase 2's file list; web-security stays the named owner of bundle secrets.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** 1. security-audit.md's step-3 join list now ends with a sentence on esq:dependency-security; add esq:mobile-security to the stack/matched list in the preceding sentence. 2. The README table sits alphabetically except the existing deploy-vps/credits-and-abuse order; insert mobile-security after landing-seo. 3. git grep on a new untracked file exits 1 trivially: stage it intent-to-add (git add -N) before the project-trace grep so the check actually reads the file; check-plugin now counts 26 modules, so 27 after mobile-security as the audit step expects.
