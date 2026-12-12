@@ -3313,6 +3313,27 @@ function onwardUnit(repository, origin, headers) {
   return { branch: origin, plans, incomplete, origin: next };
 }
 
+// The plan as this checkout holds it, or — when the file is absent here — as its own branch holds it.
+// A unit inspected from its origin before it lands is the ordinary case: the plan was written on
+// `esq/<slug>`, so the origin's tree has no such file, and a crash there left `/esq:land` no recorded
+// branch to switch to. The home is the one local branch, other than HEAD's, whose copy of this path
+// records that very branch as its `**Branch:**`; none or several → the original ENOENT, unchanged.
+async function planOrHome(repository, absolute, relative, current) {
+  try { return { text: await readText(absolute), elsewhere: false }; }
+  catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    const refs = (gitTry(repository, ['for-each-ref', '--format=%(refname:short)', 'refs/heads']) || '').split('\n');
+    const homes = [];
+    for (const ref of refs) {
+      if (!ref || ref === current || !safeRef(ref)) continue;
+      const text = gitTry(repository, ['show', `refs/heads/${ref}:${relative}`]);
+      if (text && parseBranch(text) === ref) homes.push(text);
+    }
+    if (homes.length !== 1) throw error;
+    return { text: homes[0], elsewhere: true };
+  }
+}
+
 async function branchVerdict(root, planPath) {
   const repository = git(root, ['rev-parse', '--show-toplevel']);
   const file = path.relative(repository, path.resolve(root, planPath)) || planPath;
@@ -3320,7 +3341,8 @@ async function branchVerdict(root, planPath) {
   const dirty = git(repository, ['status', '--porcelain']) !== '';
   // Reported, never routed off by this verdict: the commit every fact below was read against.
   const head = gitTry(repository, ['rev-parse', '--verify', '--quiet', 'HEAD']) || null;
-  const header = await readText(path.resolve(root, planPath));
+  const home = await planOrHome(repository, path.resolve(root, planPath), file, branch);
+  const header = home.text;
   const recorded = parseBranch(header);
   // Reported, never routed off: `origin` is where this plan's work lands, and a consumer that wants
   // that fact should not have to re-open the plan file to get it. Nothing below branches on it except
@@ -3374,7 +3396,9 @@ async function branchVerdict(root, planPath) {
     return verdict('unrecorded', false, `this plan records no **Branch:** field, so it claims nothing — building on ${branch} as before.`);
   }
   if (recorded !== branch) {
-    return verdict('mismatch', true, `this plan records **Branch:** ${recorded}, and HEAD is on ${branch}.`);
+    return verdict('mismatch', true, home.elsewhere
+      ? `this plan exists only on ${recorded}, the **Branch:** it records, and HEAD is on ${branch}.`
+      : `this plan records **Branch:** ${recorded}, and HEAD is on ${branch}.`);
   }
   if (!origin) {
     // Legacy: a plan written before `**Origin:**` existed records a branch but is not a shipping unit.

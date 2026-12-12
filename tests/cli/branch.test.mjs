@@ -292,6 +292,32 @@ test('a recorded branch name is data, never a command', async () => {
   assert.equal(await readFile(sentinel, 'utf8'), 'intact\n');
 });
 
+test('a plan absent from this checkout is read from the one branch that records itself', async () => {
+  // The unit inspected from its origin before it lands: the plan exists only on its own branch.
+  const root = await repo();
+  git(root, 'switch', '-q', '-c', 'esq/x');
+  const file = await plan(root, 'p.md', { branch: 'esq/x', origin: 'main' });
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'plan');
+  git(root, 'switch', '-q', 'main');
+  const verdict = await branchCheck(root, file);
+  assert.equal(verdict.verdict, 'mismatch');
+  assert.equal(verdict.refuse, true);
+  assert.equal(verdict.recorded, 'esq/x');
+  assert.equal(verdict.origin, 'main');
+  assert.equal(verdict.landed, false);
+  assert.match(verdict.reason, /exists only on esq\/x/);
+
+  // A copy on another branch that records some other branch is not a home: the miss stands.
+  const stray = await repo();
+  git(stray, 'switch', '-q', '-c', 'feat-y');
+  const other = await plan(stray, 'q.md', { branch: 'esq/elsewhere', origin: 'main' });
+  git(stray, 'add', '-A');
+  git(stray, 'commit', '-q', '-m', 'plan');
+  git(stray, 'switch', '-q', 'main');
+  await assert.rejects(branchCheck(stray, other), /ENOENT/);
+});
+
 test('branch resolve answers new for a slug that corrects nothing', async () => {
   const root = await repo({ branches: ['feat-x'], checkout: 'feat-x' });
   const answer = await branchResolve(root, 'thing');

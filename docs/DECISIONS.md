@@ -5,6 +5,7 @@
 
 | # | Date | Scope | Topic | Décision | Statut |
 |---|------|-------|-------|----------|--------|
+| D-land-switches-to-the-plans-branch | 2026-12-12 | func | safe-shipping | `esq branch check` reads a plan absent from the checkout from the one other local branch whose copy records that branch as its `**Branch:**`, and answers `mismatch` with `recorded`; none or several → the ENOENT stands. `/esq:land` on `mismatch` over a clean tree runs `git switch <recorded>` itself, once, then reruns its preflight. A dirty tree, a refused switch, a repeated mismatch, `detached` and `owned-elsewhere` still stop. | Active |
 | D-the-unlanded-side-takes-a-new-number | 2026-12-12 | func | ledgers | `reserve-id` mints above the highest ID of its block on every local and remote-tracking ref. When a collision still reaches a merge, `esq merge renumber <branch> --into <dest>` gives each incoming backlog ID the next free number of its block and rewrites every whole-word citation on the incoming branch in one commit; `esq merge land` and `/esq:worktree merge` call it once and begin the merge again. It refuses when the merge base already cites the ID, or when the incoming branch is checked out dirty. A decision slug minted twice still refuses. | Active |
 | D-security-audit-resumes-from-a-backlog-row | 2026-12-08 | arch | review | Unreached groups are written to the brief's `## Coverage` and to one Open backlog row `Security audit — not yet covered: <tokens>` sourced `review: audit@<hash>`, which `esq review audit-scope` returns as the resume point; a resumed run sets it Done. | Active |
 | D-security-audit-target-is-audit-at-hash | 2026-12-08 | arch | review | An audit brief's Source is `/esq:review on audit@<40-hex HEAD>, <date>`; esq brief plan answers {plan: null, range: null, audit: <hash>}, and /esq:fix re-reviews `<audit>..<last fix>`. | Active |
@@ -6148,3 +6149,17 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** Gained landings that never stop on a counter clash; accepted commit messages already written on the incoming branch keeping the old number, and a text rewrite that also reaches code comments citing it on that branch.
 **Conséquences:** Supersedes the 'never reassigned' clause of D-merge-base-decides-shared-row's abort and of D-a-collision-is-reported-before-a-question for backlog IDs (the scan still runs before any ask). `docs/SPEC.md` § merge ('An ID is never changed to resolve a collision') and the ARCHITECTURE ledger row are stale until `/esq:spec` and `/esq:arch` refresh them.
 **Alternatives rejetées:** Keep the stop and only prevent at mint (a collision from a remote branch fetched later, or a ledger edited by hand, would still end the run); renumber the destination side (rewrites IDs already on the shared branch); ask the user which side moves (the answer is always the same).
+
+## D-land-switches-to-the-plans-branch — /esq:land run from another branch switches to the plan's branch itself
+
+**Scope:** func
+**Topic:** safe-shipping
+**Date:** 2026-12-12
+**Statut:** Active
+
+**Contexte:** On 2026-12-12 `/esq:land <plan>` run from the unit's origin stopped at the branch check and handed back `git switch <recorded>`. The skill forbade the switch, and `esq branch check` crashed with ENOENT because the plan existed only on its own branch, so no recorded branch was even read.
+**Décision:** `esq branch check` reads a plan absent from the checkout from the one other local branch whose copy records that branch as its `**Branch:**`, and answers `mismatch` with `recorded`; none or several → the ENOENT stands. `/esq:land` on `mismatch` over a clean tree runs `git switch <recorded>` itself, once, then reruns its preflight. A dirty tree, a refused switch, a repeated mismatch, `detached` and `owned-elsewhere` still stop.
+**Raison:** The merge takes `recorded` into `origin` whichever branch the user stands on, so the switch carries no judgment; `/esq:advance` already switches over a clean tree.
+**Tradeoff:** Gained a landing that starts from any branch. Accepted that a stop after the switch leaves the checkout on the plan's branch, where its remedy (build, review) runs anyway.
+**Conséquences:** `/esq:build` and `/esq:converge` keep their `mismatch` question: there, building on the current branch is a real alternative.
+**Alternatives rejetées:** Switch on `detached` too (commits on a detached HEAD would be orphaned); guess `esq/<slug>` from the file name (a convention, not a fact git holds).
