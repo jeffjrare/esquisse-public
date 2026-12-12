@@ -4,6 +4,8 @@
 
 **Origin:** main
 
+**Reviewed at:** f85a59303329d63f8cdd64fc13dbedd37eca8178
+
 ## Context
 The user named two catalog gaps on 2026-12-09 (B-230, B-231). Dependencies today get one rule at the bottom of `esq:web-security` ("audited and locked"): nothing on reading an advisory, bumping a transitive package, spotting an abandoned or typosquatted one, or telling an urgent bump from a routine one. Mobile security has fragments spread over `esq:capacitor-android` (signing, `assetlinks.json`, the WebView origin) and `esq:capacitor-ios` (Keychain for a bearer token), with no owner for secrets in the native bundle, secure storage, deep-link and WebView trust, certificate pinning or what a decompiled APK/IPA shows. The reference stack ships Capacitor 8 from day one and pnpm with `minimumReleaseAge`, so both domains reach every app esq builds for this user.
 
