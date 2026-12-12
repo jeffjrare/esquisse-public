@@ -7,7 +7,7 @@ description: Vulnerable and malicious npm packages: reading an advisory, judging
 
 **As of:** 2026-12-12
 
-**Paths:** `package.json`, `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `yarn.lock`, `.npmrc`, `.yarnrc.yml`, `dependabot.yml`, `renovate.json`, `renovate.json5`, `.renovaterc`, `.renovaterc.json`
+**Paths:** `package.json`, `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `yarn.lock`, `.npmrc`, `.yarnrc.yml`, `dependabot.yml`, `renovate.json`, `renovate.json5`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.json5`
 
 **If today is more than 180 days past `**As of:**`, say so in one line before relying on a package manager's option or default, and keep going.** Package managers rename and re-default these settings between majors; re-check a dated fact against its source before it decides anything.
 
