@@ -143,3 +143,42 @@ None. The specification is the row's own five points, and the remaining calls (8
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-12
+
+**Plan committed at:** eabd8f7
+
+**Commits:** 8eeadd3, 73ea30f, ddd9329
+
+**Verified:** ddd93297160605d5b88e303efc249ed9119343b8
+- `node --test --test-timeout=30000 tests/cli/autonomy.test.mjs`
+- `grep -c "park" plugin/skills/autopilot/SKILL.md plugin/skills/converge/SKILL.md plugin/skills/advance/SKILL.md README.md`
+- `grep -c "heldBy" plugin/skills/advance/SKILL.md`
+- `scripts/check-plugin.sh plugin`
+
+**What got built:** `esq state`'s `inFlight[]` now names the other worktree holding each unit's branch (`heldBy`, prunable records ignored). Autopilot and converge take a trailing `park` keyword that turns every gate into a printed block and a stop. Land's mandate covers every plan advance carries. `/esq:advance` is rewritten to take several mixed targets in order, ask every question in one front round, then plan, build, review and land each unit unattended, parking gates and repairing once per plan, with the roadmap refreshed after each land under an 8-hour deadline.
+
+**Verification:**
+- (auto) node --test --test-timeout=30000 tests/cli/autonomy.test.mjs — 14 pass, the new heldBy case included (path while the worktree exists, null once prunable, null after git worktree remove); each new assertion was made red once by breaking the code (prunable filter dropped, heldBy nulled), then restored
+- (auto) grep -c park — autopilot 2, converge 1, advance 25, README 6: each at least 1
+- (auto) grep -c heldBy plugin/skills/advance/SKILL.md — 3
+- (auto) scripts/check-plugin.sh plugin — exit 0
+- (auto, blast radius) node --test --test-timeout=30000 tests/cli/*.test.mjs — 533 pass in 16 s: cli.mjs is the shared CLI module, so every CLI suite ran against the new inFlight field
+- (auto, extra) scripts/check-structure.sh — clean; esq validate — valid, findings identical to before the phase
+
+**Decided for you:**
+- product: a unit waiting on a later unit of the run is deferred past it once; still unmet then, it is reported blocked rather than retried again — bounds the reorder — undo: plugin/skills/advance/SKILL.md, The unattended stage step 1
+- product: a unit any of whose carried plans is held in another worktree is skipped whole, not only that plan — land needs every plan of the branch — undo: plugin/skills/advance/SKILL.md, Preflight step 3 Carried plans
+- product: decision blocks triage raises now join the up-front question round as a third question kind (To decide), and a plan subagent's question parks its unit — undo: plugin/skills/advance/SKILL.md, The question round and unattended step 2
+- design: the README advance row escapes its argument pipes (\|) so the table keeps three columns — undo: README.md command table, advance row
+
+**Surprises / decisions made during execution:** - `esq merge refresh` merged main into the branch before the phase (dd0575a, 1 commit behind).
+- Plan-question parking, the time-sorted roadmap refresh and the bare run taking only `Now` stay as written for Phase 2, which adds `Next`: the Phase 1 skill never names the `## Next` horizon in its bare walk, only in target resolution (`### <slug>` in Now, Next or Later).
+- Every `AskUserQuestion` mention in autopilot and converge was checked against the `park` paragraph (Risks): each runs through the shared decision-ask block or names a report state, so `park` covers them all; their `⏸` manual gate and converge's branch refusal already stop without asking.
+- `D-advance-walks-a-list-or-the-horizon-unattended` was already in the registry from planning, so only the six older entries were superseded or amended by hand.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** 1. The bare run lives in advance's Preflight steps 1b-3 (`Bare run:` bullet takes `## Now` only) and the announce's `in Now` clause; the zone-2-empty line in The report still says `Now`. Phase 2 extends those to `Now` then `Next`.
+2. Refresh after each land is already wired (The unattended stage step 7, Refresh the roadmap), so Phase 2 only adds the re-read for the next unit and the shipped-skip of a `Next` entry.
+3. The README advance row and the command-reference bullet say `the roadmap's Now items`; Phase 2 says `Now` then `Next` in both, plus the `Run one command` section.
