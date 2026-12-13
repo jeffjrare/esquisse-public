@@ -123,10 +123,10 @@ These are design commitments, not a claim of measured savings on every task.
 
 | Command | Purpose | Main result |
 |---|---|---|
-| `/esq:grill <idea>` | Resolve scope and consequential choices before planning; a choice your reference stack covers is not asked | A brief in `docs/plans/`; with `ESQ_CODEX=on`, a blind Codex pass (the task text sent out, effort `medium`, ≤5 min background, waited for) for at most 8 hidden assumptions, edge cases or contradictions with the code, folded into the rounds or the brief |
-| `/esq:plan <brief-or-task>` | Design the work and its verifiable phases, starting architecture choices from your reference stack and reading the expertise modules its files or its stack touch | A plan committed on its own branch, its checks tried against the repository first, citing any lesson from `docs/LESSONS.md` that changed its design, each phase naming the expertise it loads, and a backlog row for a domain no module or project skill covers; when it replaces a surface, the inventory of what that surface did, any drop asked first |
+| `/esq:grill <idea>` | Resolve scope and consequential choices before planning; a choice your reference stack covers is not asked; for anything a person will see, it first checks how 2–3 established products serve the same job (at most 3 web searches per load-bearing decision) and asks you only when it proposes to depart from that norm, today's code counting as a cost, never the reason | A brief in `docs/plans/` carrying the `**Norm:**` it found (the job, each reference product with its URL and date) and, for a reported failure, a fix the size of the failure; with `ESQ_CODEX=on`, a blind Codex pass (the task text sent out, effort `medium`, ≤5 min background, waited for) for at most 8 hidden assumptions, edge cases or contradictions with the code, folded into the rounds or the brief |
+| `/esq:plan <brief-or-task>` | Design the work and its verifiable phases, starting architecture choices from your reference stack and reading the expertise modules its files or its stack touch; a shape a person will see starts from the brief's `**Norm:**` (checked the same way when there is no brief), a departure from it asked, never inferred, and a reported failure gets the fix for the failure | A plan committed on its own branch, its checks tried against the repository first, citing any lesson from `docs/LESSONS.md` that changed its design, each phase naming the expertise it loads, a backlog row for a domain no module or project skill covers, and a row for each candidate the brief left out of scope; when it replaces a surface, the inventory of what that surface did, any drop asked first |
 | `/esq:build <plan>` | Implement and verify one phase, then stop, weighing the lessons earlier cycles left on its files and reading the expertise modules they touch or the plan names; before a plan's first phase, while its branch holds no code yet, it first merges in what landed on the branch it started from | Task commits and an execution-log entry; a repo fact in `docs/LESSONS.md` for a trap the phase hit and verified itself |
-| `/esq:review <plan-or-commit-or-range>`, `/esq:review security` | Assess the delivered goal, what it removed, correctness, security, UX and design, against the expertise modules the change touches or its plan names; `security` audits the whole committed tree at `HEAD` against every security module its stack or code shows, reading at most 250 KB of source per run | Review findings, each marked `(repeats L-<id>)` when it repeats a defect a lesson recorded; the calls build decided for you by hat; a corrective brief when needed; with `ESQ_CODEX=on`, a blind Codex review (the filtered diff sent out, capped at 200 KB, effort `medium`, ≤5 min background, waited for) judged into the findings. `security`: one fixes brief (`Source: … audit@<hash>`) with a `## Coverage` record of the modules and entry-point groups read, and a backlog row naming the groups not reached, which the next `/esq:review security` resumes from; no brief on a clean, complete run; never Codex |
+| `/esq:review <plan-or-commit-or-range>`, `/esq:review security` | Assess the delivered goal, what it removed, correctness, security, UX and design, against the expertise modules the change touches or its plan names, reading what a person sees as a first-timer against the `**Norm:**`; `security` audits the whole committed tree at `HEAD` against every security module its stack or code shows, reading at most 250 KB of source per run | Review findings, each marked `(repeats L-<id>)` when it repeats a defect a lesson recorded; a departure from the norm nobody chose put to you as a decision; the calls build decided for you by hat; a corrective brief when needed; with `ESQ_CODEX=on`, a blind Codex review (the filtered diff sent out, capped at 200 KB, effort `medium`, ≤5 min background, waited for) judged into the findings. `security`: one fixes brief (`Source: … audit@<hash>`) with a `## Coverage` record of the modules and entry-point groups read, and a backlog row naming the groups not reached, which the next `/esq:review security` resumes from; no brief on a clean, complete run; never Codex |
 | `/esq:fix <fixes-brief> [--accept B-NNN,...]` | Apply safe corrections or record explicitly accepted findings | Verified fix commits and updated findings; a lesson in `docs/LESSONS.md` for a fix whose contrast recurs beyond its line; on a plan-less brief, the re-review of its fix commits (`<base>..<last fix>`, the audited commit as base for a security audit's brief) |
 | `/esq:land <plan>` | Verify readiness and merge the work into the branch it started from; run from another branch over a clean tree, it switches to the plan's branch itself; a backlog ID both branches minted is renumbered on the incoming branch, never asked | A local merge or an explained refusal, then every rollout step esq can run, and the next plan still in flight; never a push. In a project with `docs/RELEASES.md`, one fact line on what the merge adds to each store's next build and the device checks it owes that build; never a build proposed |
 | `/esq:release [<store> <event> \| cut [<version>] [--at <commit>] [--stores …] \| init \| import <path>]` | In a project that ships to Google Play or the App Store: see what each store has live, in review and held, what has been pushed since each live version and which device checks wait on the next build; record what a store console said; cut a build only when you ask — never suggested, whatever the batch's size or age | `docs/RELEASES.md` facts and one `release:` commit per recorded event; a cut writes `docs/releases/<version>.md` with paste-ready notes per store and listing language, each store's covering everything since its own live version, bumps one version for every store, commits, hands you the push and, once you confirm it, runs each store's declared build command once; never pushes or submits |
@@ -146,7 +146,7 @@ These are design commitments, not a claim of measured savings on every task.
 | `/esq:arch` | Refresh architecture and project instructions from the code | `CLAUDE.md`, project skills and `docs/ARCHITECTURE.md` |
 | `/esq:ideas [focus] [features\|adjust\|content\|container]`, `/esq:ideas capture <n,…>` | Propose grounded ideas, user value first: new features, adjustments, content and container (architecture, structure, surfaces) | A ranked slate you pick from in one question; picked ideas become backlog rows with a suggested priority, the rest kept for a later `capture`; with `ESQ_CODEX=on`, a blind Codex slate (the focus sent out, ≤15 min background, waited for) joins the pool before the cut |
 | `/esq:promise [page-or-feature] [--sense \| --copy] [--all]` | Check that what the product promises works in the running app; sweep it for UX nonsense; write or improve page copy | `docs/PROMISES.md` verdicts with evidence and a backlog row per promise that does not hold, per defect seen on the way and for the part of the ask it cannot judge; `--sense` backlog rows; `--copy` a before/after page, then approved copy committed page by page |
-| `/esq:ui [screen-problem-spec-or-B-NNN] [--greenfield <brief-or-copy>]` | Inspect an existing interface (the journeys through a screen and every screen a change reaches, sliced when large, or a spec document of several journeys) or one screen a user misread, or explore one before implementation | A rendered recommended direction across the screens it changes (two in `--greenfield`, or when the choice is yours), each drawn from a territory of the product's own domain (its documents, tools, materials, places) and, when the choice of look is yours (not for a fix that keeps the look), from references outside software it finds and cites itself (up to 3 captures, within 16 in all), developed from a sketch sheet of 4–6 takes it shows you, each direction's palette, type and layout written down and revised wherever any similar product would land on the same, never asking you for inspiration, live, animated and walkable, built against the UI craft and accessibility expertise modules, gated on contrast, focus, target size, phone width, reduced motion and states, component states, control contrast and accessible names, a comparison page, each direction's HTML source committed beside a planning brief; each next slice filed as a backlog row holding its share of the mandate (the source, not the page, is what `/esq:build` builds from); backlog rows for the defects outside the work |
+| `/esq:ui [screen-problem-spec-or-B-NNN] [--greenfield <brief-or-copy>]` | Inspect an existing interface (the journeys through a screen and every screen a change reaches, sliced when large, or a spec document of several journeys) or one screen a user misread, or explore one before implementation, checking how established products serve the user's job and naming what a first-timer must learn that they do not ask | A rendered recommended direction across the screens it changes (two in `--greenfield`, or when the choice is yours), each drawn from a territory of the product's own domain (its documents, tools, materials, places) and, when the choice of look is yours (not for a fix that keeps the look), from references outside software it finds and cites itself (up to 3 captures, within 16 in all), developed from a sketch sheet of 4–6 takes it shows you, each direction's palette, type and layout written down and revised wherever any similar product would land on the same, never asking you for inspiration, a departure from the norm asked beside it, never decided, live, animated and walkable, built against the UI craft and accessibility expertise modules, gated on contrast, focus, target size, phone width, reduced motion and states, component states, control contrast and accessible names, a comparison page, each direction's HTML source committed beside a planning brief; each next slice filed as a backlog row holding its share of the mandate (the source, not the page, is what `/esq:build` builds from); backlog rows for the defects outside the work |
 
 In every example, use the actual paths the previous command reported. `review` and
 `check` need an explicit target and ask for one when it is missing.
@@ -210,7 +210,8 @@ Run these in your project, clearing context between steps. Use the plan path tha
 new branch. Before committing, it tries each check against the repository: test
 commands are listed without being run, and every file a removal check would still
 find is assigned to a phase or excluded by name, so `build` does not discover it
-mid-run. `build` implements **one** phase, runs its verification and records
+mid-run. It inherits a brief's `**Norm:**` (or checks it the same way when there is no
+brief) and plans the norm-following shape first. `build` implements **one** phase, runs its verification and records
 what it proved. Repeat `build` for the remaining phases, or hand them all to
 `/esq:autopilot <plan>`.
 
@@ -225,7 +226,12 @@ Then review and land:
 
 `review` checks both that the goal was delivered and that the code is sound; a
 walk through the app counts as proof only when it starts where you do (signed in,
-your existing data, the link you actually click).
+your existing data, the link you actually click). It also reads what you will see as
+someone who never saw the brief: a departure from the `**Norm:**` that you did not choose
+comes back to you as a decision. If what was built feels off ("weird", "why two?"), say so
+to `review`, `build` or `land`: each reopens the premise first (your job, how the reference
+products serve it, whether the shipped shape departs), never answering with how well the
+build matched its plan.
 `land` confirms the whole branch is ready, then merges it locally into the branch
 the plan started from. Run it from any branch: with nothing uncommitted, it switches
 to the plan's branch itself.
@@ -237,7 +243,14 @@ until the scope is clear and writes a brief that `plan` picks up. Asking for it 
 the conversation ("grill B-12") is enough: Claude starts it for you. For a product with
 no UI yet, it suggests `/esq:ui --greenfield` to put rendered design directions on
 screen before any code; when the brief adds or moves controls on screens that exist,
-it suggests `/esq:ui` on them first, phone width included.
+it suggests `/esq:ui` on them first, phone width included. For anything you will see (a
+screen, a flow, a file you download), it first checks how two or three established
+products serve the same job, with at most 3 searches phrased on your job, and records them
+in the brief as its `**Norm:**`. Following that norm is decided for you; it asks you only
+when it proposes to depart from it, with the cost to you beside the proposal. What the code
+does today is weighed as a cost, never as the reason for a shape, and a reported failure
+gets the fix for the failure, not a redesign: anything more is listed out of scope, and
+`plan` files it as backlog rows.
 
 **Out of ideas?** `/esq:ideas` reads what the product already is (the spec, its screens
 and routes, the backlog, the decisions, where the history churns) and proposes a short
@@ -255,8 +268,9 @@ with a suggested priority, and the rest stays in a slate you can capture from la
 one page alone. It covers a slice: the journeys through the screen, and the screens a
 change there would reach through a shared component, layout or token. It walks those
 journeys end to end in the running app (steps, dead ends, labels that disagree, input lost
-on back) and checks current practice, starting from the dated UI craft and accessibility
-modules (see *Expertise*) and searching only what they leave open. Each direction comes from a
+on back), noting what a first-time person must learn there, and checks current practice, starting from the dated UI craft and accessibility
+modules (see *Expertise*) and searching only what they leave open; it also checks how established products serve your
+job, and judges the walk against that norm. Each direction comes from a
 territory of your product's own domain (the trade's documents, tools, materials, places and printed
 matter), not from the reference apps everyone looks at; when the direction is your call it also
 finds references outside software itself and cites each with its URL and the date it checked it.
@@ -292,7 +306,8 @@ its fix would also change. It renders the fix where it lands (two directions whe
 choice is yours) on a comparison page, and writes the brief `plan` picks up. When the fix
 keeps the app's look (something cut, hidden or misread), it skips the outside references
 and the sketch sheet: the two directions are the two answers to the problem, held to the
-same live read, states and gate. `/esq:work` routes such an item there itself.
+same live read, states and gate. When it is a reported failure, the fix stays in the app's
+existing craft. `/esq:work` routes such an item there itself.
 
 **Does the product do what it says?** `/esq:promise` collects every promise the product
 makes: the marketing site, pricing, onboarding and `docs/SPEC.md`. It walks each one in the
