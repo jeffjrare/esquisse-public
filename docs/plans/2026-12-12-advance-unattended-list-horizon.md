@@ -4,6 +4,8 @@
 
 **Origin:** main
 
+**Reviewed at:** da2b1bb5c8853863b5039a7c6b261f1c4c3a5368
+
 ## Context
 `/esq:advance` takes one target at most (a `Now` entry slug, or one `B-NNN`), hands back every plan already in flight, puts its question round *after* the walk, and stops at every autopilot or converge gate to ask in place. So the user cannot hand it "these 4-5 items" and walk away. A run can stop for hours on a question asked mid-walk, and a bare run never goes past `Now`. B-232 records the user's 2026-12-12 request: « que ce qui est au roadmap, now et next, puisse être traité par esq sans que je m'en occupe… ça se débloque tout seul, ça merge » + « passer en argument des noms de plan précis ou items de backlog, 4-5 à la fois — ce sera surtout ainsi que je l'utilise ». This plan changes behavior that SPEC § *Unattended roadmap walk — `/esq:advance`* documents (target selects within `Now`, questions after the walk, in-flight plans handed off, repair on land refusals only). The mandate authorizes it. SPEC is rewritten later by `/esq:spec`.
 
