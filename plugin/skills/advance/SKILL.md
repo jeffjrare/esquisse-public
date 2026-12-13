@@ -290,6 +290,7 @@ For each unit:
 
 1. **Re-check `needs:`** against the roadmap as last refreshed:
    - an edge to a later unit of this run defers this unit until after that unit, once; still unmet then → blocked, reported;
+   - an edge to an earlier unit of this run that did not land (parked, blocked or failed) → blocked, reported, naming that unit;
    - an edge to an entry still in a horizon and outside the run → blocked, reported;
    - a target that is shipped or absent does not block, as in preflight step 3.
    Then run each item **to execute** with one `/esq:work <B-NNN>` subagent (the triage task, no `route`), classified and checked as triage steps 2 and 3 do.
