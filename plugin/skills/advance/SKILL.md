@@ -1,5 +1,5 @@
 ---
-description: The one entry point — sets up a new project from its brief, then takes the targets you name (backlog items, roadmap entries, plans; several at once, in your order) or the roadmap's `Now` horizon, asks every question in one round up front, then plans, builds, reviews and lands each unit unattended, parking what needs you. Never pushes.
+description: The one entry point — sets up a new project from its brief, then takes the targets you name (backlog items, roadmap entries, plans; several at once, in your order) or the roadmap's `Now` then `Next` horizons, asks every question in one round up front, then plans, builds, reviews and lands each unit unattended, parking what needs you. Never pushes.
 name: advance
 argument-hint: "[B-NNN | entry | plan …] | docs/<brief>.md"
 disable-model-invocation: true
@@ -61,7 +61,7 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
    **Any token that resolves to nothing stops the run before spending**, naming every such token at once. A failed lookup never widens into a bare run and never guesses another entry.
 3. **Form the units, in order.** A unit is a roadmap entry, a one-item entry (a `B-NNN` alone), or a plan.
    - **Targets:** tokens resolving to the same unit merge into one. Items of one covering entry form one unit, so they share one plan; the unit holds only the items named. A unit takes the position of its first token.
-   - **Bare run:** every `## Now` entry, in file order, snapshotted here. Entries **blocked by order** on another entry of the snapshot are units too: they wait, and are reconsidered after each land.
+   - **Bare run:** every `## Now` entry, in file order, then every `## Next` entry, in file order, snapshotted here and classified by the same rules below: in-flight plans covering their items or named in `covers:` are carried, an `epic:` entry stays a hand-off. Entries **blocked by order** on another entry of the snapshot are units too: they wait, and are reconsidered after each land.
 
    Then classify each unit. For every `B-NNN` it holds, take its row from `backlog.rows`:
    - **Carried plans.** An in-flight plan covering one of its items (`inFlight[].planned`, or a ` · Planned by <slug>` marker), or named by a `covers:` plan path, or the plan the target named, is **carried** as one of the unit's plans. When its `inFlight` unit has `heldBy` set, the whole unit is **held in `<heldBy>`**: report it and take nothing of it. Never re-work or re-plan a carried plan's items.
@@ -76,7 +76,7 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
 
 7. **Announce the resolved target:**
    <!-- announce:start -->
-   > `Advance: <U> unit(s) <from your <T> target(s) | in Now> — <N> item(s) to triage (<N> subagents), then one question round; unattended from there until <deadline clock time>: per unit at most one plan, then autopilot, converge and land per plan, plus one repair per plan; I return to <branch> after each — local merges, never pushed.`
+   > `Advance: <U> unit(s) <from your <T> target(s) | in Now <n> + Next <m>> — <N> item(s) to triage (<N> subagents), then one question round; unattended from there until <deadline clock time>: per unit at most one plan, then autopilot, converge and land per plan, plus one repair per plan; I return to <branch> after each — local merges, never pushed.`
    <!-- announce:end -->
 
    `<N>` counts open, unplanned items; the questions come after triage, so a user who wants to answer them stays until then. Units held elsewhere, blocked or shipped are named after this line, one each.
@@ -308,7 +308,7 @@ For each unit:
 6. **A stop that needs no user authority gets one repair per plan**, shared across autopilot, converge and land: an autopilot or converge stop that is a diagnosis, or one of land's two refusals below. On the plan's branch, spawn one `esq:work plan:<slug>` agent (triage step 1's spawn rules) with triage step 1's task, the stop's named action as a quoted string in place of `<B-NNN>`. Then resume from the stopped stage: autopilot → converge → land, or converge → land (the repair commit staled the review, so converge reads it before land re-checks). A second stop of the same plan parks the unit, said in the user's terms — what is blocked and the one decision or action that unblocks it — never a merge command or a verdict word for them to decode. Land's two refusals and their repair tasks:
    - **A regression the unit added:** land's `→ Next` reads `/esq:work "<test> — red at landing of <slug>, green on its origin"`. The repair task is that quoted string.
    - **A merge land could not reconcile:** its merge verdict is `conflict`, `ask`, `markers` or `collision` (land's `→ Next` names `/esq:worktree merge`). The repair task is `"Bring <origin> into <branch> for <slug>: esq merge begin <origin> --into <branch>, scan, settle every ledger question and every conflicted file by both sides' intent (both items kept; one item's text merged, never one side dropped), a slug minted twice gets a new slug on this branch, seal, run the tests the conflicted files reach, and report the merge commit"`. Only a conflict between two product intents the plans do not settle is the agent's to report rather than settle.
-7. **After a land, return to the starting branch** (triage step 5) **and refresh the roadmap** (below). The refreshed file is what the next unit's `needs:` are read against.
+7. **After a land, return to the starting branch** (triage step 5) **and refresh the roadmap** (below), then re-read the refreshed `docs/ROADMAP.md` once. It is what the next unit's `needs:` are read against and what names the next snapshot unit not yet done: a `needs:` edge that land freed unblocks its waiting unit, and a snapshot entry the refresh shows shipped (evicted to `## Shipped`, or every covered item closed) is skipped, a `Next` entry included.
 8. **Return to the starting branch** after a parked or blocked unit too, before the next one. The dirty-tree and return-branch halts are unchanged.
 
 Never re-run a command on a plan whose run ended short beyond that one repair, never call `/esq:build` yourself, never push, and never touch a plan held in another worktree.
@@ -379,7 +379,7 @@ Zone 3 has one line per item and per stage — route, outcome, elapsed — and a
 8. A unit blocked on a `Needs-decision` item → `/esq:backlog` to answer it.
 9. An item paused on an unclassifiable pick, or whose repair failed → `paused by your choice — nothing to run now (resume later: /esq:work <B-NNN>)`, naming a failed repair first, never the quoted original.
 
-Zone 2 empty: a run with targets → `/esq:advance` to walk `Now` — never report the horizon as clear; bare run, everything in `Now` closed → `/esq:roadmap` to see what promoted into it.
+Zone 2 empty: a run with targets → `/esq:advance` to walk `Now` then `Next` — never report the horizon as clear; bare run, everything in its `Now` and `Next` snapshot closed → `/esq:roadmap` to see what moved up.
 
 Send a `PushNotification`: `"esq:advance — <C> closed, <L> landed, <P> parked, <H> handed back. <halted: reason | every unit done | deadline: <n> not started>."` The question round's notification does not replace it.
 
@@ -393,7 +393,7 @@ Send a `PushNotification`: `"esq:advance — <C> closed, <L> landed, <P> parked,
 - **Never fix, patch, or work around** what an agent escalated — except an option the *user* chose in the round, applied verbatim by a subagent, and the one repair per plan of a stop that needs no user authority.
 - **Every question comes in the one round, up front.** After `Unattended from here`, nothing is asked: a gate parks its unit, keyed by plan slug.
 - **Carry every plan this run took** through `/esq:autopilot … park`, `/esq:converge … park` then `/esq:land` in this session — never `/esq:build`, never a push, never a plan whose branch `inFlight[].heldBy` places in another worktree. **Never split** (`/esq:epic`), **never grill unasked** — a grill runs only on the user's `Grill <B-a>, … now`, once per unit — and **never pick a direction**: the render is yours, the pick theirs.
-- **The order is the input:** the user's targets in the order given, or `Now` in file order, never re-derived, re-sorted or skipped ahead; a `needs:` edge to a later unit of the run is the one reorder.
+- **The order is the input:** the user's targets in the order given, or `Now` then `Next`, each in file order, never re-derived, re-sorted or skipped ahead; a `needs:` edge to a later unit of the run is the one reorder.
 - **One triage subagent per item and at most one plan subagent per unit, strictly sequential**, never concurrent; at most one `/esq:ui` render per run, inside its item's subagent (or one `esq:ui` subagent when that worker no longer answers), never ahead of a grill pending in its unit; plus one apply agent per decision whose approved action routes `apply`, one question round with at most one grill per unit, then per unit one autopilot, one converge and one land run per plan under the bounds they announce, one `esq:work` run per item to execute, at most one repair per plan, and a refresh after each land, no unit started past the 8-hour deadline. State that bound up front.
 - **Never retry a failed item** — a failure is a finding, not a flake; the one repair per plan is the only second attempt.
 - **A gate is resolved once by the user's pick, applied verbatim, and the gated item is not re-run.** Never answer one on the user's behalf, and never pick an option from an `AskUserQuestion` a subagent raised. Relaying the agent's leaning is not answering; forming your own, or acting on a prompt nobody answered, is.

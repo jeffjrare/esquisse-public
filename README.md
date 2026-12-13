@@ -44,6 +44,8 @@ and stops only for what is yours to decide: intent, priority, a tradeoff.
   items, roadmap entries and plans in the order you give, asks every question in one
   sitting at the start, then runs unattended: what needs you later is parked to the
   final report with the one command that resumes it.
+- **The roadmap, hands off:** `/esq:advance` alone works the roadmap's `Now`
+  entries, then its `Next` ones, the same way.
 - **Lost?** `/esq:status` shows where things stand and the next step, and changes
   nothing.
 
@@ -133,7 +135,7 @@ These are design commitments, not a claim of measured savings on every task.
 | `/esq:backlog [text-or-IDs]` | Capture, list, prioritize and update tasks, each classified by type, concern and layer (`app`/`infra`) when it is filed; `publish` exports them | `docs/BACKLOG.md`; `publish` writes a CSV, and a Google Sheet when a connector is available |
 | `/esq:sweep` | Reconcile backlog items against evidence of delivery | Backlog closures; questions only for unresolved cases |
 | `/esq:roadmap [plan-or-edit]` | Show and refresh the queue; `plan` derives its order under your recorded criterion (lens) and shows what the open work is made of | `docs/ROADMAP.md`; backlog concern, layer, priority and rank updates when ordering; a concern × layer and type table above the order, and a rebalance proposal when the head of the queue is short on user value |
-| `/esq:advance [B-NNN \| entry \| plan …] \| docs/<brief>.md` | The one entry point: set up a new project from its brief, then take the targets you name (backlog items, roadmap entries, plans; several at once, in your order) or the roadmap's `Now` items, render UI directions, ask you everything in one round up front, then run unattended | For a project esq has not set up (imported specs in `docs/`, or the brief you name), the `/esq:harvest` intake and a first roadmap before the walk; inline fixes, rendered directions, grills you accept; then per unit, within an 8-hour bound stated up front, one plan, built, reviewed and landed locally, a plan already in flight carried too unless another worktree holds its branch; one repair per plan for a stop that needs no answer from you; a gate parks its unit to the final report with its resume command; the roadmap refreshed after each land; never pushes |
+| `/esq:advance [B-NNN \| entry \| plan …] \| docs/<brief>.md` | The one entry point: set up a new project from its brief, then take the targets you name (backlog items, roadmap entries, plans; several at once, in your order) or, with no argument, the roadmap's `Now` then `Next` entries, render UI directions, ask you everything in one round up front, then run unattended | For a project esq has not set up (imported specs in `docs/`, or the brief you name), the `/esq:harvest` intake and a first roadmap before the walk; inline fixes, rendered directions, grills you accept; then per unit, within an 8-hour bound stated up front, one plan, built, reviewed and landed locally, a plan already in flight carried too unless another worktree holds its branch; one repair per plan for a stop that needs no answer from you; a gate parks its unit to the final report with its resume command; the roadmap refreshed after each land; never pushes |
 | `/esq:autopilot <plan> [n] [park]` | Build remaining phases sequentially, one worker per phase; `n` caps the phases run; `park` is `/esq:advance`'s unattended mode: a gate is printed and the run stops instead of asking | Code and execution logs |
 | `/esq:converge <plan-or-fixes-brief> [park]` | Run review → fix, then plan → build → review any 🟡 left, or resume an existing brief (a `/esq:check` brief: fix, then the review it never had); `park` is `/esq:advance`'s unattended mode: a gate is printed and the run stops instead of asking | Readiness report, and a lesson for a 🟡 its corrective round closed whose contrast recurs; no merge |
 | `/esq:epic [new title-or-slug]` | Group a theme spanning several plans and backlog items | `docs/epics/<slug>.md` |
@@ -181,7 +183,7 @@ chooses the path itself.
    It adopts the brief (`/esq:harvest`: an overview, one round of questions on the
    contradictions and gates that block the first slice, one backlog row per module),
    derives the roadmap (`/esq:roadmap plan`, user value first), then works its `Now`
-   items. A module that needs your intent gets a grill in the same session, followed by
+   entries, then its `Next` ones. A module that needs your intent gets a grill in the same session, followed by
    two rendered design directions (`/esq:ui --greenfield`) to pick from before any
    screen is coded; a brief whose screens were never rendered is rendered before it is
    planned, even in a later run. Each plan it writes is built, reviewed and merged
@@ -190,7 +192,7 @@ chooses the path itself.
    `docs/ARCHITECTURE.md` and `docs/SPEC.md` from the code that now exists. Before
    that there is nothing for them to read.
 
-From then on, `/esq:advance` again works the next `Now` items. A brief split over
+From then on, `/esq:advance` again works the roadmap's `Now` entries, then its `Next` ones. A brief split over
 several files works the same way: put them all in `docs/` and run `/esq:advance`.
 
 ### Your first feature
@@ -574,7 +576,7 @@ writes no brief and reports what it covered. Codex never runs in this mode.
   whole outcome.
 - `/esq:advance` takes the targets you name, in your order — backlog items (`B-NNN` names
   the item alone), roadmap entries by slug in any horizon, plans by slug or path, mixed
-  freely — or, with no argument, the roadmap's `Now` items; in a project esq has not set
+  freely — or, with no argument, the roadmap's `Now` entries, then its `Next` ones; in a project esq has not set
   up, it first adopts the imported specs or the brief you name and derives the roadmap
   (see *Starting a new project*). Items of one roadmap entry share one plan, and a target
   waiting on another target of the run goes after it. Its first line states the bound:
@@ -592,7 +594,8 @@ writes no brief and reports what it covered. Codex never runs in this mode.
   needs no answer from you (a failed phase, a review that stopped short, a test the
   work broke at landing, a merge it could not reconcile) gets one repair per plan
   before it reaches you. The roadmap is refreshed after every land by
-  `esq roadmap refresh`, with no agent spent unless an entry needs a judgment. The
+  `esq roadmap refresh`, with no agent spent unless an entry needs a judgment, so an
+  entry waiting on the one just landed is taken next and one already shipped is skipped. The
   merge is local and nothing is pushed: publishing stays yours. Anything still waiting
   on you — each parked gate with `/esq:advance <plan>` to resume it, units not started
   before the deadline — is one numbered list under NEEDS YOU, most valuable first, and
