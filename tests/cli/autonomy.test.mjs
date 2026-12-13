@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -334,4 +334,27 @@ test('a plan recorded abandoned on an unmerged branch is not in flight, and neit
   commit(root, 'plan: abandon topic');
   git(root, 'switch', '-q', 'main');
   assert.deepEqual((await state(root)).inFlight, []);
+});
+
+test('an in-flight unit names the other worktree holding its branch, and stops once that worktree is gone', async () => {
+  const root = await repo();
+  git(root, 'switch', '-q', '-c', 'esq/topic');
+  await write(root, 'docs/plans/2026-09-11-topic.md', '# Topic\n\n**Branch:** esq/topic\n\n**Origin:** main\n\n## Phases\n\n### Phase 1 — one\n- task\n\n## Execution log\n<!-- x -->\n');
+  commit(root, 'plan: topic');
+  git(root, 'switch', '-q', 'main');
+  assert.deepEqual((await state(root)).inFlight.map((unit) => [unit.branch, unit.heldBy]), [['esq/topic', null]]);
+
+  const target = path.join(path.dirname(root), `${path.basename(root)}-held`);
+  git(root, 'worktree', 'add', '-q', target, 'esq/topic');
+  assert.deepEqual((await state(root)).inFlight.map((unit) => [unit.branch, unit.heldBy]), [['esq/topic', realpathSync(target)]]);
+
+  // The directory deleted behind git's back leaves a prunable record: it holds nothing.
+  await rm(target, { recursive: true, force: true });
+  assert.deepEqual((await state(root)).inFlight.map((unit) => [unit.branch, unit.heldBy]), [['esq/topic', null]]);
+
+  git(root, 'worktree', 'prune');
+  git(root, 'worktree', 'add', '-q', target, 'esq/topic');
+  assert.equal((await state(root)).inFlight[0].heldBy, realpathSync(target));
+  git(root, 'worktree', 'remove', target);
+  assert.deepEqual((await state(root)).inFlight.map((unit) => [unit.branch, unit.heldBy]), [['esq/topic', null]]);
 });
