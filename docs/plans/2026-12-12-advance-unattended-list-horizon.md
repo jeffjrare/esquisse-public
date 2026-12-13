@@ -182,3 +182,26 @@ None. The specification is the row's own five points, and the remaining calls (8
 **For Phase 2:** 1. The bare run lives in advance's Preflight steps 1b-3 (`Bare run:` bullet takes `## Now` only) and the announce's `in Now` clause; the zone-2-empty line in The report still says `Now`. Phase 2 extends those to `Now` then `Next`.
 2. Refresh after each land is already wired (The unattended stage step 7, Refresh the roadmap), so Phase 2 only adds the re-read for the next unit and the shipped-skip of a `Next` entry.
 3. The README advance row and the command-reference bullet say `the roadmap's Now items`; Phase 2 says `Now` then `Next` in both, plus the `Run one command` section.
+
+### Phase 2 — completed 2026-12-12
+
+**Plan committed at:** 133e617
+
+**Commits:** db61f34
+
+**Verified:** db61f3454be0f2ff66d5503797d2f983e7fab32f
+- `grep -c '## Next' plugin/skills/advance/SKILL.md`
+- `./scripts/audit.sh`
+
+**What got built:** A bare `/esq:advance` now snapshots the `## Now` entries, then the `## Next` entries, classified by the same rules (in-flight plans carried, epics handed off, order-blocked entries waiting), announces `in Now <n> + Next <m>`, and after each land re-reads the refreshed roadmap to free waiting units and skip a snapshot entry the refresh shows shipped. The README row, the Run one command section, Starting a new project and the command-reference bullet say Now then Next.
+
+**Verification:**
+- (auto) grep -c '## Next' plugin/skills/advance/SKILL.md — 1
+- (auto) ./scripts/audit.sh — exit 0, Clean — 7 checks (product), product suites included, 28 s
+
+**Surprises / decisions made during execution:** - The README's Run one command section had no bare-run bullet; one was added (`The roadmap, hands off`) rather than rewording the batch bullet.
+- The shipped-skip reads a snapshot entry as shipped when the refresh evicted it to `## Shipped` or closed every covered item, matching preflight's already-shipped rule.
+
+**Backlog candidates:** None.
+
+**For Phase 3:** Last phase: the plan is complete; review with /esq:review or /esq:converge.
