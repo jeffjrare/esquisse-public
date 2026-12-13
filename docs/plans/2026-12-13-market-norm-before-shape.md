@@ -176,3 +176,33 @@ None.
 **For Phase 2:** 1. The producer block lives in grill (before ### Whose question is it), ui (Pass 3, before ### Territories, then references) and plan (## Investigation, before Replacing a surface); the walk-vs-norm judgement Task 2.2 relies on is the paragraph right after ui's block.
 2. Task 2.5 must also describe in README the grill bound change (at most 3 web searches per load-bearing decision) and plan filing a brief's out-of-scope candidates as rows.
 3. The phrase never for what the user sees must stay out of the Phase 2 additions to these three files, or Phase 1's one-hit-per-file check stops holding.
+
+### Phase 2 — completed 2026-12-13
+
+**Plan committed at:** 98477da
+
+**Commits:** cc012a9, 9c36c31, b357755, b6cf467, cc04379
+
+**Verified:** cc04379b48a23c4570b19acfa44eaa5f97c678aa
+- `for f in review build land; do awk '/shared:unease-reopens-premise:start/,/shared:unease-reopens-premise:end/' plugin/skills/$f/SKILL.md | md5sum; done | sort -u | wc -l`
+- `grep -c 'shared:unease-reopens-premise:start' plugin/skills/review/SKILL.md plugin/skills/build/SKILL.md plugin/skills/land/SKILL.md`
+- `wc -l < CLAUDE.md`
+- `./scripts/audit.sh`
+
+**What got built:** Review reads the delivered shape as a first-time user against the Norm (an unrecorded departure is a 🔴 Keep or align), ui's journey walk records what a first-timer must learn, build's hat calls never depart from the Norm, and review, build and land carry the byte-identical unease-reopens-premise block; CLAUDE.md principle 4 and the README rows and paragraphs for grill, plan, review and ui describe the rule.
+
+**Verification:**
+- (auto) unease-reopens-premise block md5 across review/build/land — sort -u | wc -l prints 1
+- (auto) grep -c shared:unease-reopens-premise:start — 1 in each of review, build, land
+- (auto) wc -l < CLAUDE.md — 80 (≤ 81)
+- (auto) ./scripts/audit.sh — exit 0, Clean — 7 checks (product), 29 s
+- (extra) Phase 1's market-norm md5 check still prints 1 and 'never for what the user sees' still counts 1 per producer file
+
+**Surprises / decisions made during execution:** - The unease block was copied verbatim from the plan's Recommendation.
+- In build, the unease block sits right after the reporting-and-stops load, the last paragraph of ## Append to execution log; the norm bullet closes ## A call made for a hat is recorded, never asked.
+- The README also describes plan filing a brief's out-of-scope candidates as rows and grill's 3-search bound (Phase 1 hand-off), and documents the unease rule in the review paragraph for review, build and land together.
+- Some commit subjects follow the plan's task titles and exceed 72 characters.
+
+**Backlog candidates:** None.
+
+**For Phase 3:** All phases complete. The unit is ready for /esq:review; the model's behaviour under the new text is observed on the next real grill or ui run (plan Risks), not claimed here.
