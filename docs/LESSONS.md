@@ -81,3 +81,10 @@ The plan's Phase 3 wrote the live capture run as an (auto) verification step who
 - **Confidence:** medium <!-- L-cb1a03c23e -->
 - **Date:** 2026-12-12 <!-- L-cb1a03c23e -->
 mobile-security took native token storage from capacitor-ios, and capacitor-ios was repointed, but auth-sessions' boundary sentence still sent Keychain storage to esq:capacitor-ios, which no longer holds the rule. The fix named esq:mobile-security directly in auth-sessions. It recurs whenever a module is added or a fact moves between modules: every module whose boundary paragraph names the old owner for that fact needs the new owner, not only the module the fact left. <!-- L-cb1a03c23e -->
+
+## L-b53d8fad04 · lesson — An orchestrator that passes `park` to its delegates: a resume line of the orchestrator alone re-enters the same parked gate
+- **Paths:** `plugin/skills/advance/SKILL.md` <!-- L-b53d8fad04 -->
+- **Evidence:** `docs/plans/2026-12-12-advance-unattended-list-horizon-fixes.brief.md@2a8bb8c09bdbacdce1ee79db709ab18b55974dd2:10` · fix `115e017dd26bcfc08bff1d22ce8d186a7ff25dcf` <!-- L-b53d8fad04 -->
+- **Confidence:** medium <!-- L-b53d8fad04 -->
+- **Date:** 2026-12-13 <!-- L-b53d8fad04 -->
+advance's parked units printed `then /esq:advance <plan-slug>` after every gate, but advance always delegates with `park`, so following it re-ran converge into the same unputtable 🔴, autopilot into the same paused phase, and a plan question resolved to no plan at all. It was replaced by per-gate resume lines that run the attended command clearing the gate first (`/esq:converge <brief>`, `/esq:build <plan>`, `/esq:plan <argument>`), then advance. Recurs wherever an unattended orchestrator prints how to resume a unit it parked. <!-- L-b53d8fad04 -->

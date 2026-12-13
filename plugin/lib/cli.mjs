@@ -2795,11 +2795,15 @@ export async function state(root, { rows: allRows = false } = {}) {
 // what was planned. This reads them without touching the working tree: every local branch not merged
 // into HEAD, the plan files its tree carries that this tree does not, kept only when the plan's own
 // **Branch:** names that branch (authority stays with the unit), and the undisposed backlog rows on that
-// branch carrying `Planned by` one of its slugs. Read-only; `[]` when git cannot answer.
+// branch carrying `Planned by` one of its slugs. `heldBy` is the path of the other registered worktree
+// that has the branch checked out (a prunable record does not count: its directory is gone), or `null`
+// — git refuses to switch to such a branch here, so a caller walking units reads it before trying.
+// Read-only; `[]` when git cannot answer.
 async function inFlightUnits(repository) {
   const current = gitTry(repository, ['branch', '--show-current']) || null;
   const refs = gitTry(repository, ['for-each-ref', '--format=%(refname:short)', 'refs/heads/']);
   if (refs === null) return [];
+  const checkouts = worktreeRecords(repository).filter((record) => record.branch && !record.prunable);
   const here = new Set((await planFiles(repository)).map((file) => path.relative(repository, file)));
   const units = [];
   for (const branch of refs.split('\n').filter(Boolean)) {
@@ -2834,7 +2838,8 @@ async function inFlightUnits(repository) {
         }
       } catch { /* a backlog that will not parse on that branch names no rows */ }
     }
-    units.push({ branch, origin: plans[0].origin, plans, planned });
+    const heldBy = checkouts.find((record) => record.branch === branch)?.path ?? null;
+    units.push({ branch, origin: plans[0].origin, plans, planned, heldBy });
   }
   return units;
 }

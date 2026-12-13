@@ -119,8 +119,8 @@ for file in "$SKILLS"/*/SKILL.md; do
   grep -qF "name: $name" "$file" || fail "$name has no stable frontmatter name"
   # The unattended trio's subagents invoke the first seven via the Skill tool — roadmap for
   # /esq:advance's bare refresh only — and ui and grill run when the user asks for them in
-  # the conversation, harvest when /esq:advance delegates a new project's intake to it; autopilot, converge and land run in /esq:advance's own session on the
-  # plans it wrote; the harness offers no flag that permits explicit invocation while blocking
+  # the conversation, harvest when /esq:advance delegates a new project's intake to it; autopilot, converge and land run in /esq:advance's own session on every
+  # plan it carries (written by the run, named by the user's targets, or taken from Now/Next); the harness offers no flag that permits explicit invocation while blocking
   # implicit (verified against the docs 2026-08-18) — so their guard is the in-body mandate
   # refusal instead.
   if [[ " build check review fix work plan roadmap ui grill harvest autopilot converge land " == *" $name "* ]]; then
