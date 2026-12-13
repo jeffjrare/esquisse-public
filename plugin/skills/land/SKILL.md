@@ -139,6 +139,10 @@ A project without that file sees none of this: every call below is chained behin
 
 A question the user asks afterwards about what the landed feature does is answered from the unit's plan decisions and the code, read again, never from memory of the run.
 
+<!-- shared:unease-reopens-premise:start -->
+**Unease reopens the premise.** When the user reacts to what was built with unease rather than a named defect ("weird", "confusing", "why two?"), first re-ask the premise: the user's job in one sentence, how the `**Norm:**` references serve it (none recorded: at most 3 searches on the job), and whether the shipped shape departs from it. Say so plainly when it does and propose the norm-following shape. How the build matches its plan comes after, and never answers the unease.
+<!-- shared:unease-reopens-premise:end -->
+
 <!-- conclusion:start -->
 Conclude with three zones, no preamble:
 
