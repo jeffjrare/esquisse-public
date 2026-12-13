@@ -187,6 +187,7 @@ A capture shows a screen. It cannot show the step between two screens, and that 
 - **What answers an action.** What responds to a submit, and whether the next screen confirms it.
 - **What survives.** Input kept or lost on back and on reload. An error that keeps what was typed, or one that clears it.
 - **One pattern, one meaning.** A component from ring 3 doing two jobs, named with both screens.
+- **What a first-timer must learn.** Each concept, choice or workaround a person new to the screen must take on to finish the journey (an extra file, a step to remember, a control named unlike the familiar one), named at its step. It is judged against `**Norm:**` once Pass 3 has it: what the references do not ask of their users is a finding.
 
 Each of these findings is observed in the same sense as a capture: it names the step and the read behind it. A journey the driver could not walk (a payment, an email link, a device step) is stated as unwalked at that step, never inferred.
 
