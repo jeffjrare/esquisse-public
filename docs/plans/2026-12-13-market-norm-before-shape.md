@@ -146,3 +146,33 @@ None.
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-13
+
+**Plan committed at:** df67868
+
+**Commits:** 7f0f92c, c9e4140, 14f9a77
+
+**Verified:** 14f9a773692a0a673cb6725fc1741f3d40c59e69
+- `for f in grill ui plan; do awk '/shared:market-norm:start/,/shared:market-norm:end/' plugin/skills/$f/SKILL.md | md5sum; done | sort -u | wc -l`
+- `grep -c 'shared:market-norm:start' plugin/skills/grill/SKILL.md plugin/skills/ui/SKILL.md plugin/skills/plan/SKILL.md`
+- `grep -n 'never for what the user sees' plugin/skills/grill/SKILL.md plugin/skills/ui/SKILL.md plugin/skills/plan/SKILL.md`
+
+**What got built:** Grill, ui and plan each carry the byte-identical shared:market-norm block (job, bounded search on the job, Norm line recorded once, null result, code as a cost, departure is the user's, defect-sized remedy), the never-for-what-the-user-sees carve-out in their ask-altitude skip clause, and the command-specific hooks: grill's bound and never-inferred rule, ui's Norm brief bullet, walk-vs-norm judgement, keep-the-look carve-out, existing-craft fix for reported failures and departure-in-the-ask rule, plan's norm-first approach, unattended departure fallback and filing of a brief's out-of-scope candidates.
+
+**Verification:**
+- (auto) market-norm block md5 across grill/ui/plan — sort -u | wc -l prints 1
+- (auto) grep -c shared:market-norm:start — 1 in each of the three files
+- (auto) grep -n never for what the user sees — one hit per file (grill 107, ui 239, plan 152), each inside its ask-altitude block (95-108, 229-240, 143-153)
+- (extra) scripts/check-structure.sh — exit 0 (references still resolve); the full ./scripts/audit.sh is Phase 2's final gate
+
+**Surprises / decisions made during execution:** - The block was copied verbatim from the plan's Recommendation; no wording tightened.
+- ui's targeted run now lists six exceptions (was five): the reported-failure craft bound is its own bullet.
+- The ui and plan commit subjects follow the plan's task titles and exceed 72 characters.
+- README rows for grill, ui and plan are not updated in these commits: the plan schedules them in Task 2.5, so the unit is not landable before Phase 2.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** 1. The producer block lives in grill (before ### Whose question is it), ui (Pass 3, before ### Territories, then references) and plan (## Investigation, before Replacing a surface); the walk-vs-norm judgement Task 2.2 relies on is the paragraph right after ui's block.
+2. Task 2.5 must also describe in README the grill bound change (at most 3 web searches per load-bearing decision) and plan filing a brief's out-of-scope candidates as rows.
+3. The phrase never for what the user sees must stay out of the Phase 2 additions to these three files, or Phase 1's one-hit-per-file check stops holding.
