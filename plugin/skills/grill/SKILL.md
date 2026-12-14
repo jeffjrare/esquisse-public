@@ -21,7 +21,7 @@ This is the step *before* `/esq:plan`. You are not choosing an architecture or w
 <!-- announce-open:start -->
 **Announce in one line, then keep working in the same response.** Print the line below before any tool call, with nothing of your own above it — and never end your response on it: the run's first tool call follows in that same response. A bound named after the spending is a bill.
 
-> `/esq:grill — removing ambiguity before planning. Bound: no subagents, at most 4 questions per round, at most 3 web searches per load-bearing decision, one brief.`
+> `/esq:grill — removing ambiguity before planning. Bound: no subagents, at most 4 questions per round, at most 3 web searches per load-bearing decision, at most 5 expertise modules, by section, one brief.`
 
 If a pass would exceed it, stop at the bound and say what you did not cover. The resolved target lands in the second line, at the end of preflight.
 <!-- announce-open:end -->
@@ -59,6 +59,14 @@ The point of investigation is to **answer your own questions wherever the codeba
 For a feature idea, establish who is trying to do what, what gets in their way today, and what useful result would remove that friction. Use the request and existing product evidence; distinguish an inferred need from a confirmed one. When the suggested feature adds work for the user or misses that result, recommend the smallest complete improvement and explain the gain over today's path. Offer a different idea only when it materially improves that outcome within the constraints; do not manufacture an ideation round. Carry this reasoning in the brief's Task and scope, not a separate artifact. A choice that changes an accepted outcome still needs the authority described below.
 
 If you discover the task is trivial — a one-line fix, a rename, something with no real ambiguity — say so and suggest skipping straight to the work (or `/esq:plan` if they still want a plan). Don't manufacture an interrogation for a task that doesn't need one.
+
+### Read the expertise the subject calls for
+
+After investigation and before the first question, read the expertise the task's subject calls for, in the same wave as the last investigation reads: the files you read go on stdin (none is a valid answer for a domain new to the project), and the sections you read are the ones bearing on the decisions you are about to ask. What a module settles is not asked; what it flags as a trap sharpens a question.
+
+<!-- shared:expertise-by-subject:start -->
+**Expertise is chosen by the subject of the work; paths and stack are the net.** Chain `esq expertise match --all --describe --paths -` into the wave that reads the files in hand (those files on stdin, possibly none). It answers every module (`esq:<name>`) with its `description`, its `stale` flag, the `matched` paths its `**Paths:**` meet and the `stack` packages that show the project uses its domain. Choose from the descriptions by what the request sets out to do, in whatever language it is written: a domain the code does not hold yet (a phone app for a project with nothing mobile) is reached by its description, never waited for in a path. Keep beside them each module a path or the stack matched that bears on the work. Then `esq expertise outline <esq:name>…` once for the chosen, and one `esq expertise read <esq:name> 0 <id…>` per module for the sections that bear on what this command is about to decide: id 0 always, never a whole module. **Bound: at most 5 modules and 32 KB of sections in all**, counted from the outline's `bytes`; past it, keep the modules closest to the request. Say in one line what was read and what was left aside: `Expertise: read esq:<a>, esq:<b> · left aside esq:<c> (<why, in a few words>)`, naming aside only the modules a path, the stack or the subject brought near. A brief this command writes carries the choice once, in `## Constraints & context`: `**Expertise:** esq:<a>, esq:<b>`, or `**Expertise:** none` when nothing applies, so the plan inherits it and never chooses again. Modules are files, never skills: the `Skill` tool cannot load them. A `stale` module gets one line (`esq:<name> facts are <ageDays> days old`) and is still read, an `unread` id one line; none of this ever stops the run.
+<!-- shared:expertise-by-subject:end -->
 
 ## The interrogation
 
@@ -156,6 +164,9 @@ the user. Existing patterns to follow, documented business rules this work must 
 (cite the spec feature by name), compatibility requirements, performance/security limits,
 deadlines.
 
+**Expertise:** esq:<name>, … — the modules this grill chose and read (see *Read the expertise the subject
+calls for*), or `none` when nothing applies. `/esq:plan` inherits this line and never chooses again.
+
 ## User-facing flow
 (UI features only — omit for pure backend/library work.) The screen-by-screen path the
 user takes, in order, including empty / loading / error states. This is what the plan
@@ -194,6 +205,7 @@ After writing the brief file:
 3. Tell the user:
    - The file path
    - One-sentence summary of what the task boils down to
+   - The expertise line: the modules read and those left aside, as *Read the expertise the subject calls for* words it
    - Suggested next step, and it is **conditional on the brief you just wrote**. When that brief carries a `## User-facing flow` **and** this repo has no UI code to audit — no screens, no components, nothing `/esq:ui` could launch and read — name the greenfield render before the plan: "Review the brief in your editor. When ready, `/clear` and run `/esq:ui --greenfield docs/plans/<filename>` — it puts rendered directions on the screen this brief names, before the implementer's first keystroke decides the visual direction. Then `/clear` and `/esq:plan`." When the flow instead adds or moves controls on screens that already exist, name the render the same way, without `--greenfield`: "… `/clear` and run `/esq:ui docs/plans/<filename>` — it renders the change on the real screens, phone width included, before the plan fixes it. Then `/clear` and `/esq:plan`." Otherwise the existing line stands unchanged: "Review the brief in your editor. When ready, `/clear` and run `/esq:plan` — it will pick up this brief automatically."
    - **Elapsed, last, on its own line** — `6m40s`. One number, measured against the bound you announced in preflight. Not a report, and deliberately not the conclusion block. With a gate on, it is preceded by one `Codex:` count line.
 4. Stop. Do not plan, do not write code.
