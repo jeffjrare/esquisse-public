@@ -13,11 +13,6 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 
 ## Now
 
-### ai-features-expertise
-**covers:** B-197
-**why now:** the only open row a user of esq gets directly, asked for by the user (2026-10-23) and drawn from two real projects (events-tracker ai-import, assets-prospection smart-ai); batches 1–5 shipped the same way (ship-expertise-batch-2/3/4/5; batch 5 took the attack-log modules, leaving llm-features for this one), so it is a known-size, low-risk unit that lands whole
-**state:** <!-- GENERATED --> not started — B-197 Open [hi] <!-- /GENERATED -->
-
 ### overnight-walk-runs-alone
 **covers:** B-242, B-247
 **why now:** the owner works only from the Claude mobile app and wants maximum autonomy: an unattended walk that parks for hours on a permission prompt delivers nothing, and a lock-screen notification per landed unit is what makes leaving it alone comfortable; both change the same preflight and notification lines of advance/autopilot/converge, so they land together
@@ -167,8 +162,8 @@ The remaining ranked backlog work has no committed implementation position: B-15
 
 ## Shipped
 <!-- Implemented work, newest first, recent entries retained; this does not assert publication. Individual dispositions are in BACKLOG.md. -->
+- 2026-12-14 · ai-features-expertise — B-197 (done)
 - 2026-12-13 · security-expertise — B-230, B-231 (done)
 - 2026-12-10 · security-audit — B-210 (done)
 - 2026-12-07 · readme-front-door — B-216, B-217, B-215 (done)
 - 2026-10-20 · reread-cost — B-070 (done: Dropped, closing condition unproducible; reopen on a named re-read)
-- 2026-09-30 · sigpipe-site-check — B-078 (done)
