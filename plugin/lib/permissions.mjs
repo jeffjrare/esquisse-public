@@ -153,7 +153,7 @@ function editMatches(rules) {
 }
 
 // A compound command split on the documented separators (`&&`, `||`, `;`, `|`, `|&`, `&`, newline),
-// quotes respected, so `grep "a|b"` stays one command.
+// quotes and redirections respected, so `grep "a|b"` stays one command.
 export function splitCompound(command) {
   const parts = [];
   let current = '';
@@ -170,7 +170,9 @@ export function splitCompound(command) {
     if (char === '"' || char === "'") { quote = char; current += char; continue; }
     const two = command.slice(index, index + 2);
     if (two === '&&' || two === '||' || two === '|&') { parts.push(current); current = ''; index += 1; continue; }
-    if (char === ';' || char === '|' || char === '&' || char === '\n') { parts.push(current); current = ''; continue; }
+    // A redirection's `&` (`2>&1`, `>&2`, `<&3`, `&>`) is part of the command, never a separator.
+    const redirect = char === '&' && (command[index - 1] === '>' || command[index - 1] === '<' || command[index + 1] === '>');
+    if (char === ';' || char === '|' || (char === '&' && !redirect) || char === '\n') { parts.push(current); current = ''; continue; }
     current += char;
   }
   parts.push(current);

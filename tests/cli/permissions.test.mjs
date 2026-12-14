@@ -148,6 +148,18 @@ test('a compound command with only its first half allowed asks for the second ha
   } finally { await box.cleanup(); }
 });
 
+test('a redirection\'s & is never a separator: `2>&1 | tail` yields the two real commands', async () => {
+  const box = await sandbox();
+  try {
+    await writeFile(path.join(box.work, PLAN), '# Plan\n\n## Phases\n\n### Phase 1 — Redirect\n- **Verification:**\n  - `(auto)` `pnpm test 2>&1 | tail -5` — the suite passes.\n\n## Execution log\n');
+    const answer = box.check();
+    assert.ok(answer.rules.includes('Bash(pnpm test 2>&1)'));
+    assert.ok(answer.rules.includes('Bash(tail -5)'));
+    assert.ok(!answer.rules.includes('Bash(pnpm test 2>)'));
+    assert.ok(!answer.rules.includes('Bash(1)'));
+  } finally { await box.cleanup(); }
+});
+
 test('a malformed local file is a finding and the reading still answers', async () => {
   const box = await sandbox();
   try {
