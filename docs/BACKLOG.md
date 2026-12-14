@@ -256,8 +256,8 @@ The execution proposal is [ROADMAP.md](ROADMAP.md). Rank projects its sequence; 
 | B-237 | 2026-12-14 | ✨ improvement | user | app | hi? | 1300 | Build walk and UI review run the ui gate on built screens | ideas: 2026-12-13-harness-modern-ux.md #9 |  |  | Open |
 | B-238 | 2026-12-14 | ✨ improvement | user | app | hi? | 1400 | First-use state rendered and built beside empty, loading, error | ideas: 2026-12-13-harness-modern-ux.md #10 |  |  | Open |
 | B-239 | 2026-12-14 | ✨ improvement | user | app | hi? | 3700 | Keep a failed phase's diagnostic evidence so resume skips ruled-out causes | ideas: 2026-12-13-harness-modern-ux.md #11 |  |  | Open |
-| B-240 | 2026-12-14 | 💡 idea | user | app | hi? | 450 | Expertise: navigation keeps your place (scroll, focus, per-tab history) | ideas: 2026-12-13-harness-modern-ux.md #13 · Planned by ui-expertise-batch | esq-decides-implementation-detail |  | Planned |
-| B-241 | 2026-12-14 | 💡 idea | user | app | hi? | 475 | Expertise: charts and dashboards that read at first glance | ideas: 2026-12-13-harness-modern-ux.md #14 · Planned by ui-expertise-batch | esq-decides-implementation-detail |  | Planned |
+| B-240 | 2026-12-14 | 💡 idea | user | app | hi? |  | Expertise: navigation keeps your place (scroll, focus, per-tab history) | ideas: 2026-12-13-harness-modern-ux.md #13 · Planned by ui-expertise-batch · Done by ui-expertise-batch | esq-decides-implementation-detail |  | Done |
+| B-241 | 2026-12-14 | 💡 idea | user | app | hi? |  | Expertise: charts and dashboards that read at first glance | ideas: 2026-12-13-harness-modern-ux.md #14 · Planned by ui-expertise-batch · Done by ui-expertise-batch | esq-decides-implementation-detail |  | Done |
 | B-242 | 2026-12-14 | 💡 idea | user | app | hi? | 200 | An overnight walk never stalls on a permission prompt | ideas: 2026-12-13-harness-mobile-autonomy.md #1 |  |  | Open |
 | B-243 | 2026-12-14 | 💡 idea | user | app | hi? | 400 | Undo a landing in one command | ideas: 2026-12-13-harness-mobile-autonomy.md #2 |  |  | Open |
 | B-244 | 2026-12-14 | 💡 idea | user | app | hi? | 700 | Steer a running walk without killing it: add a target, stop after this unit | ideas: 2026-12-13-harness-mobile-autonomy.md #3 |  |  | Open |
@@ -1304,6 +1304,8 @@ spending anything on hooks.
 
 **Notes:** Signal: `forms-and-failures.md` keeps filters and tabs in the URL and `motion-and-states.md` § Mobile patterns covers bottom bars and sheets; neither covers scroll restoration or per-tab history (Codex slate I7). Size S. Next: `/esq:work B-240`.
 
+**Resolution:** plugin/expertise/navigation-and-history.md shipped in 3f93cf3; match, SessionStart and pointer steps verified in Phase 1
+
 ## B-241 — Expertise: charts and dashboards that read at first glance
 
 **What:** A dated module: which chart answers which question, series colours stable across themes, empty and partial-data states, touch reading on phones, accessibility (an equivalent table).
@@ -1311,6 +1313,8 @@ spending anything on hooks.
 **Why it matters:** The product owner's number screens read at first glance and avoid the big-number-small-label template.
 
 **Notes:** Signal: `design-system.md` l.27 mentions charts only for their colours; `visual-craft.md` l.114 lists the hero-metric template as a generic default without saying what to do instead; no module covers choosing a chart. Size S. Next: `/esq:work B-241`.
+
+**Resolution:** plugin/expertise/charts-and-dashboards.md shipped in 0c3f5b4; match, SessionStart, pointer and audit steps verified in Phase 2
 
 ## B-242 — An overnight walk never stalls on a permission prompt
 
