@@ -5,7 +5,7 @@ description: Rules for the esq CLI and hooks — read before editing plugin/bin,
 
 # Plugin runtime — esquisse
 
-`plugin/bin/esq` + `plugin/lib/` and the five hook handlers in `plugin/scripts/` (six events). Reasoning:
+`plugin/bin/esq` + `plugin/lib/` and the six hook handlers in `plugin/scripts/` (six events). Reasoning:
 `docs/ARCHITECTURE.md § plugin/bin/esq` and `§ plugin/hooks`.
 
 ## Rules
@@ -74,6 +74,9 @@ description: Rules for the esq CLI and hooks — read before editing plugin/bin,
   description sentences — never a package name or any manifest byte. Its bounds are constants stated before anything is read
   (header, per-entry length, entry count), a module the stack does not use adds nothing, and any error prints nothing and
   exits 0. `tests/hooks/session-expertise.test.mjs` pins byte-identical output under a larger catalog.
+- **The permission-mode handler (`record-permission-mode.mjs`, PreToolUse, `if`-gated to `esq permissions` calls) writes only
+  `<git-dir>/esq/permission-mode.json` — the mode and a timestamp, nothing else** — never blocks, prints nothing, exits 0 on any
+  error. `PERMISSION_MODES` and the record's path and freshness live in `hook-io.mjs`, read back by `plugin/lib/permissions.mjs`.
 - **The Stop hook is cheap before it is thorough.** It short-circuits on `stop_hook_active`, skips when background tasks or
   crons are live, and **asks the git question first**: if `docs/BACKLOG.md`, `docs/DECISIONS.md` and `docs/plans` carry no
   uncommitted change, it returns without running `validate` at all. Committed defects from earlier sessions are not this
