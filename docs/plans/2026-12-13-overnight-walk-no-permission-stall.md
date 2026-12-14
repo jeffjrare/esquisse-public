@@ -4,6 +4,8 @@
 
 **Origin:** main
 
+**Reviewed at:** 87ac1d8cf683d6f5bbf847b903f968ef666f5eb7
+
 ## Context
 The owner starts `/esq:advance` from the phone and walks away; today the walk can sit seven hours on an "Allow?" prompt, because nothing checks, before the unattended stage, whether the commands it will run are allowed in the session's permission mode (B-242, brief `docs/plans/2026-12-13-overnight-walk-no-permission-stall.brief.md`). SPEC § Unattended roadmap walk already promises the walk "runs unattended and asks nothing more"; this plan makes that true in default and accept-edits mode, without changing the promise's text. Skills pre-approve only `Bash(esq *)` (README l.446), so every other command a worker runs (`git commit`, a plan's `pnpm test`, an Edit) is under the user's own rules. `/esq:spec` and `/esq:arch` are follow-ups the user may run later (the CLI and hook components gain a verb and a handler); neither is a prerequisite.
 
