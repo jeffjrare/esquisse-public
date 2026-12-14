@@ -88,3 +88,10 @@ mobile-security took native token storage from capacitor-ios, and capacitor-ios 
 - **Confidence:** medium <!-- L-b53d8fad04 -->
 - **Date:** 2026-12-13 <!-- L-b53d8fad04 -->
 advance's parked units printed `then /esq:advance <plan-slug>` after every gate, but advance always delegates with `park`, so following it re-ran converge into the same unputtable 🔴, autopilot into the same paused phase, and a plan question resolved to no plan at all. It was replaced by per-gate resume lines that run the attended command clearing the gate first (`/esq:converge <brief>`, `/esq:build <plan>`, `/esq:plan <argument>`), then advance. Recurs wherever an unattended orchestrator prints how to resume a unit it parked. <!-- L-b53d8fad04 -->
+
+## L-42f048cb9a · lesson — An expertise module's **Paths:** written only as PascalCase globs (*Chart*) misses lowercase filenames like shadcn's ui/chart.tsx or pages/dashboard.tsx
+- **Paths:** `plugin/expertise/charts-and-dashboards.md` <!-- L-42f048cb9a -->
+- **Evidence:** `docs/plans/2026-12-13-ui-expertise-batch-fixes.brief.md@88861e5763cb8a8e94337291e12bfbc5afe41846:8` · fix `20aed06834bfdf3bc205717756c2e0458863da91` <!-- L-42f048cb9a -->
+- **Confidence:** medium <!-- L-42f048cb9a -->
+- **Date:** 2026-12-14 <!-- L-42f048cb9a -->
+charts-and-dashboards listed *Chart*, *Dashboard*, *Sparkline* and *-chart.*; matching is case-sensitive, so the lowercase files that shadcn/ui, Vue and kebab-case projects use (chart.tsx, dashboard.vue, sparkline.tsx) loaded no module. The fix added the bare lowercase forms (chart.*, dashboard.*, sparkline.*) and their kebab suffixes beside the PascalCase ones. It recurs whenever a module's Paths names a component by its PascalCase name alone. <!-- L-42f048cb9a -->
