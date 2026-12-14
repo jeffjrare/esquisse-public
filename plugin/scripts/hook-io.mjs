@@ -68,6 +68,15 @@ export function canonicalPlanSlug(raw) {
   return raw.trim().replace(/^\d{4}-\d{2}-\d{2}-/, '');
 }
 
+// The permission modes a Claude Code session can run in — the closed set of the hook input's
+// `permission_mode` and of `permissions.defaultMode` (code.claude.com/docs/en/permissions, checked
+// 2026-12-13). One definition, here, because the mode-record handler writes only these values and
+// `plugin/lib/permissions.mjs` reads only these values back; `PERMISSION_MODE_RECORD` is where, under
+// the git dir, and `PERMISSION_MODE_FRESH_MS` how long a record still describes the running session.
+export const PERMISSION_MODES = Object.freeze(['default', 'acceptEdits', 'plan', 'auto', 'dontAsk', 'bypassPermissions']);
+export const PERMISSION_MODE_RECORD = path.join('esq', 'permission-mode.json');
+export const PERMISSION_MODE_FRESH_MS = 120_000;
+
 // A harness-supplied session id, reduced to a fixed-length hex digest so it can name a file.
 // `null` for anything that is not a plausible id — a non-string, an empty string, or one over 512
 // characters. Never a substitution over the raw string: 32 hex characters are traversal-proof by

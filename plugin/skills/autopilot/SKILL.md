@@ -58,8 +58,10 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
 6. **Record the starting `HEAD` short hash** — the report needs the range.
 7. **Announce the resolved target** — the second line:
    <!-- announce:start -->
-   > `Autopilot on <slug>: <N> phase(s) remaining — <N> subagents worst case, plus at most one reconcile pass per phase left unlogged and per decision whose approved action routes apply, one apply agent and one resume.`
+   > `Autopilot on <slug>: <N> phase(s) remaining — <N> subagents worst case, plus at most one reconcile pass per phase left unlogged and per decision whose approved action routes apply, one apply agent and one resume<; summary>.`
    <!-- announce:end -->
+
+   **Without `park`**, run `esq permissions check <plan-path>` once before this line: `<; summary>` is its `summary`, verbatim, and when its `verdict` is `asks` print its `rules` under the line, a block to paste under `permissions.allow` in `.claude/settings.local.json`. Nothing is asked and nothing written. With `park`, `/esq:advance` already read it: no call, no clause.
 
    Do not ask for confirmation.
 

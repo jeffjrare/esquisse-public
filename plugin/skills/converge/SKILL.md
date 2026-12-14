@@ -89,6 +89,8 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
 
    `<remaining>` is `bound − depth` from `esq brief depth <plan-path>`, read once here.
 
+   **Without `park`**, run `esq permissions check <the plan step 1 resolved>` once, in the same call: each line above ends with `; <summary>`, its `summary` verbatim, and when its `verdict` is `asks` its `rules` are printed under the line, a block to paste under `permissions.allow` in `.claude/settings.local.json`. Nothing is asked and nothing written. With `park`, `/esq:advance` already read it: no call, no clause.
+
    Entering from a brief, drop the review and its cost, and say what the run can end at — which `finder` already decided:
    > from a **review** brief: `Converge on <slug> from <brief> — branch <same>: fix, at most 1. Can end ready to land.`
    > from a **check** brief, or one declaring no finder: `Converge on <slug> from <brief> — branch <same>: fix, then review → fix — no review has read this unit; at most 3 subagents, and a surviving 🟡 opens a corrective round (<remaining> left).`

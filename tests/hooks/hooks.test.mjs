@@ -10,6 +10,7 @@ import { protectInstalled } from '../../plugin/scripts/protect-installed.mjs';
 import { repoKey, sessionKey, telemetryOptedOut } from '../../plugin/scripts/hook-io.mjs';
 import { finalizeTranscript, initialTranscriptState, planSlugFrom, recordAgentTelemetry, recordSubagentStop, reduceTranscriptLine } from '../../plugin/scripts/record-agent-telemetry.mjs';
 import { validateStop } from '../../plugin/scripts/validate-stop.mjs';
+import { recordPermissionMode } from '../../plugin/scripts/record-permission-mode.mjs';
 
 async function invalidProject() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'esq-hook-'));
@@ -1269,4 +1270,38 @@ test('session writer: a direct row carries no text and no session id', async () 
   const { dataRoot } = await segmentWith(fx.main, { end: true });
   const text = await readFile(path.join(dataRoot, 'telemetry/session-runs.jsonl'), 'utf8');
   assert.doesNotMatch(text, FORBIDDEN);
+});
+
+test('the permission-mode record: only an esq permissions call with a known mode, and only the mode and a time', async () => {
+  const at = Date.parse('2026-12-13T10:00:00Z');
+  const call = (command, extra = {}) => recordPermissionMode({ tool_name: 'Bash', tool_input: { command }, permission_mode: 'auto', session_id: 's', cwd: '/w', ...extra }, { now: at });
+  const record = call('esq permissions check docs/plans/a.md');
+  assert.deepEqual(record, { mode: 'auto', at: '2026-12-13T10:00:00.000Z' });
+  assert.deepEqual(Object.keys(record).sort(), ['at', 'mode']);
+  assert.deepEqual(call('"$CLAUDE_PLUGIN_ROOT/bin/esq" permissions check'), record, 'the explicit-path fallback counts');
+  assert.equal(call('esq plan probe docs/plans/a.md'), null);
+  assert.equal(call('echo permissions'), null);
+  assert.equal(call('esq permissions check', { permission_mode: undefined }), null);
+  assert.equal(call('esq permissions check', { permission_mode: 'yolo' }), null);
+  assert.equal(call('esq permissions check', { tool_name: 'Edit' }), null);
+
+  // End to end through stdin: writes <git-dir>/esq/permission-mode.json, prints nothing, exits 0.
+  const script = path.join(fileURLToPath(new URL('.', import.meta.url)), '../../plugin/scripts/record-permission-mode.mjs');
+  const repo = await mkdtemp(path.join(os.tmpdir(), 'esq-mode-'));
+  spawnSync('git', ['init', '-q'], { cwd: repo });
+  const run = (payload) => spawnSync(process.execPath, [script], { input: JSON.stringify(payload), encoding: 'utf8', timeout: 10_000 });
+  const written = run({ tool_name: 'Bash', tool_input: { command: 'esq permissions check' }, permission_mode: 'acceptEdits', cwd: repo });
+  assert.equal(written.status, 0, written.stderr);
+  assert.equal(written.stdout, '');
+  const stored = JSON.parse(await readFile(path.join(repo, '.git/esq/permission-mode.json'), 'utf8'));
+  assert.deepEqual(Object.keys(stored).sort(), ['at', 'mode']);
+  assert.equal(stored.mode, 'acceptEdits');
+  // Outside a repository, or on malformed input: still silent, still exit 0, never a block.
+  const outside = await mkdtemp(path.join(os.tmpdir(), 'esq-mode-out-'));
+  const silent = run({ tool_name: 'Bash', tool_input: { command: 'esq permissions check' }, permission_mode: 'auto', cwd: outside });
+  assert.equal(silent.status, 0);
+  assert.equal(silent.stdout, '');
+  const garbage = spawnSync(process.execPath, [script], { input: 'not json', encoding: 'utf8', timeout: 10_000 });
+  assert.equal(garbage.status, 0);
+  assert.equal(garbage.stdout, '');
 });
