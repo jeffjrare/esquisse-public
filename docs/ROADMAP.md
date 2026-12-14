@@ -13,12 +13,6 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 
 ## Now
 
-### overnight-walk-runs-alone
-**covers:** B-242, B-247
-**why now:** the owner works only from the Claude mobile app and wants maximum autonomy: an unattended walk that parks for hours on a permission prompt delivers nothing, and a lock-screen notification per landed unit is what makes leaving it alone comfortable; both change the same preflight and notification lines of advance/autopilot/converge, so they land together
-**unblocks:** phone-readme
-**state:** <!-- GENERATED --> not started — B-242 Open [hi?]; B-247 Open [hi?] <!-- /GENERATED -->
-
 ### undo-a-landing
 **covers:** B-243
 **why now:** the control that makes autonomy affordable: every overnight landing is one command from undone, from a phone keyboard; "Decided for you" already carries an undo per decision but the landing itself has none
@@ -157,8 +151,8 @@ The remaining ranked backlog work has no committed implementation position: B-15
 
 ## Shipped
 <!-- Implemented work, newest first, recent entries retained; this does not assert publication. Individual dispositions are in BACKLOG.md. -->
+- 2026-12-14 · overnight-walk-runs-alone — B-242, B-247 (done)
 - 2026-12-14 · ui-expertise-batch — B-240, B-241 (done)
 - 2026-12-14 · ai-features-expertise — B-197 (done)
 - 2026-12-13 · security-expertise — B-230, B-231 (done)
 - 2026-12-10 · security-audit — B-210 (done)
-- 2026-12-07 · readme-front-door — B-216, B-217, B-215 (done)
