@@ -7,7 +7,7 @@ description: Features that call a paid language model: one server-side gate, spe
 
 **As of:** 2026-12-13
 
-**Paths:** `ai/`, `llm/`, `prompts/`, `*-ai/`, `*-ai.*`, `Ai*`, `AI*`, `*llm*`, `*Llm*`, `*LLM*`, `*anthropic*`, `*Anthropic*`, `*openai*`, `*OpenAI*`, `*-prompt.*`, `*Prompt.*`
+**Paths:** `ai/`, `llm/`, `prompts/`, `*-ai/`, `*-ai.*`, `ai-*`, `*-ai-*`, `ai_*`, `*_ai.*`, `Ai*`, `AI*`, `*llm*`, `*Llm*`, `*LLM*`, `*anthropic*`, `*Anthropic*`, `*openai*`, `*OpenAI*`, `*-prompt.*`, `*Prompt.*`
 
 **Stack:** `@anthropic-ai/sdk`, `openai`, `ai`, `@ai-sdk/*`, `@google/genai`, `@mistralai/mistralai`, `langchain`, `@langchain/*`
 

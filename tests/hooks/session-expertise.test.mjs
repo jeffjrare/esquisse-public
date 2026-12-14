@@ -59,6 +59,7 @@ test('a Stripe stack announces the payments module with a reference that resolve
     const [header, ...entries] = answer.hookSpecificOutput.additionalContext.split('\n');
     assert.equal(header, expertiseHeader(dir));
     assert.ok(headerLength(dir) <= HEADER_MAX);
+    assert.ok(header.endsWith('`esq expertise match --all --describe` lists the others with what each covers.'), header);
     assert.equal(entries.length, 1);
     assert.ok(entries[0].startsWith('- payments-stripe.md: Stripe payments:'));
     assert.ok(entries[0].length <= ENTRY_MAX, `${entries[0].length} characters`);

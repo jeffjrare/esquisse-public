@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { detectStack, expertiseMatch, expertiseOutline, expertiseRead, expertiseSpanMatches, stackSpanMatches } from '../../plugin/lib/cli.mjs';
+import { detectStack, expertiseMatch, expertiseOutline, expertiseOutlines, expertiseRead, expertiseSpanMatches, stackSpanMatches } from '../../plugin/lib/cli.mjs';
 
 // `esq expertise match`: pure string matching of paths against each expertise module's `**Paths:**`,
 // stack detection against its `**Stack:**`, over fixture modules and the shipped catalog.
@@ -189,4 +189,46 @@ test('expertise read answers the chosen sections: id 0 is the preamble, a parent
   assert.equal(refused.status, 1);
   assert.equal(JSON.parse(refused.stdout).refuse, true);
   assert.match(spawnSync(process.execPath, [bin, 'expertise', 'read'], { encoding: 'utf8' }).stderr, /esq expertise read <esq:name\|name>/);
+});
+
+// `--describe`: what each module covers, so a command that designs work chooses by subject.
+test('match --all --describe answers every shipped description under 24 KB; unflagged, the answer carries none', async () => {
+  const run = (...args) => spawnSync(process.execPath, [bin, 'expertise', 'match', ...args], { encoding: 'utf8' });
+  const described = run('--all', '--describe');
+  assert.equal(described.status, 0, described.stderr);
+  assert.ok(Buffer.byteLength(described.stdout) < 24 * 1024, `${Buffer.byteLength(described.stdout)} bytes`);
+  const answer = JSON.parse(described.stdout);
+  assert.deepEqual(answer.unread, []);
+  assert.ok(answer.skills.length >= 8);
+  assert.ok(answer.skills.every((skill) => typeof skill.description === 'string' && skill.description.length > 0), 'every shipped module carries its description');
+  const plain = JSON.parse(run('--all').stdout);
+  assert.ok(plain.skills.every((skill) => !('description' in skill)));
+  assert.deepEqual(answer.skills.map(({ description, ...rest }) => rest), plain.skills);
+  const fixture = await match([], { all: true, describe: true, stack: { packages: [], detection: { manifests: 0, skipped: 0 } } });
+  assert.equal(fixture.skills.find((skill) => skill.id === 'esq:good').description.length > 0, true);
+  // `--describe` belongs to `--all`: alone it is refused, never silently ignored.
+  assert.match(run('--describe', 'a.ts').stderr, /usage: esq expertise match/);
+});
+
+// `esq expertise outline`: the outline of the modules a conception command chose, never a body.
+test('expertise outline answers each chosen module once, in order, with its sections; an unknown id is unread', async () => {
+  const answer = await expertiseOutlines(['sections', 'esq:nope', 'esq:sections'], { dir: readDir, today: '2026-10-23' });
+  assert.deepEqual(answer.skills.map(({ id, ageDays, stale }) => ({ id, ageDays, stale })), [{ id: 'esq:sections', ageDays: 22, stale: false }]);
+  assert.deepEqual(Object.keys(answer.skills[0]).sort(), ['ageDays', 'id', 'sections', 'stale']);
+  assert.deepEqual(answer.skills[0].sections, expertiseOutline(await readFile(path.join(readDir, 'sections.md'), 'utf8')));
+  assert.deepEqual(answer.unread, [{ id: 'esq:nope', reason: 'no expertise module by that id' }]);
+  const cli = spawnSync(process.execPath, [bin, 'expertise', 'outline', 'esq:store-review', 'esq:capacitor-ios'], { encoding: 'utf8' });
+  assert.equal(cli.status, 0, cli.stderr);
+  const shipped = JSON.parse(cli.stdout);
+  assert.deepEqual(shipped.skills.map((skill) => skill.id), ['esq:store-review', 'esq:capacitor-ios']);
+  assert.ok(shipped.skills.every((skill) => skill.sections[0].id === 0 && skill.sections.length > 1));
+  assert.ok(!cli.stdout.includes('**Paths:**'), 'never a body');
+  assert.match(spawnSync(process.execPath, [bin, 'expertise', 'outline'], { encoding: 'utf8' }).stderr, /esq expertise outline <esq:name\|name>/);
+});
+
+// `esq:llm-features` knows `ai-` names, not only `-ai` ones; the negatives keep the widened pattern honest.
+test('the shipped llm-features module matches ai-* names and leaves air, email and main alone', async () => {
+  const llm = async (file) => (await expertiseMatch([file])).skills.some((skill) => skill.id === 'esq:llm-features');
+  for (const file of ['src/import/ai-extract.ts', 'src/import/smart-ai-extract.ts', 'src/ai_summary.py', 'src/summary_ai.py']) assert.equal(await llm(file), true, file);
+  for (const file of ['src/air-quality.ts', 'src/email.ts', 'src/main.ts']) assert.equal(await llm(file), false, file);
 });

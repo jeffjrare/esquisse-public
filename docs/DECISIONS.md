@@ -5,6 +5,7 @@
 
 | # | Date | Scope | Topic | Décision | Statut |
 |---|------|-------|-------|----------|--------|
+| D-expertise-is-chosen-by-the-subject-of-the-work | 2026-12-14 | arch | expertise | The conception commands (grill, work at an inline verdict, ui, and plan without an inherited line) choose expertise modules by what the request sets out to do, from the descriptions `esq expertise match --all --describe` answers, read by section under a stated cap; the brief records the choice in one `**Expertise:**` line that plan, build and review inherit; paths and stack stay as the net. Modules stay files, never skills, and the session note stays stack-only. | Active |
 | D-walk-allow-rules-only-on-pick-to-local-settings | 2026-12-14 | arch | permissions | `esq permissions allow` writes only on the owner's pick, only the exact rules its own recomputed reading lists, merged into `.claude/settings.local.json`, never under `~/.claude/` nor the committed settings; the session mode reaches the CLI through an `if`-gated PreToolUse handler recording the mode alone. | Active |
 | D-a-visible-shape-starts-from-the-norm | 2026-12-13 | prod | briefs | Grill, ui and plan record once, as a **Norm:** line, how 2–3 reference products serve the user's job (≤3 searches on the job) before fixing a visible shape; today's code is a cost, never the reason; a departure from the norm is the user's call, asked in the same round, never inferred; review reads as a first-time user, unease reopens the premise, and a defect's remedy stays the size of the defect. | Active |
 | D-advance-walks-a-list-or-the-horizon-unattended | 2026-12-13 | arch | skills | `/esq:advance` takes several targets (B-NNN naming the item alone, a roadmap entry slug in any horizon, a plan slug or path) walked in the given order with needs: edges honored, or bare walks Now then Next; it triages, renders and asks every question in one round first, then per unit plans, builds (`/esq:autopilot … park`), reviews (`/esq:converge … park`) and lands, carrying any plan it resolved unless `esq state`'s inFlight `heldBy` shows its branch checked out in another worktree; a later gate parks its unit, a stop needing no user authority gets one repair per plan across autopilot, converge and land, the roadmap refreshes after each land, and the bound (units, triage count, an 8-hour deadline after which no unit starts) is printed before spending; never pushes. | Active |
@@ -6226,3 +6227,18 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** Gained: a truthful reading and an opt-in, exact widening. Accepted: a sixth hook handler, and plans written overnight are not read until they exist.
 **Conséquences:** Any later permission write goes through this verb and its refusals (malformed or tracked local file); no rule wider than one command, no bare Bash.
 **Alternatives rejetées:** Settings-only mode (wrong after a Shift+Tab switch); a PermissionRequest auto-approve hook (unbounded runtime grant, out of scope); writing the committed settings.json (team policy).
+
+## D-expertise-is-chosen-by-the-subject-of-the-work — Expertise is chosen by the subject of the work, from conception on
+
+**Scope:** arch
+**Topic:** expertise
+**Date:** 2026-12-14
+**Statut:** Active
+**Fondement:** user — conversation of 2026-12-14: go on choosing expertise by subject, reopening the 2026-10-25 stack-only ruling
+
+**Contexte:** Paths and stack find no module for a feature in a domain the project's code does not hold yet, and grill, work and inline fixes consulted no expertise at all.
+**Décision:** The conception commands (grill, work at an inline verdict, ui, and plan without an inherited line) choose expertise modules by what the request sets out to do, from the descriptions `esq expertise match --all --describe` answers, read by section under a stated cap; the brief records the choice in one `**Expertise:**` line that plan, build and review inherit; paths and stack stay as the net. Modules stay files, never skills, and the session note stays stack-only.
+**Raison:** The costly failure is a feature designed without knowledge the catalog held, found at review. Meaning in the user's language is judgment, so the model selects and the CLI only describes, bounds and matches. Writing the choice once keeps later commands from buying the selection again.
+**Tradeoff:** Gained: a domain absent from the code is reachable from the first command. Accepted: about 3,000 tokens of catalog per conception command, and a selection that rests on judgment.
+**Conséquences:** Supersedes the selection rule of D-expertise-modules-announced-by-stack (its file format, stack announce and no-skill rule stand). A new conception command carries the shared block; no keyword matcher enters the CLI.
+**Alternatives rejetées:** Registering modules as skills again (a per-session cost, a capped and truncated listing, no better at conception); keyword matching of the request in the CLI (fragile across languages, a second pattern list to maintain).

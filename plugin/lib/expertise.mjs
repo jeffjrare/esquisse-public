@@ -164,6 +164,8 @@ function ageOf(asOf, today) {
 //   matched it or not, and an id the catalog lacks lands in `unread`.
 // - `all`: every module, `matched` possibly empty, `stack` the project packages its `**Stack:**`
 //   meets (`[]` when none), and `detection` for the manifests read.
+// - `describe` (with `all`): each entry also carries the module's frontmatter `description`, so a
+//   command that designs work can choose by subject; without it the answer is unchanged.
 // - `outline`: `/esq:build`'s preflight shape — `{ id, ageDays, stale, named?, sections }`, each
 //   section `{ id, level, heading, bytes }` from `expertiseOutline`; no `file` to read whole, and no
 //   `matched` paths the caller already named.
@@ -195,6 +197,7 @@ export async function expertiseMatch(readerPaths, options = {}) {
     }
     const entry = { id: module.id, file: module.file, asOf: module.asOf, ageDays, stale: ageDays > EXPERTISE_STALE_DAYS, matched };
     if (detected) entry.stack = detected.packages.filter((name) => module.stack.some((span) => stackSpanMatches(span, name)));
+    if (options.describe) entry.description = module.description;
     if (isNamed) entry.named = true;
     skills.push(entry);
   }
@@ -222,6 +225,30 @@ export function expertiseOutline(text) {
     heading: section.heading,
     bytes: section.to >= section.from ? Buffer.byteLength(`${lines.slice(section.from - 1, section.to).join('\n')}\n`) : 0,
   }));
+}
+
+// `esq expertise outline <esq:name|name>…`: the section outline of each module a conception command
+// chose, so it reads them by section as `/esq:build` does. `{ skills: [{ id, ageDays, stale,
+// sections }], unread }`, in the order asked, each id once; never a body. An id the catalog lacks, or
+// a module it cannot parse, lands in `unread` and nothing falls back.
+export async function expertiseOutlines(names, options = {}) {
+  const directory = options.dir ?? EXPERTISE_DIR;
+  const now = new Date();
+  const today = options.today ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const wanted = [...new Set(names.map((entry) => String(entry).trim()).filter(Boolean).map((entry) => `esq:${entry.replace(/^esq:/, '')}`))];
+  const catalog = await readExpertiseCatalog(directory);
+  const skills = [];
+  const unread = [];
+  for (const id of wanted) {
+    const module = catalog.find((entry) => entry.id === id);
+    if (!module) { unread.push({ id, reason: 'no expertise module by that id' }); continue; }
+    if (module.reason) { unread.push({ id, reason: module.reason }); continue; }
+    let text;
+    try { text = await readFile(module.file, 'utf8'); } catch { unread.push({ id, reason: 'unreadable file' }); continue; }
+    const ageDays = ageOf(module.asOf, today);
+    skills.push({ id, ageDays, stale: ageDays > EXPERTISE_STALE_DAYS, sections: expertiseOutline(text) });
+  }
+  return { skills, unread };
 }
 
 // `esq expertise read <esq:name|name> [<id>…]`: the chosen sections of one module, verbatim. No ids →

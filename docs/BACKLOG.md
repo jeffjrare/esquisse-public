@@ -267,6 +267,8 @@ The execution proposal is [ROADMAP.md](ROADMAP.md). Rank projects its sequence; 
 | B-248 | 2026-12-14 | 💡 idea | user | app | hi? | 800 | README: running esq from your phone, first overnight walk works | ideas: 2026-12-13-harness-mobile-autonomy.md #8 |  |  | Open |
 | B-249 | 2026-12-14 | ✨ improvement | user | app | hi? | 4900 | A plan the walk writes overnight is read for permission prompts before it builds — re-run esq permissions check on each plan advance writes in the unattended stage and park the unit with its rule block instead of stalling on a prompt | plan: overnight-walk-no-permission-stall |  |  | Open |
 | B-250 | 2026-12-14 | 💡 idea | user | app | hi? | 5000 | Observe one live default-mode overnight walk: the permission question asked, the rules written, the night run with no prompt (remainder of B-242) | remainder: overnight-walk-no-permission-stall · of B-242 |  |  | Open |
+| B-251 | 2026-12-14 | ✨ improvement | user | app | hi |  | Expertise is chosen by the subject of the work from conception on: grill, work, ui and a brief-less plan pick modules from their descriptions even when the code holds nothing of the domain; the brief records the choice and plan, build and review inherit it | plan: expertise-chosen-by-subject · Planned by expertise-chosen-by-subject · Done by expertise-chosen-by-subject |  |  | Done |
+| B-252 | 2026-12-14 | ✨ improvement | user | app | hi | 5200 | /esq:plan consults the expertise catalog in its first batch, before any preflight question — not observed on the seed run (it stopped in preflight because the seed holds no app); re-measure on a seed that holds an app before paying for the change (remainder of B-251) | remainder: expertise-chosen-by-subject · of B-251 |  |  | Open |
 
 ---
 
@@ -1381,3 +1383,7 @@ spending anything on hooks.
 ## B-197 — Expertise batch 5, features that use AI: llm-features (cost caps, structured output, prompt caching, refusals, validation on real data; source: events-tracker ai-import, assets-prospection smart-ai).
 
 **Resolution:** esq:llm-features shipped (3cc5279): gate, worst-case admission, retries off, structured output bounds, caching, refusals, retention, 202 draft, hand-run proof; matched by AI paths and the AI SDK stack, joined by the security audit; ./scripts/audit.sh PASS at 3cc5279
+
+## B-251 — Expertise is chosen by the subject of the work from conception on: grill, work, ui and a brief-less plan pick modules from their descriptions even when the code holds nothing of the domain; the brief records the choice and plan, build and review inherit it
+
+**Resolution:** grill, work, ui and plan choose expertise by subject from the described catalog; brief carries **Expertise:**, plan inherits it (commits 8c192ed..e8a2535, audit PASS at e8a2535); run-set verdict (Phase 2 log): grill arm met the target, plan arm not observed (stopped in preflight on a seed with no app); remainder → B-252
