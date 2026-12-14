@@ -147,3 +147,35 @@ None: the scope was set by the user (B-240, B-241, filed from the 2026-12-13 ide
 **Backlog candidates:** None.
 
 **For Phase 2:** 1. The new module is the template for charts-and-dashboards: same preamble order (As of, Paths, Stack, 180-day line, precedence + neighbours, untested paragraph), sections with Why/Fix/Check. 2. README row goes alphabetically after esq:capacitor-ios; check-structure then reports 30 modules. 3. Gotcha: `routes/` paths also match esq:web-security, and `*Chart*` will match any ChartOfAccounts file; the match step's near-miss paths (stats.ts, Detail.tsx, charter.md) must stay unmatched by the chosen globs (`*Chart*` is case-sensitive, so charter.md is safe).
+
+### Phase 2 — completed 2026-12-13
+
+**Plan committed at:** 468f113
+
+**Commits:** 0c3f5b4
+
+**Verified:** 0c3f5b48ffb1d0ed2f01f495ecfab519241dba12
+- `grep -niE 'tamialog|tamival|events-tracker|goprosperia|prospection|synergie|household|maisonn|B-[0-9]{3}|\bD-[a-z]+(-[a-z]+)+' plugin/expertise/charts-and-dashboards.md`
+- `plugin/bin/esq expertise match frontend/src/components/charts/RevenueChart.tsx frontend/src/features/dashboard/Overview.tsx frontend/src/pages/Dashboard.tsx frontend/src/components/Sparkline.tsx frontend/src/components/visits-chart.tsx frontend/src/lib/email.ts backend/src/services/stats.ts frontend/src/pages/Detail.tsx docs/charter.md`
+- `d=$(mktemp -d) && printf '{"dependencies":{"recharts":"1"}}' > "$d/package.json" && printf '{"hook_event_name":"SessionStart","source":"startup","cwd":"%s"}' "$d" | node plugin/scripts/session-expertise.mjs`
+- `d=$(mktemp -d) && printf '{"dependencies":{"react":"1","express":"1","tailwindcss":"1","zod":"1"}}' > "$d/package.json" && printf '{"hook_event_name":"SessionStart","source":"startup","cwd":"%s"}' "$d" | node plugin/scripts/session-expertise.mjs`
+- `grep -c 'esq:charts-and-dashboards' plugin/expertise/design-system.md plugin/expertise/visual-craft.md README.md`
+- `./scripts/audit.sh`
+
+**What got built:** plugin/expertise/charts-and-dashboards.md (the question picks the chart, a dashboard leads with its figure, comparison and period, colour carries identity never alone, every state drawn, read by touch, an equivalent for every chart) with its README row; design-system's charts bullet and visual-craft's hero-metric line now point to it.
+
+**Verification:**
+- (auto) grep for project identifiers, backlog IDs and decision slugs in charts-and-dashboards.md — no match, exit 1
+- (auto) esq expertise match (9 paths) — esq:charts-and-dashboards lists exactly the first five (charts/RevenueChart.tsx, dashboard/Overview.tsx, pages/Dashboard.tsx, Sparkline.tsx, visits-chart.tsx), none of email.ts, stats.ts, Detail.tsx, charter.md; unread []
+- (auto) SessionStart hook with recharts dependency — additionalContext names charts-and-dashboards.md
+- (auto) SessionStart hook with react, express, tailwindcss, zod — additionalContext names neither charts-and-dashboards.md nor navigation-and-history.md (accessibility, design-system, forms-and-failures, visual-craft, web-security only)
+- (auto) grep -c esq:charts-and-dashboards — design-system.md 1, visual-craft.md 1, README.md 1
+- (auto) ./scripts/audit.sh — Clean, 7 checks (product): structure clean with 24 commands and 30 expertise modules, plugin validates 24 skills and 30 modules, conformance 9 scenarios / 23 clauses, product suites passed within 120 s; 28 s wall-clock
+
+**Surprises / decisions made during execution:** - Sources checked 2026-12-13: FT Visual Vocabulary (github.com/Financial-Times/chart-doctor visual-vocabulary README: the nine relationships, columns must start at 0, pie segments hard to compare); Datawrapper chart types guide (bars for comparisons, horizontal bars on small screens, line as the default for time, small multiples, a 3% gap practically invisible in a pie); WCAG 2.2 Understanding 1.4.11 (3:1 for parts of graphics needed to understand them, e.g. lines and pie slices; exemption when the same information is in conforming text or a following table); W3C WAI Complex images tutorial (short plus long description, figure/figcaption, aria-describedby flattens structure); Okabe and Ito's Color Universal Design page (jfly.uni-koeln.de/color: hue names and authors only; the hex values are the widely published palette, cross-checked by one search). Datawrapper's guide gives no slice count or legend advice, so the two-or-three-part pie cap, six-series cap, direct labels, tap-to-read and 360 px simplification are stated as convention without a link.
+- Rules no shipped project here has verified (named in the module's untested paragraph): the whole module is documented practice — chart-for-question choice, the dashboard lead figure, the colour-vision-safe palette with a second cue, partial-period marking, tap-to-read at 360 px and the table equivalent.
+- The targeted steps 1-5 ran on the staged tree before the commit; the commit's tree equals the captured write-tree (0576e77), so the proof is attributed to 0c3f5b4. The audit ran on the committed HEAD.
+
+**Backlog candidates:** None.
+
+**For Phase 3:** Last phase: the unit is ready for /esq:review. Both modules (navigation-and-history, charts-and-dashboards) are in the README's ## Expertise and the audit counts 30 modules. Gotcha: `*Chart*` also matches files like ChartOfAccounts.ts (one extra read by section, accepted in the plan's Risks).
