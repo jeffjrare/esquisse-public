@@ -4,6 +4,8 @@
 
 **Origin:** main
 
+**Reviewed at:** 2a570734bbd2e43b17fea017b41948645fd17c47
+
 ## Context
 Expertise modules are found today by the paths a change touches and the packages the project declares. For a feature in a domain the code does not hold yet (a phone app for a project with nothing mobile), that finds nothing: `/esq:grill`, `/esq:work` and its inline fixes consult no expertise; `esq expertise match --all` answers thirty ids without what each covers, so `/esq:plan` judges relevance from a name; and `src/import/ai-extract.ts` matches no module because `esq:llm-features` knows `*-ai.*` and not `ai-*` (all verified in code 2026-12-14). The user reopened the 2026-10-25 ruling (D-expertise-modules-announced-by-stack) on 2026-12-14: the subject of the work chooses first, paths and stack stay as the net. Modules stay files, never skills: the skill listing is capped and already truncated, a skill costs every session, and it would serve conception no better. Picks up B-251.
 
