@@ -68,7 +68,7 @@ fallback ever recomputes a ledger, a branch verdict or a context budget by hand.
 - **Before touching subagent spawning or telemetry** → `§ Billing a subagent`. The `esq:<command>` description prefix is the only
   join key, and `plan:<slug>` the only plan identity. `ESQ_TELEMETRY=off` is honored first, and telemetry never authorizes a step.
 - **Before adding a re-read, a second tool call where one turn would do, or a wait** → `§ Rules`. Independent reads go out
-  together, and **git mutations are never side by side**. Bookkeeping is one commit, and each task gets one implementation commit.
+  together, and **git mutations are never side by side**. Bookkeeping is one commit, each task gets one implementation commit, and a branch merged into `main` is deleted locally (`git branch -d`).
 - **Before filing a backlog row for a defect in code this shipping unit changed** → `§ Rules`. *Out of scope* means outside
   the unit (every plan on the same `**Branch:**`): fix it in the task's commit or pause with `blockedBy`. Rows move only through
   `esq backlog add|set-status`, and a pause only through `esq plan resolve-block`.
