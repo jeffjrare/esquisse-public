@@ -362,26 +362,52 @@ backlog row per module; `/esq:advance` then orders them and works the top. Run a
 ## Expertise
 
 Besides its commands, esq ships **expertise modules**: generic, dated knowledge about a
-domain where a first attempt is expensive to get wrong. They are plain files under
-`plugin/expertise/`, not skills, so they have no slash command and a session pays
-nothing for a module it does not read, however large the catalog grows. Nothing needs
-installing or configuring.
+domain where a first attempt is expensive to get wrong (store review, payments, a
+Capacitor app's Android shell, accessibility). Nothing needs installing or configuring,
+and you never name one: esq chooses them for you.
 
-Each module declares the paths it covers (`**Paths:**`) and the npm packages that show a
-project uses its domain (`**Stack:**`). `esq expertise match <path…>` answers which modules
-a set of paths touches, each with its file; `esq expertise match --all` answers every
-module, with the packages your root and tracked `package.json` files declare that match it (only
-dependency names are read, never through `node_modules`), and `--all --describe` adds what each
-module covers, so a domain your code does not hold yet can still be chosen by subject.
-`esq expertise outline <esq:name>…` answers the numbered sections of the modules you chose, with
-their size and age, never their text. `esq expertise read <esq:name> [<id>…]` answers the sections of one module you choose, by number (0 is its preamble: date, paths and
-precedence), and the whole module when you name none. `/esq:plan`, `/esq:build`, `/esq:review`
-and `/esq:ui` read the matched modules automatically for the files a phase or a change
-touches, and `/esq:ui` always reads the UI modules (`esq:visual-craft`, `esq:motion-and-states`,
-`esq:accessibility`) whatever matched, since they are its whole domain. `/esq:review security`
-always reads `esq:web-security`, plus each security module your stack or code shows. A plan names them in each phase's `**Expertise:**` item, together with any module
-the work needs that no path shows, such as `esq:store-review` for a phase that submits a
-build; ids written as `esq:<name>` in older plans still resolve.
+**How a module is chosen: the subject of the work first, then paths and stack as the
+net.** When a command designs work (`/esq:grill`, `/esq:plan`, `/esq:ui`, and `/esq:work`
+before a small change it makes on the spot), it reads the catalog with what each module
+covers and picks the ones your request is about, in whatever language you wrote it. Ask
+for a phone app on a project with nothing mobile yet, and the mobile and store modules are
+read before the first question or the first phase, although no file of yours points at
+them. Beside that choice, each module declares the paths it covers (`**Paths:**`) and the
+npm packages that show a project uses its domain (`**Stack:**`), so a module your files or
+your dependencies touch is read too, even when the request did not mention it. Each
+command says in one line which modules it read and which it left aside.
+
+**When it is read: at conception, at each phase, at review.** A grill or `/esq:ui` writes
+its choice once in the brief, as an `**Expertise:**` line (`none` when nothing applies).
+`/esq:plan` inherits that line rather than choosing again, and writes each module into the
+`**Expertise:**` item of the phase it bears on, together with any module the work needs
+that no path shows (`esq:store-review` for a phase that submits a build). `/esq:build` reads
+what its phase names plus what its files touch, and `/esq:review` what the change touches or
+its plan names. `/esq:ui` always reads the UI modules (`esq:visual-craft`,
+`esq:motion-and-states`, `esq:accessibility`), since they are its whole domain, and
+`/esq:review security` always reads `esq:web-security`, plus each security module your stack
+or code shows. Ids written as `esq:<name>` in older plans still resolve.
+
+**What it costs: nothing per session.** A command that designs work reads the described
+catalog once (about 20 KB, some 5,000 tokens), then only the sections that bear on what it
+is about to decide, from at most five modules and 32 KB of sections. A small fix done on the
+spot reads at most two. A module nobody chose is never read, however large the catalog grows.
+
+**Why modules are files, not skills.** A skill's description is paid in every session of
+every project, and the skill listing is capped and already truncated: thirty modules
+registered as skills would cost each session about 2,900 tokens and still leave the
+choice to a line nobody sees. As plain files under `plugin/expertise/`, a module has no
+slash command, costs nothing until a command reads it, and what was read is written down in
+the brief, the plan and each report line.
+
+**The CLI behind it.** `esq expertise match <path…>` answers which modules a set of paths
+touches, each with its file; `esq expertise match --all` answers every module, with the
+packages your root and tracked `package.json` files declare that match it (only dependency
+names are read, never through `node_modules`), and `--all --describe` adds what each module
+covers. `esq expertise outline <esq:name>…` answers the numbered sections of the modules
+chosen, with their size and age, never their text. `esq expertise read <esq:name> [<id>…]`
+answers the sections of one module by number (0 is its preamble: date, paths and
+precedence), and the whole module when you name none.
 
 **Each session hears about its own stack only.** When a session starts (and again after
 `/clear` or a compaction), a hook reads the dependency names in those same `package.json`
@@ -445,7 +471,7 @@ verification state, and merging safely.
 | Piece | Where | Responsibility |
 |---|---|---|
 | Skills | `plugin/skills/<name>/SKILL.md` | The `/esq:*` commands: understand the goal, make design and scope judgments, decide when your authority is needed |
-| Expertise | `plugin/expertise/<name>.md` | Dated domain knowledge the esq flows read when a phase's files, its plan or the project's stack call for it; not registered as skills, so a module costs a session nothing until it is read |
+| Expertise | `plugin/expertise/<name>.md` | Dated domain knowledge the esq flows read when the subject of the work, a phase's files, its plan or the project's stack call for it; not registered as skills, so a module costs a session nothing until it is read |
 | CLI | `plugin/bin/esq` and `plugin/lib/` | Parse plans and ledgers, assign IDs, check branches and review coverage, pin what a whole-repository security audit reads (`esq review audit-scope`: the `HEAD` it audits, the uncommitted paths it must not read from disk, and the backlog rows naming what an earlier audit did not reach), hand an opted-in Codex review its delta (`esq review adversary-diff <base> <head>`: the range's diff without fixtures, snapshots, lockfiles, generated output or historical docs, its size in bytes and whether it fits its cap, written under the git dir), keep verification evidence, perform safe local merges, keep the lessons ledger (`esq lessons add` refuses an entry whose evidence does not resolve; `esq lessons match` returns at most six cues for the files in hand, and the build preflight and review scope carry them without an extra call; `esq lessons show` opens one), match paths and the project's stack to expertise modules (`esq expertise match` returns each module those paths touch with its file and age, never its text, `--all` every module with the npm packages that show it in use, and the build preflight carries the matches plus the ids the phase names), map the specs a user imported into `docs/` (`esq intake inventory`: the files esq does not own, their headings, the codes they define and cite, the links that do not resolve, and whether an intake is pending), return your reference stack (`esq stack`: the text of the file described under *Reference stack*, read-only), keep the store-release ledger where a project has one (`esq release init|import|record` write `docs/RELEASES.md` and refuse an illegal transition, a submission over a pending review on that store, a version below the store's highest or one already built at another commit; `esq release status [--at <commit>] [--merge <commit>]` answers per store what is live, in review and held, the batch since its live commit and the checks owed, as facts with no verdict; `esq release notes-check <file>` refuses a cut's notes on a missing or non-native locale, Play's 500 or the App Store's 4000 characters, Markdown, HTML or an internal reference; `esq release bump <version>` writes one version for every store; `esq release owe <plan> <n>` and `esq release settle <S-id> --observed <text>` keep the `(store)` checks owed on the next build; nothing in it runs a build or says when to cut), say before an unattended walk whether it will stop on a permission prompt (`esq permissions check [<plan>…]`: the session's permission mode, every command the walk and the named plans' `(auto)` steps will run with whether your settings rules cover it, and the exact allow rules that would let it run alone; read-only) and, on your pick, write those rules (`esq permissions allow [<plan>…]`: merges exactly them into `.claude/settings.local.json`, keeping every entry, and refuses a malformed or git-tracked file), and read the spec and architecture by section (`esq projection outline` gives the heading tree, what each section costs, the projection's freshness and which given files changed since it was mined; `esq projection read` returns only the chosen sections, history comments stripped). It answers structured questions; it makes no product choices |
 | Project records | `docs/` in your project, and Git | Keep plans, decisions, committed work and the execution log available to the next session |
 | Hooks | `plugin/hooks/hooks.json` and `plugin/scripts/` | Six handlers on six events: name the expertise a session's stack uses when it starts, and say when `docs/` holds imported specs esq has not adopted, protect the installed plugin, note the session's permission mode just before `esq permissions` runs (the mode and a timestamp, under the git dir, nothing else), validate changed records when a session stops, and keep optional local usage counters |
