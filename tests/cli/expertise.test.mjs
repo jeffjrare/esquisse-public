@@ -225,3 +225,10 @@ test('expertise outline answers each chosen module once, in order, with its sect
   assert.ok(!cli.stdout.includes('**Paths:**'), 'never a body');
   assert.match(spawnSync(process.execPath, [bin, 'expertise', 'outline'], { encoding: 'utf8' }).stderr, /esq expertise outline <esq:name\|name>/);
 });
+
+// `esq:llm-features` knows `ai-` names, not only `-ai` ones; the negatives keep the widened pattern honest.
+test('the shipped llm-features module matches ai-* names and leaves air, email and main alone', async () => {
+  const llm = async (file) => (await expertiseMatch([file])).skills.some((skill) => skill.id === 'esq:llm-features');
+  for (const file of ['src/import/ai-extract.ts', 'src/import/smart-ai-extract.ts', 'src/ai_summary.py', 'src/summary_ai.py']) assert.equal(await llm(file), true, file);
+  for (const file of ['src/air-quality.ts', 'src/email.ts', 'src/main.ts']) assert.equal(await llm(file), false, file);
+});
