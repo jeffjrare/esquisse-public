@@ -101,3 +101,10 @@ charts-and-dashboards listed *Chart*, *Dashboard*, *Sparkline* and *-chart.*; ma
 - **Evidence:** commit `152b52e11bd38ce245889f45aa3096986a0eb624` <!-- L-894e938fce -->
 - **Date:** 2026-12-14 <!-- L-894e938fce -->
 Adding "that reading's allow rules" to the top-level usage string made node fail to parse cli.mjs (SyntaxError: missing ) after argument list), so every esq command and all 22 permissions tests failed at once; rewording without the apostrophe fixed it. Check with node -e "import(\"./plugin/lib/cli.mjs\")" after editing that line. <!-- L-894e938fce -->
+
+## L-c93dd3038d · lesson — Splitting a shell command on `&` as a separator also cuts redirections like `2>&1`, `>&2`, `&>`, yielding junk sub-commands
+- **Paths:** `plugin/lib/permissions.mjs`, `tests/cli/permissions.test.mjs` <!-- L-c93dd3038d -->
+- **Evidence:** `docs/plans/2026-12-13-overnight-walk-no-permission-stall-fixes.brief.md@58c8b66c62fe40e6f7e0ee31945d80ce15c56827:9` · fix `45d645c5d20ecd7af69bf3989eb1091a24644a18` <!-- L-c93dd3038d -->
+- **Confidence:** high <!-- L-c93dd3038d -->
+- **Date:** 2026-12-14 <!-- L-c93dd3038d -->
+splitCompound treated every bare `&` as a background separator, so an (auto) step `pnpm test 2>&1 | tail -5` became `pnpm test 2>`, `1` and `tail -5` and the permission reading handed out rules matching nothing. The fix skips an `&` preceded by `>` or `<` or followed by `>`. It recurs wherever esq tokenizes a shell command line (permission rules, command extraction, proof matching): redirections must be recognized before separators. <!-- L-c93dd3038d -->
