@@ -7,7 +7,7 @@ description: Charts and number screens that read at first glance: the question p
 
 **As of:** 2026-12-13
 
-**Paths:** `charts/`, `*Chart*`, `*-chart.*`, `dashboard/`, `dashboards/`, `*Dashboard*`, `*Sparkline*`
+**Paths:** `charts/`, `*Chart*`, `chart.*`, `*-chart.*`, `dashboard/`, `dashboards/`, `*Dashboard*`, `dashboard.*`, `*-dashboard.*`, `*Sparkline*`, `sparkline.*`, `*-sparkline.*`
 
 **Stack:** `recharts`, `chart.js`, `react-chartjs-2`, `echarts`, `echarts-for-react`, `d3`, `@nivo/*`, `@visx/*`, `victory`, `apexcharts`, `react-apexcharts`, `@tremor/react`, `highcharts`, `@mui/x-charts`, `plotly.js`, `@observablehq/plot`, `uplot`, `vega-lite`
 
