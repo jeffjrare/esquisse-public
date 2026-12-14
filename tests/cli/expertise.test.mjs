@@ -190,3 +190,22 @@ test('expertise read answers the chosen sections: id 0 is the preamble, a parent
   assert.equal(JSON.parse(refused.stdout).refuse, true);
   assert.match(spawnSync(process.execPath, [bin, 'expertise', 'read'], { encoding: 'utf8' }).stderr, /esq expertise read <esq:name\|name>/);
 });
+
+// `--describe`: what each module covers, so a command that designs work chooses by subject.
+test('match --all --describe answers every shipped description under 24 KB; unflagged, the answer carries none', async () => {
+  const run = (...args) => spawnSync(process.execPath, [bin, 'expertise', 'match', ...args], { encoding: 'utf8' });
+  const described = run('--all', '--describe');
+  assert.equal(described.status, 0, described.stderr);
+  assert.ok(Buffer.byteLength(described.stdout) < 24 * 1024, `${Buffer.byteLength(described.stdout)} bytes`);
+  const answer = JSON.parse(described.stdout);
+  assert.deepEqual(answer.unread, []);
+  assert.ok(answer.skills.length >= 8);
+  assert.ok(answer.skills.every((skill) => typeof skill.description === 'string' && skill.description.length > 0), 'every shipped module carries its description');
+  const plain = JSON.parse(run('--all').stdout);
+  assert.ok(plain.skills.every((skill) => !('description' in skill)));
+  assert.deepEqual(answer.skills.map(({ description, ...rest }) => rest), plain.skills);
+  const fixture = await match([], { all: true, describe: true, stack: { packages: [], detection: { manifests: 0, skipped: 0 } } });
+  assert.equal(fixture.skills.find((skill) => skill.id === 'esq:good').description.length > 0, true);
+  // `--describe` belongs to `--all`: alone it is refused, never silently ignored.
+  assert.match(run('--describe', 'a.ts').stderr, /usage: esq expertise match/);
+});

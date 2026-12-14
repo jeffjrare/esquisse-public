@@ -164,6 +164,8 @@ function ageOf(asOf, today) {
 //   matched it or not, and an id the catalog lacks lands in `unread`.
 // - `all`: every module, `matched` possibly empty, `stack` the project packages its `**Stack:**`
 //   meets (`[]` when none), and `detection` for the manifests read.
+// - `describe` (with `all`): each entry also carries the module's frontmatter `description`, so a
+//   command that designs work can choose by subject; without it the answer is unchanged.
 // - `outline`: `/esq:build`'s preflight shape — `{ id, ageDays, stale, named?, sections }`, each
 //   section `{ id, level, heading, bytes }` from `expertiseOutline`; no `file` to read whole, and no
 //   `matched` paths the caller already named.
@@ -195,6 +197,7 @@ export async function expertiseMatch(readerPaths, options = {}) {
     }
     const entry = { id: module.id, file: module.file, asOf: module.asOf, ageDays, stale: ageDays > EXPERTISE_STALE_DAYS, matched };
     if (detected) entry.stack = detected.packages.filter((name) => module.stack.some((span) => stackSpanMatches(span, name)));
+    if (options.describe) entry.description = module.description;
     if (isNamed) entry.named = true;
     skills.push(entry);
   }
