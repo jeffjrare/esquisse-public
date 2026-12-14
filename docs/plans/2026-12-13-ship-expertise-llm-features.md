@@ -119,3 +119,35 @@ None: the scope and sources were set by the user (B-197, filed 2026-10-24), and 
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-13
+
+**Plan committed at:** d3d7427
+
+**Commits:** 3cc5279
+
+**Verified:** 3cc52795b439852e1cebeba4cf35b34057942dfe
+- `grep -niE 'tamialog|tamival|events-tracker|goprosperia|prospection|synergie|household|maisonn|B-[0-9]{3}|\bD-[a-z]+(-[a-z]+)+' plugin/expertise/llm-features.md`
+- `plugin/bin/esq expertise match backend/src/core/services/ai/client.ts backend/src/services/ai/extraction-prompt.ts backend/src/services/AIService.ts frontend/src/features/smart-ai/ImportPanel.tsx backend/src/lib/anthropic.ts backend/src/llm/router.ts frontend/src/lib/email.ts backend/src/services/mail/send.ts frontend/src/pages/Detail.tsx backend/src/maintenance/run.ts`
+- `d=$(mktemp -d) && printf '{"dependencies":{"@anthropic-ai/sdk":"1"}}' > "$d/package.json" && printf '{"hook_event_name":"SessionStart","source":"startup","cwd":"%s"}' "$d" | node plugin/scripts/session-expertise.mjs`
+- `d=$(mktemp -d) && printf '{"dependencies":{"react":"1","next":"1","express":"1","tailwindcss":"1","zod":"1"}}' > "$d/package.json" && printf '{"hook_event_name":"SessionStart","source":"startup","cwd":"%s"}' "$d" | node plugin/scripts/session-expertise.mjs`
+- `grep -c 'esq:llm-features' plugin/skills/review/references/security-audit.md plugin/expertise/credits-and-abuse.md README.md`
+- `./scripts/audit.sh`
+
+**What got built:** plugin/expertise/llm-features.md: the 28th expertise module, eight sections (one gate, spend reserved before the call, structured output, prompt caching, refusals and untrusted input, what is stored, long calls, proving a change), with its README row; credits-and-abuse's scope paragraph and the security audit's join list point to it.
+
+**Verification:**
+- (auto) project-identifier grep over llm-features.md — no match (exit 1)
+- (auto) esq expertise match on the ten paths — esq:llm-features matches exactly the first six; unread empty
+- (auto) SessionStart hook, @anthropic-ai/sdk project — additionalContext names llm-features.md
+- (auto) SessionStart hook, react/next/express/tailwindcss/zod project — llm-features.md not named (count 0)
+- (auto) grep -c esq:llm-features — security-audit.md 1, credits-and-abuse.md 1, README.md 1
+- (auto) ./scripts/audit.sh — Clean, 7 checks: 24 commands, 28 expertise modules, README coverage, product suites; 29 s
+
+**Surprises / decisions made during execution:** - Sources checked 2026-12-13: the claude-api skill (docs cached 2026-11-03) for structured outputs' unsupported keywords (minimum/maximum/multipleOf, minLength/maxLength, complex array constraints, recursive schemas; the Python/TypeScript helpers strip them and validate client-side), prompt caching (render order tools→system→messages, minimum 512–4096 tokens by model, 5-minute default TTL from request start, 1-hour TTL at a higher write, usage cache_read_input_tokens / cache_creation_input_tokens), stop_reason refusal (HTTP 200, stop_details) and max_tokens, maxRetries default 2 with timeouts retried, output_config.effort with per-model defaults, and temperature/top_p/top_k rejected (400) on the newest models and on API version 2026-10-21. OpenAI's structured-outputs and prompt-caching guides (developers.openai.com, fetched 2026-12-13): strict mode enforces minLength/maxLength/pattern/format, numeric bounds and minItems/maxItems on standard models but not fine-tuned ones, and rejects allOf/not/if-then-else; caching is automatic above a minimum and reported in usage.input_tokens_details.cached_tokens. That OpenAI enforces length keywords is a real divergence from Anthropic, so the module states it conditionally rather than as a universal rule.
+- Rules from the two reference projects alone, with no external source: worst-case admission under one lock and limits counting admitted attempts; one call in flight per tenant and a per-tenant fraction of the global day; config limits whose 0 disables them only for the hand-run check; cap-versus-clamp per field; never stating a ceiling to the model; structure-only model text on screen; content-hash reuse of an input already processed; the free deterministic screen run before the paid call, every guard before the 202; nothing sent or returned kept by default; the 202 plus polled draft with a status/payload check constraint and a new run id per run; no test spending money, the hand-run fixture with its contract given per run, fix-at-source with a two-run budget; instructions as outcomes rather than procedure; effort as a config value.
+- None of the plan's tasks diverged.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** Last phase: the unit is ready for /esq:review. The (user) rollout line stays: publish with ./scripts/update.sh, then confirm that a new session in a project depending on @anthropic-ai/sdk names llm-features.md.
