@@ -117,3 +117,33 @@ None: the scope was set by the user (B-240, B-241, filed from the 2026-12-13 ide
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-13
+
+**Plan committed at:** 58a275b
+
+**Commits:** 3f93cf3
+
+**Verified:** 3f93cf3cfe9f5b852bd5a61b7250a596fcbaf952
+- `grep -niE 'tamialog|tamival|events-tracker|goprosperia|prospection|synergie|household|maisonn|B-[0-9]{3}|\bD-[a-z]+(-[a-z]+)+' plugin/expertise/navigation-and-history.md`
+- `plugin/bin/esq expertise match frontend/src/router.tsx frontend/src/app/AppRouter.tsx 'frontend/src/routes/items.$id.tsx' frontend/src/navigation/tabs.ts frontend/src/components/BottomTabBar.tsx frontend/src/features/items/ItemTabs.tsx backend/src/routes/items.ts backend/src/router.ts frontend/src/components/Button.tsx frontend/src/lib/email.ts`
+- `d=$(mktemp -d) && printf '{"dependencies":{"react-router":"1"}}' > "$d/package.json" && printf '{"hook_event_name":"SessionStart","source":"startup","cwd":"%s"}' "$d" | node plugin/scripts/session-expertise.mjs`
+- `grep -c 'esq:navigation-and-history' plugin/expertise/forms-and-failures.md plugin/expertise/motion-and-states.md README.md`
+- `scripts/check-structure.sh`
+
+**What got built:** plugin/expertise/navigation-and-history.md (Back returns to the item, focus follows the person, each tab keeps its own history, platform Back is predictable) with its README row; forms-and-failures' URL-state bullet and motion-and-states' navigation bullet now point to it.
+
+**Verification:**
+- (auto) grep for project identifiers, backlog IDs and decision slugs in navigation-and-history.md — no match, exit 1
+- (auto) esq expertise match (10 paths) — esq:navigation-and-history lists exactly the first six (router.tsx, AppRouter.tsx, routes/items.$id.tsx, navigation/tabs.ts, BottomTabBar.tsx, ItemTabs.tsx), none of backend routes/items.ts, backend router.ts, Button.tsx, email.ts; unread []
+- (auto) SessionStart hook with react-router dependency — additionalContext names navigation-and-history.md
+- (auto) grep -c esq:navigation-and-history — forms-and-failures.md 1, motion-and-states.md 1, README.md 1
+- (auto) scripts/check-structure.sh — structure clean, 24 commands, 29 expertise modules (also ran scripts/check-plugin.sh: 29 modules validate, description 435/460 chars)
+
+**Surprises / decisions made during execution:** - Sources checked 2026-12-13: React Router ScrollRestoration (reactrouter.com/api/components/ScrollRestoration: location.key default, getKey, restores against page height at navigation end); TanStack Router scroll restoration guide (scrollRestoration, getScrollRestorationKey, data-scroll-restoration-id, useElementScrollRestoration); MDN History.scrollRestoration (Baseline widely available since 2020-01); Apple HIG Tab bars (preserving navigation state within each section); Android multiple back stacks guide; Android predictive back gesture guide (system back-to-home animations default since Android 15 for opted-in apps); Capacitor App API (backButton disables default behaviour, canGoBack, exitApp only with that handler, Android-only); Gatsby accessible client-side routing user testing (June 2019, heading focus best for screen readers). Material's re-tap-resets-scroll rule was confirmed only secondhand (the M3 page did not load), so the module states it as convention without a link.
+- Rules no shipped project here has verified (named in the module's untested paragraph): anchor-based restoration after reload or delete, heading focus on route change, per-tab history in a web bottom bar, Capacitor Back handling at the root. In fact the whole module is documented practice; none of it is backed by a shipped project.
+- The module's verification ran on the staged tree before the commit; the commit carries exactly that tree, so the proof is attributed to 3f93cf3.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** 1. The new module is the template for charts-and-dashboards: same preamble order (As of, Paths, Stack, 180-day line, precedence + neighbours, untested paragraph), sections with Why/Fix/Check. 2. README row goes alphabetically after esq:capacitor-ios; check-structure then reports 30 modules. 3. Gotcha: `routes/` paths also match esq:web-security, and `*Chart*` will match any ChartOfAccounts file; the match step's near-miss paths (stats.ts, Detail.tsx, charter.md) must stay unmatched by the chosen globs (`*Chart*` is case-sensitive, so charter.md is safe).
