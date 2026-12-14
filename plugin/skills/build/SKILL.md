@@ -231,6 +231,7 @@ The user wears three hats: product (business rules, scope), architecture (struct
 - **Reversible → decide, record, continue.** Payload `decisions`, one line each: `<hat>: <what> — <why> — undo: <how>`, the hat `product`, `architecture` or `design`, the undo a concrete path (the file to change, the command to run). It renders under `**Decided for you:**`, and `/esq:review` and `/esq:land` show it to that hat. It is not repeated under *Surprises*, which keeps the divergences from the plan.
 - **A one-way door (data loss, a public contract, money, an irreversible external effect) is never recorded as decided.** A call with no feasible undo is one by definition. It takes the existing missing-authority route unchanged: a 🔴 under "On failure", or the paused entry with `blockedBy` when a same-unit row names it (the section above). This adds no stop and no pause cause.
 - **A capability loss is a one-way door here.** Removing, or leaving unreachable, something the replaced surface let the user do, which the plan's `## Capability inventory` does not record as `dropped — user: …`, is never recorded as decided: it takes the same missing-authority route. A call whose undo would be "restore the old component" is one by definition. A module this phase deletes or leaves without an importer that the inventory does not name, and whose capability lives on, is recorded rather than decided: add its row (`kept`/`moved` with where, or `none — <what it was for>`) to the inventory in that task's commit — an inventory row stales no recorded proof.
+- **A hat call never departs from the brief's `**Norm:**`.** Where the plan leaves a user-visible shape open, the norm-following option is the call; a departure is the user's, through the plan, never decided here.
 
 ## Append to execution log
 
@@ -339,6 +340,10 @@ esq lessons add '{"kind":"fact","cue":"In this repo, <the fact, one line, ≤160
 Then commit the plan file together with any newly preserved UI evidence it links, and the lesson files a fact wrote, chained in one call: `git add <plan-file-path> <new-evidence-paths> <lesson-files> && git commit -m "plan(<slug>): log phase N execution"` (omit the evidence and lesson operands when none; slug from the plan filename) — or `"plan(<slug>): pause phase N for manual verification"`, or `"plan(<slug>): pause phase N on an open same-unit defect"`, for the two paused headings. Stage only those files, so the log never commits a link to an untracked capture. **Nothing is left untracked in `docs/plans/<plan-stem>.assets/`:** only this skill writes there, so a capture there the entry does not link (an interrupted or superseded run's) is deleted in the same call (`rm -- <paths> && git add …`), never left for the user — an untracked file there stops the landing.
 
 Once the outcome is known, read `${CLAUDE_SKILL_DIR}/references/reporting-and-stops.md` and follow exactly the matching success or pause branch. A failure never arrives here — it is reported from "On failure" below.
+
+<!-- shared:unease-reopens-premise:start -->
+**Unease reopens the premise.** When the user reacts to what was built with unease rather than a named defect ("weird", "confusing", "why two?"), first re-ask the premise: the user's job in one sentence, how the `**Norm:**` references serve it (none recorded: at most 3 searches on the job), and whether the shipped shape departs from it. Say so plainly when it does and propose the norm-following shape. How the build matches its plan comes after, and never answers the unease.
+<!-- shared:unease-reopens-premise:end -->
 
 ## On failure
 

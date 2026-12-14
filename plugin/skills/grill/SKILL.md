@@ -21,7 +21,7 @@ This is the step *before* `/esq:plan`. You are not choosing an architecture or w
 <!-- announce-open:start -->
 **Announce in one line, then keep working in the same response.** Print the line below before any tool call, with nothing of your own above it — and never end your response on it: the run's first tool call follows in that same response. A bound named after the spending is a bill.
 
-> `/esq:grill — removing ambiguity before planning. Bound: no subagents, at most 4 questions per round, one brief.`
+> `/esq:grill — removing ambiguity before planning. Bound: no subagents, at most 4 questions per round, at most 3 web searches per load-bearing decision, one brief.`
 
 If a pass would exceed it, stop at the bound and say what you did not cover. The resolved target lands in the second line, at the end of preflight.
 <!-- announce-open:end -->
@@ -78,6 +78,18 @@ Build a question set that covers the decision tree for this task. Aim for breadt
 
 **Propose, don't just ask.** Resolve what the mandate, repository and reasonable defaults settle; do not ask the user to confirm those answers. For a genuinely missing authority, lead with your recommendation and the product tradeoff. An idea earns its place by removing a concrete user difficulty within the constraints, not by adding options or infrastructure. Before the first round, ask yourself once what would make the request twice as useful — or unnecessary — at the same cost; propose that version only when it beats the literal one, in one line. Distinguish observed needs, user statements and hypotheses; an invented example is not evidence that the product needs or benefits from a feature.
 
+<!-- shared:market-norm:start -->
+**The norm before the shape.** When the work fixes something a person will see or handle — a screen, a flow, a file they download, a message they receive — new or changed, settle once how established products serve the same job before proposing a shape:
+
+- **Name the job in one sentence**, in the user's terms and without our solution's name ("get my contacts into a spreadsheet, fix them, put them back", never "the re-import export").
+- **Search the job, never our answer:** at most 3 searches, inside this command's announced bound, phrased on the job and the product category; read how 2–3 reference products serve it, their own docs first.
+- **Record it once** as `**Norm:**` in the brief's `## Constraints & context` (planned without a brief: in the plan's `## Context`): the job, then one line per product — what it does, URL, date checked. A `**Norm:**` already in the brief or plan you consume is inherited and never searched again.
+- **Nothing found is not a license.** The line names the queries tried and says the shape is ours; an invented shape that adds a concept or a step the user must learn is then put to them like a departure.
+- **Today's code is a cost, never the reason.** A shape justified only by what the code does now (a format the parser accepts, a cap, a fixed column set) is written as a cost beside the norm-following shape, compared in the user's steps and the build it takes. The repository settles how to build; it never settles what the user sees.
+- **Following the norm is decided; departing from it is theirs.** A user-visible departure (two files where the references ship one, an extra step, a familiar control renamed) is a missing product authority: ask it in the same round as any other question, the norm stated, the departure and its cost to the user beside it, the norm-following shape recommended unless the departure buys something the user named. Never record it `inferred`; unanswered — or raised where nobody can answer now — the norm-following shape is what proceeds, and the departure stays a proposal that holds no other work.
+- **A defect's remedy is the size of the defect.** For a reported failure, scope restores the expected result wherever the same failure reproduces, plus what that fix needs to keep working; a new screen, flow, format or motion it does not need goes under `## Out of scope` as a bullet starting `Backlog candidate:`, never in scope.
+<!-- shared:market-norm:end -->
+
 ### Whose question is it
 
 <!-- ask-altitude:start -->
@@ -92,7 +104,7 @@ So before a question reaches the user, name which kind it is:
 
 **The reference stack is a recorded preference.** A choice `esq stack`'s text covers is settled: follow it, never ask it, and record one line in the brief's `## Resolved decisions`, `Reference stack: <choice> (<path>)`. A departure names the project requirement that forces it, and reaches the user only when it is a major architecture commitment. `present: false` → say nothing about it; each of its `findings` is one line in the report.
 
-**Look outside before you decide.** For a load-bearing choice — a dependency entering the project, a pattern the codebase will repeat, a data or trust-boundary shape — fetch `ToolSearch "select:WebSearch,WebFetch"` and check current practice: official docs first, then how a well-engineered product in this space does it. **At most 3 searches per decision, and only for the load-bearing ones.** Skip it when `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` or the existing code already settle it, and never re-research what a brief you are consuming already cited. Record what you found in one line beside the decision, with its date. If the tools are unavailable, say so where you record the decision and pick on the evidence you have; never convert it back into a question for the user.
+**Look outside before you decide.** For a load-bearing choice — a dependency entering the project, a pattern the codebase will repeat, a data or trust-boundary shape — fetch `ToolSearch "select:WebSearch,WebFetch"` and check current practice: official docs first, then how a well-engineered product in this space does it. **At most 3 searches per decision, and only for the load-bearing ones.** Skip it when `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` or the existing code already settle it — never for what the user sees: that is *The norm before the shape* — and never re-research what a brief you are consuming already cited. Record what you found in one line beside the decision, with its date. If the tools are unavailable, say so where you record the decision and pick on the evidence you have; never convert it back into a question for the user.
 <!-- ask-altitude:end -->
 
 Run the interrogation in rounds:
@@ -135,7 +147,8 @@ Each decision settled during the grill, with the answer and a one-line why.
   repo.** Name what you opened, not the claim it supports: "kubectl documents this" is
   something you could have remembered, "kubernetes.io/docs/… (checked 2026-08-17)" is
   something you looked at — and telling those two apart later is the entire reason the
-  lookup is worth recording.
+  lookup is worth recording. A user-visible shape that departs from `**Norm:**` is never
+  `inferred`: it is "user chose", or it stays a proposal the brief names as unanswered.
 
 ## Constraints & context
 Facts the plan must respect — pulled from the codebase, from `docs/SPEC.md`, or stated by

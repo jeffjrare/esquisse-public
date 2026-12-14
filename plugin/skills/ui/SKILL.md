@@ -95,13 +95,14 @@ The run covers one slice, but the mandate covers everything it was given. The pr
 
 ## A targeted run
 
-`/esq:ui B-285` or `/esq:ui "the tabs on the opportunity page read as stats"` narrows the run to one problem on one screen: a person met the interface and misread it, or could not find what they came for. The passes, the bound and the brief are unchanged; five things are not.
+`/esq:ui B-285` or `/esq:ui "the tabs on the opportunity page read as stats"` narrows the run to one problem on one screen: a person met the interface and misread it, or could not find what they came for. The passes, the bound and the brief are unchanged; six things are not.
 
 - **The report is evidence, and Pass 2 reproduces it.** What the person saw or failed to find is an observation — cite it as reported in the brief. Capture the screen as they met it and name what on it produces the misreading. A report the capture does not reproduce is stated as unreproduced, never upgraded to a finding.
 - **The slice centres on the problem.** Pass 1 and Pass 2 cover the problem's screen and the rings of `## The slice` around it. A misreading often lives across screens: the same pattern means one thing here and another there (ring 3). A fix to a shared component lands on its whole blast radius (ring 2). So the fix is judged where it lands, not only where it was reported. Whatever you notice outside the slice goes to the leftovers.
 - **The directions answer the problem.** Pass 4 renders on that screen and on the screens of the slice its fix changes, and the tension is between answers to the problem, which may be structural — keep the pattern and make it legible, or replace the pattern — as easily as visual. Each direction says in one line how it removes the reported failure, and the brief's `## Done looks like` carries that as a condition someone can check on screen.
 - **The brief names its row.** With a `B-NNN` target, `## Task` cites it, so `/esq:plan` picks the row up. A next-slice row is cited the same way.
-- **The fix keeps the look, so nothing is searched for it.** When the problem is how the screen reads or works (something cut, hidden, misread or out of reach) and the fix keeps the app's palette and surfaces, Pass 3 still names its territories but searches and captures no reference, and Pass 4 draws no sketch sheet: its two directions are the two answers to the problem, each from its own territory. Everything else holds: the live read, the walk, the reach, both themes, the states and the gate. When the problem is the look itself (drab, generic, off-brand), the full path runs.
+- **The fix keeps the look, so nothing is searched for it.** When the problem is how the screen reads or works (something cut, hidden, misread or out of reach) and the fix keeps the app's palette and surfaces, Pass 3 still names its territories but searches and captures no reference, and Pass 4 draws no sketch sheet: its two directions are the two answers to the problem, each from its own territory. Everything else holds: the live read, the walk, the reach, both themes, the states and the gate. When the problem is the look itself (drab, generic, off-brand), the full path runs. "Nothing is searched" covers visual references only: when the fix changes a shape the person sees or handles, *The norm before the shape* (Pass 3) still holds and its searches still run.
+- **A reported failure gets a fix in the app's existing craft.** When the target is a failure (a 🐛 row, or a sentence saying something broke), both directions render the fix with the signature, type and motion the app already has. A new signature, motion or flourish the fix does not need goes to the leftovers as a backlog candidate, never into a direction. A targeted run on a misreading, rather than a failure, keeps the full craft.
 
 ## Greenfield mode
 
@@ -186,6 +187,7 @@ A capture shows a screen. It cannot show the step between two screens, and that 
 - **What answers an action.** What responds to a submit, and whether the next screen confirms it.
 - **What survives.** Input kept or lost on back and on reload. An error that keeps what was typed, or one that clears it.
 - **One pattern, one meaning.** A component from ring 3 doing two jobs, named with both screens.
+- **What a first-timer must learn.** Each concept, choice or workaround a person new to the screen must take on to finish the journey (an extra file, a step to remember, a control named unlike the familiar one), named at its step. It is judged against `**Norm:**` once Pass 3 has it: what the references do not ask of their users is a finding, unless a recorded user decision chose it.
 
 Each of these findings is observed in the same sense as a capture: it names the step and the read behind it. A journey the driver could not walk (a payment, an email link, a device step) is stated as unwalked at that step, never inferred.
 
@@ -194,6 +196,20 @@ If the app cannot be launched — it needs credentials, a seeded database, a dev
 ## Pass 3 — The outside read
 
 "Ultra modern, 2026 techniques" is not in your head reliably — left unchecked you will produce your own habits, dated, presented as the state of the art. So name the two or three questions where the answer is genuinely load-bearing for this product — the layout pattern for this class of app, what the framework's current major version made idiomatic, the accessibility criteria that became table stakes, the motion and interaction craft the products you would hold up as delightful now ship — and go find out.
+
+<!-- shared:market-norm:start -->
+**The norm before the shape.** When the work fixes something a person will see or handle — a screen, a flow, a file they download, a message they receive — new or changed, settle once how established products serve the same job before proposing a shape:
+
+- **Name the job in one sentence**, in the user's terms and without our solution's name ("get my contacts into a spreadsheet, fix them, put them back", never "the re-import export").
+- **Search the job, never our answer:** at most 3 searches, inside this command's announced bound, phrased on the job and the product category; read how 2–3 reference products serve it, their own docs first.
+- **Record it once** as `**Norm:**` in the brief's `## Constraints & context` (planned without a brief: in the plan's `## Context`): the job, then one line per product — what it does, URL, date checked. A `**Norm:**` already in the brief or plan you consume is inherited and never searched again.
+- **Nothing found is not a license.** The line names the queries tried and says the shape is ours; an invented shape that adds a concept or a step the user must learn is then put to them like a departure.
+- **Today's code is a cost, never the reason.** A shape justified only by what the code does now (a format the parser accepts, a cap, a fixed column set) is written as a cost beside the norm-following shape, compared in the user's steps and the build it takes. The repository settles how to build; it never settles what the user sees.
+- **Following the norm is decided; departing from it is theirs.** A user-visible departure (two files where the references ship one, an extra step, a familiar control renamed) is a missing product authority: ask it in the same round as any other question, the norm stated, the departure and its cost to the user beside it, the norm-following shape recommended unless the departure buys something the user named. Never record it `inferred`; unanswered — or raised where nobody can answer now — the norm-following shape is what proceeds, and the departure stays a proposal that holds no other work.
+- **A defect's remedy is the size of the defect.** For a reported failure, scope restores the expected result wherever the same failure reproduces, plus what that fix needs to keep working; a new screen, flow, format or motion it does not need goes under `## Out of scope` as a bullet starting `Backlog candidate:`, never in scope.
+<!-- shared:market-norm:end -->
+
+The norm's searches count inside the announced 8. **Once Pass 3 has established or inherited `**Norm:**`, judge Pass 2's walk against it:** each step, choice or workaround the walk recorded that the references do not ask of their users is a finding, unless a recorded user decision chose it, named with the step and the reference beside it. On a standalone run this is the moment the walk is judged, since it ran before the norm existed.
 
 ### Territories, then references
 
@@ -221,7 +237,7 @@ So before a question reaches the user, name which kind it is:
 
   **A stated constraint is arbitrated before it is theirs.** Run `esq standards`: where the resolved referent names the constraint's class and its threshold covers the overrun in hand, decide it, record the constraint, the observed value, the clause decided under and `Fondement: mandate — <the clause>`, and keep working. Where the referent is silent, where the overrun exceeds the threshold, where the class is never arbitrable, or where the line carries `(hard)`, the constraint is theirs. A referent that does not resolve is silence: the ask stands, and says the standard could not be read.
 
-**Look outside before you decide.** For a load-bearing choice — a dependency entering the project, a pattern the codebase will repeat, a data or trust-boundary shape — fetch `ToolSearch "select:WebSearch,WebFetch"` and check current practice: official docs first, then how a well-engineered product in this space does it. **At most 3 searches per decision, and only for the load-bearing ones.** Skip it when `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` or the existing code already settle it, and never re-research what a brief you are consuming already cited. Record what you found in one line beside the decision, with its date. If the tools are unavailable, say so where you record the decision and pick on the evidence you have; never convert it back into a question for the user.
+**Look outside before you decide.** For a load-bearing choice — a dependency entering the project, a pattern the codebase will repeat, a data or trust-boundary shape — fetch `ToolSearch "select:WebSearch,WebFetch"` and check current practice: official docs first, then how a well-engineered product in this space does it. **At most 3 searches per decision, and only for the load-bearing ones.** Skip it when `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` or the existing code already settle it — never for what the user sees: that is *The norm before the shape* — and never re-research what a brief you are consuming already cited. Record what you found in one line beside the decision, with its date. If the tools are unavailable, say so where you record the decision and pick on the evidence you have; never convert it back into a question for the user.
 <!-- ask-altitude:end -->
 
 **A fact a module already dates is inherited, not re-searched.** Pass 1's modules carry dated, sourced claims — browser support, reference products, contrast floors. A claim from a module that is not `stale` goes into the brief with the module's source and date and costs no search; a `stale` module's claim is re-searched only for the claims a direction rests on. The searches go to what the modules leave open, within the announced bound of 8.
@@ -233,6 +249,8 @@ Every claim about current practice carries its source and its date in the brief,
 **Load `artifact-design` before the first direction is built**, when the session lists it (`Skill` with `artifact-design`), in both modes: it shapes what gets rendered, not only how the comparison page is packaged.
 
 Describe nothing you can render. Build **one direction — the one you recommend —** and a second **only when the direction is genuinely the user's**: the brief or mandate neither fixes nor delegates the answer — the visual identity, or in a targeted run the fix to the problem — or the user asked to compare. **Render the direction across the screens it changes**, never one page alone: the centre in full, plus each other screen of the slice the direction alters. A direction that restyles a shared shell, control or token alters every screen of the slice that renders it. A direction that restructures the journey alters the screens it rearranges: it merges two steps, moves an action, or puts an edit inline. The screens of one direction link to each other as the journey does, so the user walks the direction rather than looking at it. Build them as standalone HTML in the scratchpad directory, one file per screen or one file with its screens as states. A screen the direction leaves as it is gets no re-render, and the page says so. In `--greenfield` that one screen is the one the content source names rather than the busiest, and its content comes from that source; see `## Greenfield mode`.
+
+**A delegated direction never authorizes a departure from `**Norm:**`.** A pick the mandate delegates covers the look and the answer inside the norm; a direction whose shape departs from it is a second direction put to the user, never the one recommended by delegation, and it says so on its page with the norm beside it. Where the pick cannot be put (`## Then ask for the direction`), the `Direction:` line records the norm-following direction and the departure stays a proposal named in the brief, never a pending pick.
 
 **When two directions will be rendered (and always in `--greenfield`), sketch before you converge**, except in a targeted run that keeps the look (`## A targeted run`): there the problem's two answers are the pick, and the run goes on to the tension. The first idea is not allowed to win by default, so the order is explicit: **sheet → pick → tension → build.**
 
@@ -337,6 +355,7 @@ The audit itself, and it is the section this brief exists for:
   screens it reaches, in this slice and beyond it.
 - **What the stack allows:** the styling layer, the component library, what a direction
   cannot ask for without becoming a different project.
+- **Norm:** <the user's job in one sentence>; <each reference product — what it does, URL, date checked>, or the queries tried when none was found.
 - **Current practice, checked:** each claim with its source and date.
 - **Territories and references:** <each territory, its domain material, and each reference with URL and date checked>
 
@@ -371,6 +390,7 @@ Then commit the brief and the rows together, once: `git add docs/plans/<filename
 **With one rendered direction there is no question:** the `Direction:` line records it with the mandate that fixed or delegated it, and you go to the report. With two, now and only now, put the choice to the user with `AskUserQuestion`. Where it is unavailable — a run an orchestrator delegated — do not wait: end on the page and the two options, and the pick lands later as the one-line edit below.
 
 - The two options are the two directions you rendered, each labelled with the tension it resolves, each described in one line. **Lead with the one you'd pick**, marked `(Recommended)`, with the reason drawn from the audit's reading of the screen and the people it is for — not from taste, and never from how many counted defects it closes: every direction closes them.
+- **A direction that departs from `**Norm:**` says so in its option**: the norm in one line, the departure and what it costs the person beside it. A delegated pick never covers a departure.
 - Point them at the comparison page in the question itself. Choosing between two directions from prose defeats the whole pass.
 - Say that the free-text escape can name a take from the sketch sheet instead. That take is developed by a later `/esq:ui` re-run of the same slice the user asks for, never automatically by this one.
 

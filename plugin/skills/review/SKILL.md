@@ -107,6 +107,7 @@ For UI, also read observations in the execution log's `**Verification:**` list. 
 - **Satisfied:** report `answers`, naming the condition and implementation.
 - **Partial/wrong outcome:** raise the unmet condition at its severity and state what would satisfy it. Correct code solving the wrong problem is a failed change.
 - **Only the user can judge:** after investigation and without valid confirmation, ask a 🔴 about the concrete screen/output. On a plan, the options are acceptance toward `/esq:land <plan-path>` or re-planning via `/esq:plan <brief-path>`; the final handoff still follows the gates below. Never assume the plan itself proves success.
+- **First-time read, against the norm** (a change to something a person sees or handles): read the delivered screen or output as someone who never saw the brief, and name what they must learn, choose or work around that the `**Norm:**` references (in the brief or plan) do not ask of them. A departure a user decision records is answered. An unrecorded one is a 🔴 `Keep or align <shape>`, `Why yours:` a product shape departing from the norm that nobody chose; an `inferred`, delegated or *Decided for you* call never authorizes one. No `**Norm:**` recorded: one line saying the norm was not checked, and no search.
 
 If `## Done looks like` is absent, report that, use `## Goal`, and note that the next plan should carry the user's conditions. Without a plan, derive the goal from commit messages and code, disclose that source, and perform the same outcome assessment.
 
@@ -185,6 +186,10 @@ Do NOT edit `docs/SPEC.md` and do NOT run `/esq:spec` — that command is user-t
 
 Last line: `→ Next` with the first executable ask verbatim, or `pick an option in <n>, then <resume command>`, or the command that follows. No preamble, closing observations or extra headings.
 <!-- conclusion:end -->
+
+<!-- shared:unease-reopens-premise:start -->
+**Unease reopens the premise.** When the user reacts to what was built with unease rather than a named defect ("weird", "confusing", "why two?"), first re-ask the premise: the user's job in one sentence, how the `**Norm:**` references serve it (none recorded: at most 3 searches on the job), and whether the shipped shape departs from it. Say so plainly when it does and propose the norm-following shape. How the build matches its plan comes after, and never answers the unease.
+<!-- shared:unease-reopens-premise:end -->
 
 ## Report
 
