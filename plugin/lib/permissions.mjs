@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { readdir, readFile } from 'node:fs/promises';
+import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { autoSteps, extractAutoCommand } from './markdown.mjs';
+import { atomicWrite, autoSteps, extractAutoCommand } from './markdown.mjs';
 import { PERMISSION_MODES, PERMISSION_MODE_FRESH_MS, PERMISSION_MODE_RECORD } from '../scripts/hook-io.mjs';
 
 // `esq permissions check [<plan>…]` — whether an unattended walk will stop on a permission prompt.
@@ -324,4 +324,60 @@ export async function permissionsCheck(cwd, plans = [], { env = process.env, now
     mode, verdict, summary, commands, asks, rules: block, unpredictable, findings,
     localFile: { path: localPath, present: existsSync(localPath) }
   };
+}
+
+// ── The write ─────────────────────────────────────────────────────────────────
+
+const LOCAL_RELATIVE = '.claude/settings.local.json';
+const EXCLUDE_LINE = `/${LOCAL_RELATIVE}`;
+
+// `esq permissions allow [<plan>…]` — the owner's pick: merge exactly the reading's `rules` into
+// `permissions.allow` of the local settings file. The rules come from this recomputation, never from
+// model-supplied text; every other key and entry is kept. A malformed or git-tracked local file is
+// refused with nothing written: a tracked one would dirty the tree every clean-tree check reads, and
+// waits for the trust step. An untracked, unignored file gets its `info/exclude` line, as Claude Code
+// does when it writes the file itself. Nothing to add writes nothing.
+export async function permissionsAllow(cwd, plans = [], options = {}) {
+  const reading = await permissionsCheck(cwd, plans, options);
+  const layout = repositoryLayout(cwd);
+  const file = reading.localFile.path;
+  const answer = (fields) => ({ added: [], kept: 0, file, excluded: false, findings: [], ...fields });
+  let settings = {};
+  if (existsSync(file)) {
+    const findings = [];
+    const parsed = await readSettings(file, findings);
+    if (parsed === null) return answer({ findings: findings.length ? findings : [`could not read ${file}`] });
+    settings = parsed;
+  }
+  const permissions = settings.permissions ?? {};
+  if (permissions === null || typeof permissions !== 'object' || Array.isArray(permissions)) {
+    return answer({ findings: [`refused ${file}: "permissions" is not a JSON object`] });
+  }
+  const allow = permissions.allow ?? [];
+  if (!Array.isArray(allow)) return answer({ findings: [`refused ${file}: "permissions.allow" is not a list`] });
+  if (layout.commonDir && gitOut(layout.root, ['ls-files', '--', LOCAL_RELATIVE])) {
+    return answer({ kept: allow.length, findings: [`refused ${file}: it is tracked by git, so writing it would dirty the tree and its rules wait for the trust step; untrack it (git rm --cached ${LOCAL_RELATIVE}) or add the rules yourself`] });
+  }
+  const present = new Set(allow.filter((rule) => typeof rule === 'string').map((rule) => rule.trim()));
+  const added = reading.rules.filter((rule) => !present.has(rule));
+  if (added.length === 0) return answer({ kept: allow.length });
+  settings.permissions = { ...permissions, allow: [...allow, ...added] };
+  const content = `${JSON.stringify(settings, null, 2)}\n`;
+  if (existsSync(file)) await atomicWrite(file, content);
+  else {
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, content, 'utf8');
+  }
+  let excluded = false;
+  if (layout.commonDir && gitOut(layout.root, ['check-ignore', '--', LOCAL_RELATIVE]) === null) {
+    const exclude = path.join(layout.commonDir, 'info', 'exclude');
+    let text = '';
+    try { text = await readFile(exclude, 'utf8'); } catch { text = ''; }
+    if (!text.split('\n').some((line) => line.trim() === EXCLUDE_LINE)) {
+      await mkdir(path.dirname(exclude), { recursive: true });
+      await appendFile(exclude, `${text === '' || text.endsWith('\n') ? '' : '\n'}${EXCLUDE_LINE}\n`, 'utf8');
+      excluded = true;
+    }
+  }
+  return answer({ added, kept: allow.length, excluded });
 }

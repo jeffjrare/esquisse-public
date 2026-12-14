@@ -25,6 +25,7 @@ async function sandbox() {
   await copyFile(path.join(FIXTURES, 'plan.md'), path.join(work, PLAN));
   const env = { PATH: process.env.PATH, HOME: home, NODE_ENV: 'test', ESQ_TEST_MANAGED_DIR: managed };
   const check = (plans = [PLAN]) => JSON.parse(execFileSync(process.execPath, [BIN, 'permissions', 'check', ...plans], { cwd: work, encoding: 'utf8', env }));
+  const allow = (plans = [PLAN]) => JSON.parse(execFileSync(process.execPath, [BIN, 'permissions', 'allow', ...plans], { cwd: work, encoding: 'utf8', env }));
   const settings = async (scope, value) => {
     const file = {
       local: path.join(work, '.claude/settings.local.json'),
@@ -35,7 +36,7 @@ async function sandbox() {
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, typeof value === 'string' ? value : JSON.stringify(value));
   };
-  return { root, home, managed, work, env, check, settings, cleanup: () => rm(root, { recursive: true, force: true }) };
+  return { root, home, managed, work, env, check, allow, settings, cleanup: () => rm(root, { recursive: true, force: true }) };
 }
 
 const row = (answer, command) => answer.commands.find((entry) => entry.command === command);
@@ -264,5 +265,111 @@ test('a plan path that does not exist is refused with exit 2', async () => {
     const result = spawnSync(process.execPath, [BIN, 'permissions', 'check', 'docs/plans/missing.md'], { cwd: box.work, encoding: 'utf8', env: box.env });
     assert.equal(result.status, 2);
     assert.match(result.stderr, /plan not found: docs\/plans\/missing\.md/);
+  } finally { await box.cleanup(); }
+});
+
+// ── esq permissions allow ─────────────────────────────────────────────────────
+
+const LOCAL = '.claude/settings.local.json';
+const EXCLUDE = '.git/info/exclude';
+const excludeLines = async (box) => (await readFile(path.join(box.work, EXCLUDE), 'utf8').catch(() => '')).split('\n').filter((line) => line === '/.claude/settings.local.json');
+
+test('allow keeps every existing entry and key, and gains exactly the reading\'s rules', async () => {
+  const box = await sandbox();
+  try {
+    const before = { model: 'opus', permissions: { allow: ['Bash(make lint)'], deny: ['Bash(rm -rf *)'], ask: ['Bash(git push *)'], defaultMode: 'default' }, env: { FOO: '1' } };
+    await box.settings('local', before);
+    const reading = box.check();
+    const answer = box.allow();
+    assert.deepEqual(answer.added, reading.rules);
+    assert.ok(answer.added.length > 0);
+    assert.equal(answer.kept, 1);
+    assert.equal(answer.file, path.join(await import('node:fs').then((fs) => fs.realpathSync(box.work)), LOCAL));
+    assert.deepEqual(answer.findings, []);
+    const after = JSON.parse(await readFile(path.join(box.work, LOCAL), 'utf8'));
+    assert.deepEqual(after, { ...before, permissions: { ...before.permissions, allow: ['Bash(make lint)', ...reading.rules] } });
+    assertNoBlanket({ rules: answer.added });
+    assert.equal(box.check().verdict, 'nothing-asks', 'the walk now runs alone, the unreadable step aside');
+  } finally { await box.cleanup(); }
+});
+
+test('a second allow adds nothing and writes nothing', async () => {
+  const box = await sandbox();
+  try {
+    box.allow();
+    const before = await snapshot(box.root);
+    const answer = box.allow();
+    assert.deepEqual(answer.added, []);
+    assert.equal(answer.excluded, false);
+    assert.deepEqual(await snapshot(box.root), before);
+  } finally { await box.cleanup(); }
+});
+
+test('allow creates an absent .claude directory and file, and excludes it from git once', async () => {
+  const box = await sandbox();
+  try {
+    await rm(path.join(box.work, '.claude'), { recursive: true });
+    const answer = box.allow();
+    assert.ok(answer.added.length > 0);
+    assert.equal(answer.excluded, true);
+    const written = JSON.parse(await readFile(path.join(box.work, LOCAL), 'utf8'));
+    assert.deepEqual(written, { permissions: { allow: answer.added } });
+    assert.equal((await excludeLines(box)).length, 1);
+    const status = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: box.work, encoding: 'utf8' });
+    assert.ok(!status.includes('settings.local.json'), 'the local file leaves the tree clean');
+    await box.settings('local', { permissions: { allow: [] } });
+    assert.equal(box.allow().excluded, false);
+    assert.equal((await excludeLines(box)).length, 1, 'the exclude line is written once');
+  } finally { await box.cleanup(); }
+});
+
+test('an already ignored local file gets no exclude line', async () => {
+  const box = await sandbox();
+  try {
+    await writeFile(path.join(box.work, '.gitignore'), '.claude/settings.local.json\n');
+    const answer = box.allow();
+    assert.ok(answer.added.length > 0);
+    assert.equal(answer.excluded, false);
+    assert.equal((await excludeLines(box)).length, 0);
+  } finally { await box.cleanup(); }
+});
+
+test('a malformed local file is refused, byte-identical', async () => {
+  const box = await sandbox();
+  try {
+    await copyFile(path.join(FIXTURES, 'malformed.json'), path.join(box.work, LOCAL));
+    const before = await snapshot(box.root);
+    const answer = box.allow();
+    assert.deepEqual(answer.added, []);
+    assert.equal(answer.findings.length, 1);
+    assert.match(answer.findings[0], /settings\.local\.json/);
+    assert.deepEqual(await snapshot(box.root), before);
+  } finally { await box.cleanup(); }
+});
+
+test('a git-tracked local file is refused, byte-identical', async () => {
+  const box = await sandbox();
+  try {
+    await box.settings('local', { permissions: { allow: ['Bash(make lint)'] } });
+    execFileSync('git', ['add', '--', LOCAL], { cwd: box.work });
+    const before = await snapshot(box.root);
+    const answer = box.allow();
+    assert.deepEqual(answer.added, []);
+    assert.equal(answer.findings.length, 1);
+    assert.match(answer.findings[0], /tracked by git/);
+    assert.deepEqual(await snapshot(box.root), before);
+  } finally { await box.cleanup(); }
+});
+
+test('allow never adds a rule a deny or an ask rule matches', async () => {
+  const box = await sandbox();
+  try {
+    await box.settings('user', { permissions: { deny: ['Bash(make build)'], ask: ['Bash(git commit *)'] } });
+    const answer = box.allow();
+    assert.ok(answer.added.length > 0);
+    assert.ok(!answer.added.includes('Bash(make build)'));
+    assert.ok(!answer.added.includes('Bash(git commit *)'));
+    const written = JSON.parse(await readFile(path.join(box.work, LOCAL), 'utf8'));
+    assert.ok(!written.permissions.allow.includes('Bash(make build)'));
   } finally { await box.cleanup(); }
 });
