@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { detectStack, expertiseMatch, expertiseOutline, expertiseRead, expertiseSpanMatches, stackSpanMatches } from '../../plugin/lib/cli.mjs';
+import { detectStack, expertiseMatch, expertiseOutline, expertiseOutlines, expertiseRead, expertiseSpanMatches, stackSpanMatches } from '../../plugin/lib/cli.mjs';
 
 // `esq expertise match`: pure string matching of paths against each expertise module's `**Paths:**`,
 // stack detection against its `**Stack:**`, over fixture modules and the shipped catalog.
@@ -208,4 +208,20 @@ test('match --all --describe answers every shipped description under 24 KB; unfl
   assert.equal(fixture.skills.find((skill) => skill.id === 'esq:good').description.length > 0, true);
   // `--describe` belongs to `--all`: alone it is refused, never silently ignored.
   assert.match(run('--describe', 'a.ts').stderr, /usage: esq expertise match/);
+});
+
+// `esq expertise outline`: the outline of the modules a conception command chose, never a body.
+test('expertise outline answers each chosen module once, in order, with its sections; an unknown id is unread', async () => {
+  const answer = await expertiseOutlines(['sections', 'esq:nope', 'esq:sections'], { dir: readDir, today: '2026-10-23' });
+  assert.deepEqual(answer.skills.map(({ id, ageDays, stale }) => ({ id, ageDays, stale })), [{ id: 'esq:sections', ageDays: 22, stale: false }]);
+  assert.deepEqual(Object.keys(answer.skills[0]).sort(), ['ageDays', 'id', 'sections', 'stale']);
+  assert.deepEqual(answer.skills[0].sections, expertiseOutline(await readFile(path.join(readDir, 'sections.md'), 'utf8')));
+  assert.deepEqual(answer.unread, [{ id: 'esq:nope', reason: 'no expertise module by that id' }]);
+  const cli = spawnSync(process.execPath, [bin, 'expertise', 'outline', 'esq:store-review', 'esq:capacitor-ios'], { encoding: 'utf8' });
+  assert.equal(cli.status, 0, cli.stderr);
+  const shipped = JSON.parse(cli.stdout);
+  assert.deepEqual(shipped.skills.map((skill) => skill.id), ['esq:store-review', 'esq:capacitor-ios']);
+  assert.ok(shipped.skills.every((skill) => skill.sections[0].id === 0 && skill.sections.length > 1));
+  assert.ok(!cli.stdout.includes('**Paths:**'), 'never a body');
+  assert.match(spawnSync(process.execPath, [bin, 'expertise', 'outline'], { encoding: 'utf8' }).stderr, /esq expertise outline <esq:name\|name>/);
 });

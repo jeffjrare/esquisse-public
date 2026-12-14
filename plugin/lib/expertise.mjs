@@ -227,6 +227,30 @@ export function expertiseOutline(text) {
   }));
 }
 
+// `esq expertise outline <esq:name|name>…`: the section outline of each module a conception command
+// chose, so it reads them by section as `/esq:build` does. `{ skills: [{ id, ageDays, stale,
+// sections }], unread }`, in the order asked, each id once; never a body. An id the catalog lacks, or
+// a module it cannot parse, lands in `unread` and nothing falls back.
+export async function expertiseOutlines(names, options = {}) {
+  const directory = options.dir ?? EXPERTISE_DIR;
+  const now = new Date();
+  const today = options.today ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const wanted = [...new Set(names.map((entry) => String(entry).trim()).filter(Boolean).map((entry) => `esq:${entry.replace(/^esq:/, '')}`))];
+  const catalog = await readExpertiseCatalog(directory);
+  const skills = [];
+  const unread = [];
+  for (const id of wanted) {
+    const module = catalog.find((entry) => entry.id === id);
+    if (!module) { unread.push({ id, reason: 'no expertise module by that id' }); continue; }
+    if (module.reason) { unread.push({ id, reason: module.reason }); continue; }
+    let text;
+    try { text = await readFile(module.file, 'utf8'); } catch { unread.push({ id, reason: 'unreadable file' }); continue; }
+    const ageDays = ageOf(module.asOf, today);
+    skills.push({ id, ageDays, stale: ageDays > EXPERTISE_STALE_DAYS, sections: expertiseOutline(text) });
+  }
+  return { skills, unread };
+}
+
 // `esq expertise read <esq:name|name> [<id>…]`: the chosen sections of one module, verbatim. No ids →
 // the whole module as one entry. A selected section inside another selected one is emitted once,
 // inside its parent. An unknown module or id refuses naming the valid range; nothing falls back.

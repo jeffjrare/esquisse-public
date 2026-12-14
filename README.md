@@ -368,8 +368,9 @@ project uses its domain (`**Stack:**`). `esq expertise match <path…>` answers 
 a set of paths touches, each with its file; `esq expertise match --all` answers every
 module, with the packages your root and tracked `package.json` files declare that match it (only
 dependency names are read, never through `node_modules`), and `--all --describe` adds what each
-module covers, so a domain your code does not hold yet can still be chosen by subject. `esq expertise read <esq:name> [<id>…]`
-answers the sections of one module you choose, by number (0 is its preamble: date, paths and
+module covers, so a domain your code does not hold yet can still be chosen by subject.
+`esq expertise outline <esq:name>…` answers the numbered sections of the modules you chose, with
+their size and age, never their text. `esq expertise read <esq:name> [<id>…]` answers the sections of one module you choose, by number (0 is its preamble: date, paths and
 precedence), and the whole module when you name none. `/esq:plan`, `/esq:build`, `/esq:review`
 and `/esq:ui` read the matched modules automatically for the files a phase or a change
 touches, and `/esq:ui` always reads the UI modules (`esq:visual-craft`, `esq:motion-and-states`,
