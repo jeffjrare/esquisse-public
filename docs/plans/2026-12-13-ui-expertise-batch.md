@@ -6,6 +6,8 @@
 
 **Origin:** main
 
+**Reviewed at:** 55633314b07f4ae49f0dd266b45c905ac68cbaa4
+
 ## Context
 B-240 and B-241 (ideas slate 2026-12-13, items 13 and 14) are two gaps in the UI side of the expertise catalog, which has 28 modules. Navigation: `esq:forms-and-failures` keeps filters and tabs in the URL, and `esq:motion-and-states` § Mobile patterns says what a bottom bar and a sheet look like. Neither says what list → detail → Back must restore (scroll position, the item, focus), what each phone tab's own history is, or what the platform's Back closes first. Charts: `esq:design-system` mentions charts only to let their series colours stay fixed across themes, and `esq:visual-craft` § The generic defaults rejects the hero-metric template ("a big number, a small label, supporting stats") but replaces it with one line. No module says which chart answers which question, what an empty or partial chart shows, how it reads by touch, or what its accessible equivalent is. So an app esq builds gets a list that scrolls back to the top after every Back, and a dashboard laid out from the template.
 
