@@ -4,6 +4,8 @@
 
 **Origin:** main
 
+**Reviewed at:** dc7dc77b00474b8dae82934eea450bb421319ece
+
 ## Context
 
 A brief can fix what a person will see (a screen, a flow, a file they download) without ever checking how established products serve the same job. Today nothing makes esq look. Grill's *Look outside* covers engineering choices only (a dependency, a repeated pattern, a data or trust shape), and it is skipped "when the existing code already settles it". So today's code limits (an import that accepts one format, a fixed column set, a row cap) end up justifying a product shape, recorded as `inferred`. Ask-altitude says "UX" or "a screen adjustment" is never the user's, so a departure from what every reference product ships is decided silently. /esq:ui's *Current practice, checked* searched the chosen solution's mechanism rather than the user's job, and it read "no standard found" as a license. Review judges delivery against the brief, never against what a first-time user expects. A defect's remedy can grow into new screens, formats and motion, because no rule ties it to the size of the defect. When the user reacted with unease after landing, the session explained how the build matched its plan.
