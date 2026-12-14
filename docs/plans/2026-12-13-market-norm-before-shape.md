@@ -177,6 +177,13 @@ None.
 2. Task 2.5 must also describe in README the grill bound change (at most 3 web searches per load-bearing decision) and plan filing a brief's out-of-scope candidates as rows.
 3. The phrase never for what the user sees must stay out of the Phase 2 additions to these three files, or Phase 1's one-hit-per-file check stops holding.
 
+### Phase 1 — reverified 2026-12-14
+
+**Reverified by:** market-norm-before-shape-fixes item 3
+
+**Verified:** 5657efc456a3908790258163c982e702b3569596
+- `for f in grill ui plan; do awk '/shared:market-norm:start/,/shared:market-norm:end/' plugin/skills/$f/SKILL.md | md5sum; done | sort -u | wc -l`
+
 ### Phase 2 — completed 2026-12-13
 
 **Plan committed at:** 98477da
