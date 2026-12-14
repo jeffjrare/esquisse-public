@@ -267,6 +267,7 @@ The execution proposal is [ROADMAP.md](ROADMAP.md). Rank projects its sequence; 
 | B-248 | 2026-12-14 | 💡 idea | user | app | hi? | 800 | README: running esq from your phone, first overnight walk works | ideas: 2026-12-13-harness-mobile-autonomy.md #8 |  |  | Open |
 | B-249 | 2026-12-14 | ✨ improvement | user | app | hi? | 4900 | A plan the walk writes overnight is read for permission prompts before it builds — re-run esq permissions check on each plan advance writes in the unattended stage and park the unit with its rule block instead of stalling on a prompt | plan: overnight-walk-no-permission-stall |  |  | Open |
 | B-250 | 2026-12-14 | 💡 idea | user | app | hi? | 5000 | Observe one live default-mode overnight walk: the permission question asked, the rules written, the night run with no prompt (remainder of B-242) | remainder: overnight-walk-no-permission-stall · of B-242 |  |  | Open |
+| B-251 | 2026-12-14 | ✨ improvement | user | app | hi | 5100 | Expertise is chosen by the subject of the work from conception on: grill, work, ui and a brief-less plan pick modules from their descriptions even when the code holds nothing of the domain; the brief records the choice and plan, build and review inherit it | plan: expertise-chosen-by-subject · Planned by expertise-chosen-by-subject |  |  | Planned |
 
 ---
 

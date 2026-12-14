@@ -1,0 +1,83 @@
+# Expertise chosen by the subject of the work, from conception on
+
+**Branch:** esq/expertise-chosen-by-subject
+
+**Origin:** main
+
+## Context
+Expertise modules are found today by the paths a change touches and the packages the project declares. For a feature in a domain the code does not hold yet (a phone app for a project with nothing mobile), that finds nothing: `/esq:grill`, `/esq:work` and its inline fixes consult no expertise; `esq expertise match --all` answers thirty ids without what each covers, so `/esq:plan` judges relevance from a name; and `src/import/ai-extract.ts` matches no module because `esq:llm-features` knows `*-ai.*` and not `ai-*` (all verified in code 2026-12-14). The user reopened the 2026-10-25 ruling (D-expertise-modules-announced-by-stack) on 2026-12-14: the subject of the work chooses first, paths and stack stay as the net. Modules stay files, never skills: the skill listing is capped and already truncated, a skill costs every session, and it would serve conception no better. Picks up B-251.
+
+## Goal
+Someone who asks esq for a feature in a domain new to their project gets questions, a plan, a build and a review informed by the matching expertise from the first command, without configuring or naming anything.
+
+## Done looks like
+- Asked for a phone app on a project with nothing mobile, in French or in English, the first command that designs the work reads the mobile modules before it asks or plans, and says in one line which modules it read and which it left aside.
+- The modules chosen at conception are written once in the brief; the plan carries them to its phases, and build and review read them without choosing again.
+- A small fix done on the spot through `/esq:work` in a file of a covered domain reads that domain's module first.
+- No session pays anything it did not pay before: the catalog is read only by a command that designs work, and that command reads a module only by section.
+- The README explains, for a user, how expertise is chosen (subject first, paths and stack as the net), when it is read, what it costs and why modules are files rather than skills.
+
+## Approaches considered
+1. **The catalog describes itself; conception chooses from it; the brief records the choice (chosen).** The CLI adds each module's existing frontmatter description to the catalog answer; grill, work, ui and a brief-less plan choose by meaning from it; the choice is one `**Expertise:**` line in the brief that plan turns into its per-phase items. Benefit: a domain absent from the code is reachable in any language; cost: about 3,000 tokens once per conception command plus the sections read. Limit: selection is judgment, so it is measured once (below) rather than assumed.
+2. **Register the modules as skills again.** Rejected by the mandate: about 2,900 tokens in every session of every project, a capped listing that already truncates descriptions, no written trace of what fired, and grill would load them no more than today.
+3. **Keyword matching of the request in the CLI.** Structurally different (the CLI, not the model, selects by subject) and it loses: a request's meaning in French or English is judgment, and a keyword list per module is a second `**Paths:**` to maintain that misses the same way. Rejected by the mandate.
+
+The Codex counter-plan arrived at approach 1 with the same structural choice (the brief's selection is durable input; the model selects, the CLI bounds). Merged from it: an explicit empty selection (`**Expertise:** none`) so a plan never re-chooses for a brief that judged nothing applies, a byte allowance beside the module cap, and negative cases beside the widened pattern.
+
+## Recommendation
+Approach 1. Owning component: `plugin/expertise/` + `plugin/lib/expertise.mjs` for the catalog answer and the outline; the skills for the selection. Boundaries held: the CLI still answers ids, descriptions, outlines and matches and never says which module a unit *should* read; modules stay outside `plugin/skills/`; the SessionStart note keeps its bounds and reads nothing more.
+
+- `esq expertise match --all --describe` adds `description` to each entry. The flag keeps `/esq:review` and the build preflight, which only resolve ids, at today's size. Measured today: 6.4 KB without, about 18 KB with, under the 24 KB a tool result holds inline.
+- `esq expertise outline <esq:name>…` answers the section outline of the modules a conception command chose, so it reads by section as `/esq:build` does (`expertiseOutline` already exists; this is its second consumer).
+- One shared block, `shared:expertise-by-subject`, carried identically by grill, work, ui and plan (evidence: one rule in four skills that must change together): the catalog call, choosing by what the request sets out to do in whatever language it is written, the bound (at most five modules and 32 KB of sections, id 0 always, the modules left aside named in one line), and the line the brief carries.
+- `**Expertise:**` in the brief's `## Constraints & context`: `esq:<name>, …` or `none`. `/esq:plan` given a brief with the line never calls `--describe`; it assigns every named module to the phase it bears on (or says in `## Risks` why one bears on none) and keeps its existing `match --all --paths -` call as the net.
+
+## Phases
+
+### Phase 1 — The catalog says what each module covers
+Technical prerequisite: nothing changes for the user until Phase 2 reads it.
+- **Goal:** the CLI answers descriptions and outlines for chosen modules, the narrow pattern is widened, and the before-arm of the measurement is on record.
+- **Files touched:** `plugin/lib/expertise.mjs`, `plugin/lib/cli.mjs`, `tests/cli/expertise.test.mjs`, `plugin/expertise/llm-features.md`, `plugin/scripts/session-expertise.mjs`, `tests/hooks/session-expertise.test.mjs`, `README.md`
+- **Tasks:**
+  - Task 1.1: lab — record the before-arm, before any other task, and commit nothing but its numbers. In a `mktemp` copy of the journeys' seed (`tests/smoke/fixtures/seed`, git-inited, never the repository itself), run once `claude -p --model opus --plugin-dir <repo>/plugin --output-format stream-json --permission-mode bypassPermissions` with `ESQ_CODEX=off ESQ_TELEMETRY=0`, killed at 900 s, on the prompt `/esq:plan permettre d'installer l'application sur téléphone depuis les stores`. Read off the saved stream and the scratch repo, and write in the execution log: every `esq expertise` call and whether it came before the plan file was written, the modules the written plan names in its `**Expertise:**` items, total tokens and elapsed. **Bound, stated here: three billed runs in the whole plan (this one and the two of Task 2.6), plus at most one re-run of an arm a harness failure left without a stream.** `/esq:grill` has no before-arm to buy: its skill file names no expertise call today, which the code settles for free.
+  - Task 1.2: feat(cli) — `esq expertise match --all --describe` answers each module's `description`; without the flag the answer is byte-identical to today's. README's Expertise section names the flag in the same commit.
+  - Task 1.3: feat(cli) — `esq expertise outline <esq:name>…` answers `{ id, ageDays, stale, sections }` per module and an unknown id under `unread`; never a body. README in the same commit.
+  - Task 1.4: fix(expertise) — `esq:llm-features` matches `ai-*`, `*-ai-*`, `ai_*` and `*_ai.*` names. Acceptance, in `tests/cli/expertise.test.mjs`: `src/import/ai-extract.ts` matches it; `src/air-quality.ts`, `src/email.ts` and `src/main.ts` do not.
+  - Task 1.5: feat(hooks) — the session note's fixed pointer names `esq expertise match --all --describe` as what lists every other domain with what it covers; bounds unchanged, the byte-pinned test updated in the same commit.
+- **Verification:**
+  - `(auto)` `node --test tests/cli/expertise.test.mjs` — the expertise suite passes, including the described catalog (every shipped module carries its description, the whole answer under 24 KB), the unflagged answer unchanged, the outline verb and the widened pattern with its negatives
+  - `(auto)` `node --test tests/hooks/session-expertise.test.mjs` — the session note names the describing form within its stated bounds
+
+### Phase 2 — Conception chooses by subject, and the choice travels
+- **Goal:** grill, work, ui and a brief-less plan read the expertise their request calls for; the brief records it; plan, build and review inherit it; the README explains it.
+- **Files touched:** `plugin/skills/grill/SKILL.md`, `plugin/skills/work/SKILL.md`, `plugin/skills/ui/SKILL.md`, `plugin/skills/plan/SKILL.md`, `README.md`, `docs/MAINTAINING.md`
+- **Tasks:**
+  - Task 2.1: feat(grill) — after investigation and before the first question, grill runs the shared block: `esq expertise match --all --describe --paths -` (the files it read, possibly none), chooses by subject, `esq expertise outline` for the chosen, then the sections that bear on the decisions it is about to ask. Its announce bound gains `at most 5 expertise modules, by section`; the brief template's `## Constraints & context` gains the `**Expertise:**` line (`none` when nothing applies); the report names the modules read and those left aside. README row and paragraphs in the same commit.
+  - Task 2.2: feat(work) — at an inline verdict only, before the edit, work runs the same call on the file it will touch and reads, by section, at most two modules a path matched or whose description covers the change; a routed verdict buys nothing (the command it names chooses). Acceptance: the routing block names the module read. README in the same commit.
+  - Task 2.3: feat(ui) — ui's existing craft-expertise call gains `--describe` so a `--greenfield` run with no files chooses by the brief's subject, and the brief it writes carries the `**Expertise:**` line. Its three standing UI modules are its whole domain: read as today, outside the cap and never written in the line. A grill brief it enriches in place keeps the line it already carries: ui may add an id its screens call for, never removes one, and never re-chooses over a recorded `none` except by adding. README in the same commit.
+  - Task 2.4: feat(plan) — plan branches on the line, not on the brief: an input carrying `**Expertise:**` is inherited (no `--describe` call, each named module lands in the `**Expertise:**` item of the phase it bears on, `none` is honored); any other input — a task, an older brief, a corrective brief — runs the shared block on its resolved subject, and the per-phase items are where that choice is recorded. The path-and-stack call stays as the net in both branches. Acceptance: the build diffs the four copies of `shared:expertise-by-subject` once and logs that they are byte-identical (no audit check hashes shared blocks). README in the same commit.
+  - Task 2.5: docs(readme) — rewrite `## Expertise` so a user reads, in order: how a module is chosen (the subject of the work first, then paths and stack as the net), when it is read (conception, each phase, review), what it costs (nothing per session; one catalog read per conception; sections, at most five modules) and why modules are files rather than skills. Any cost-table row `docs/MAINTAINING.md` holds for the four skills is updated with the measured figure.
+  - Task 2.6: lab — two after-arms, same harness and settings as Task 1.1, nothing committed but their numbers: the same French `/esq:plan` prompt, and `/esq:grill let people install this app on their phone from the stores` (a headless grill stops at its questions, and its stream shows what it read before them). Write in the execution log, per arm, the `esq expertise` calls in order, the modules read by section, the line naming those read and left aside, tokens and elapsed; then apply the rule below and say which branch of it applied in one line.
+- **Keep/revert rule (settled here, applied by the executing session):**
+  - *Target:* in each after-arm, at least one section of `esq:capacitor-android`, `esq:capacitor-ios`, `esq:store-review` or `esq:mobile-security` is read before the plan file is written (plan arm) or before the first question (grill arm), and the plan arm's `**Expertise:**` items name one. Both met → B-251 is Done at landing. A before-arm that already met it is reported as "gap not reproduced on a brief-less plan"; the change is kept, because the grill arm and the brief line are not what that arm exercises.
+  - *Missed on either arm:* the change is kept (the CLI half and the brief line stand on their tests); B-251 stays Open with the named next lever: move the catalog call into that command's first batch. No further paid run.
+  - *Cost:* plan after-arm total tokens more than 30% above the before-arm's, with the target met → halve the section allowance in the shared block (32 KB to 16 KB) in Task 2.6's commit; the module cap stays at five. No re-run: the log says the halved allowance is unmeasured. A rise the change cannot cause (a different number of phases written, a harness retry) is named and changes nothing.
+  - *Not observed by any run, and reported as such:* a brief's line inherited by plan, and work's inline read. They rest on the skill text until a real run shows them in a report line.
+- **Verification:**
+  - `(auto)` `./scripts/audit.sh` — the default pass is green: the product suites, the skill corpus and plugin format checks, and the README's command coverage
+
+## Risks
+- **Pre-mortem — the likeliest reason this goes unused:** a conception command skips the catalog call when it believes the request is small. Answered by placing the call in the wave grill and plan already send (Tasks 2.1, 2.4) and by the report line naming what was read, which makes a skipped read visible to the user on every run.
+- **The measurement is three runs, not a standing journey.** The candidate-journey contract wants a green baseline and a mutation fixture; a before-arm expected to miss fits neither, so the arms are one-off and only their numbers are kept. One run per arm cannot tell a habit from a coincidence: the report line on every real run is the standing evidence.
+- **`/esq:review` still reads a matched module's whole file**, as it did before this unit; moving it to sections is a separate saving, not part of choosing by subject.
+- **The described catalog grows toward the 24 KB inline limit** (about 18 KB at thirty modules, 460 characters allowed per description). The Phase 1 test pins the limit; crossing it is a prompt to shorten descriptions, not to spill.
+- **An inherited selection goes stale when the plan widens the scope.** The path-and-stack net still runs at plan, build and review; a module the plan adds is written in its phase item, as today.
+- **A widened pattern over-matches.** Task 1.4 carries its negatives; `*import*` was deliberately not added to `esq:uploads-and-media` (a CSV import is not decoded media, and the subject choice covers it).
+- `/esq:ideas` stays as it is: a slate is not a design, and the idea chosen from it goes through grill or plan. `/esq:advance` inherits everything through work, grill and plan.
+- `docs/ARCHITECTURE.md` and `docs/SPEC.md` describe the old selection rule until their next refresh (`/esq:arch`, `/esq:spec`, user-triggered, after landing).
+
+## Open questions
+None.
+
+## Execution log
+<!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
