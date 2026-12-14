@@ -114,3 +114,37 @@ None.
 **For Phase 2:** 1. Wired: `esq expertise match --all --describe [--paths -]` (refused without `--all`) and `esq expertise outline <esq:name>…` → `{ skills: [{ id, ageDays, stale, sections }], unread }`; the shared block in Phase 2 calls these.
 2. Task 2.6's plan arm on this seed will likely stop before writing a plan again, as the before-arm did (the seed has no app). The keep/revert rule's 'plan arm's **Expertise:** items name one' may then be unmeasurable: judge the reads before the stop, and report the items half as not observed rather than missed. The before-arm met no part of the target, so the gap is reproduced on reads.
 3. The session header is at 299 of 300 characters: any further word there needs a bound change, which the plan does not buy.
+
+### Phase 2 — completed 2026-12-14
+
+**Plan committed at:** 29d954c
+
+**Commits:** ae479b6, c7b22eb, fb6bd51, f141288, e8a2535
+
+**Verified:** e8a25359412f70c0133585758582389482011e71
+- `./scripts/audit.sh`
+
+**What got built:** One shared block, shared:expertise-by-subject, now carried by grill, work, ui and plan: they choose expertise from the described catalog by what the request sets out to do, read the chosen modules by section (at most 5 modules and 32 KB), and name what they read and left aside in one line. Grill and ui briefs record the choice as an **Expertise:** line; plan inherits it (no --describe call) or runs the block itself. Work reads at most two modules, only at an inline verdict. The README's Expertise section explains how modules are chosen, when they are read, what they cost and why they stay files.
+
+**Verification:**
+- (auto) ./scripts/audit.sh — exit 0, 'Clean — 7 checks (product)', product suites passed within 120s; 28s wall-clock at e8a2535
+- Task 2.4 acceptance: the four shared:expertise-by-subject copies (grill, work, ui, plan) hash identically, sha256 41afceec…d0c1, byte-identical
+- check-structure.sh run after each task: clean (24 commands, 30 expertise modules, README coverage)
+- Task 2.6 plan after-arm (one billed run, `/esq:plan permettre d'installer l'application sur téléphone depuis les stores`, opus, ESQ_CODEX=off ESQ_TELEMETRY=0, scratch copy of tests/smoke/fixtures/seed): esq expertise calls 0; no plan file written — it stopped in preflight to ask, because the seed holds no app to install (wrong folder / build the app from scratch / other), before the investigation wave that carries the catalog call; modules read none; no Expertise line (no plan); 214,834 total tokens (8 input, 44,305 cache creation, 168,806 cache read, 1,715 output), 18 s wall, 4 turns, terminal_reason completed
+- Task 2.6 grill after-arm (one billed run, `/esq:grill let people install this app on their phone from the stores`, same settings): esq expertise calls in order — match --all --describe --paths - (lib/greet.mjs, check.mjs), match --all --describe --paths - again plus outline esq:capacitor-android esq:capacitor-ios, outline esq:store-review esq:store-releases, read esq:store-review 0 1 2 3 4 · esq:store-releases 0 1 · esq:capacitor-android 0 1 3 · esq:capacitor-ios 0 1 2; all before its first question; report line 'Expertise: read esq:store-review, esq:store-releases, esq:capacitor-android, esq:capacitor-ios · left aside esq:mobile-security (no sign-in, tokens or deep links to protect), esq:i18n-fr-en (only matters if B-001 comes into scope)'; its questions used store-review facts (Apple 4.2, Play 12-tester rule); 466,337 total tokens (20 input, 51,671 cache creation, 410,582 cache read, 4,064 output), 48 s wall, 9 turns, terminal_reason completed
+- Keep/revert rule applied — branch 'missed on either arm': the grill arm met the target (store-review and both capacitor modules read by section before the first question), the plan arm did not (no expertise read before its stop; its Expertise items are not observed because no plan was written). The change is kept; B-251 stays open with the named next lever: move the catalog call into /esq:plan's first batch. The cost branch does not apply (it requires the target met); the plan arm's +36% over the before-arm (214,834 vs 157,765) is reported, not acted on. No further paid run.
+- Not observed by any run: a brief's line inherited by plan, and work's inline read
+
+**Decided for you:**
+- architecture: the shared block is placed at the top level of each skill (never inside a list) so the four copies stay byte-identical, and work and ui state their own differences (work: two modules, inline only; ui: the three UI modules read whole outside the cap) in a paragraph beside it rather than inside it — undo: edit the paragraph beside the block in plugin/skills/work/SKILL.md or plugin/skills/ui/SKILL.md
+- architecture: plan's path-and-stack net modules are now read by section within the block's bound too, not whole as before, to match 'that command reads a module only by section' — undo: restore the `Read` the `file` wording in plugin/skills/plan/SKILL.md's expertise paragraph
+
+**Surprises / decisions made during execution:** - Work: the expertise read became step 1 of the inline sequence, ahead of printing the routing block, so the routing block can name the module read (the acceptance); it is read-only, so the block still precedes any edit. Steps renumbered 1–7; no other file cites them.
+- docs/MAINTAINING.md: its cost table is a historical 2026-08-19 subagent sample; of the four skills only /esq:work has a row, and this unit measured no work run, so no row was updated.
+- README cost figure: the described catalog measured 19,848 bytes today (7,919 unflagged), written as 'about 20 KB, some 5,000 tokens' rather than the plan's ~3,000-token estimate.
+- Plan arm: as Phase 1 predicted, the seed stops /esq:plan in preflight before the investigation wave, so the plan arm cannot show subject choice on this seed whatever the skill text says; the named lever (catalog call in the first batch) is what would reach it.
+- The two after-arms ran in parallel, each in its own scratch seed copy.
+
+**Backlog candidates:** None.
+
+**For Phase 3:** Last phase. B-251's verdict for landing: kept, target met on the grill arm only; next lever is moving the catalog call into /esq:plan's first batch.
