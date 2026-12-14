@@ -25,11 +25,6 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 **unblocks:** phone-readme
 **state:** <!-- GENERATED --> not started — B-243 Open [hi?] <!-- /GENERATED -->
 
-### ui-expertise-batch
-**covers:** B-240, B-241
-**why now:** two expertise modules of the known batch shape; placed behind the UI flow fixes because a module helps only the projects that touch navigation or charts
-**state:** <!-- GENERATED --> not started — B-240 Open [hi?]; B-241 Open [hi?] <!-- /GENERATED -->
-
 ### repo-front-polish
 **covers:** B-219, B-222, B-221
 **why now:** the rest of a visitor's first view after the README (workshop files at the root, an anonymous author, no topics or release); small, but B-222 and B-221 hinge on the owner's own name and GitHub settings, so it follows the work esq can finish alone
@@ -162,8 +157,8 @@ The remaining ranked backlog work has no committed implementation position: B-15
 
 ## Shipped
 <!-- Implemented work, newest first, recent entries retained; this does not assert publication. Individual dispositions are in BACKLOG.md. -->
+- 2026-12-14 · ui-expertise-batch — B-240, B-241 (done)
 - 2026-12-14 · ai-features-expertise — B-197 (done)
 - 2026-12-13 · security-expertise — B-230, B-231 (done)
 - 2026-12-10 · security-audit — B-210 (done)
 - 2026-12-07 · readme-front-door — B-216, B-217, B-215 (done)
-- 2026-10-20 · reread-cost — B-070 (done: Dropped, closing condition unproducible; reopen on a named re-read)
