@@ -256,8 +256,8 @@ The execution proposal is [ROADMAP.md](ROADMAP.md). Rank projects its sequence; 
 | B-237 | 2026-12-14 | ✨ improvement | user | app | hi? | 1300 | Build walk and UI review run the ui gate on built screens | ideas: 2026-12-13-harness-modern-ux.md #9 |  |  | Open |
 | B-238 | 2026-12-14 | ✨ improvement | user | app | hi? | 1400 | First-use state rendered and built beside empty, loading, error | ideas: 2026-12-13-harness-modern-ux.md #10 |  |  | Open |
 | B-239 | 2026-12-14 | ✨ improvement | user | app | hi? | 3700 | Keep a failed phase's diagnostic evidence so resume skips ruled-out causes | ideas: 2026-12-13-harness-modern-ux.md #11 |  |  | Open |
-| B-240 | 2026-12-14 | 💡 idea | user | app | hi? | 450 | Expertise: navigation keeps your place (scroll, focus, per-tab history) | ideas: 2026-12-13-harness-modern-ux.md #13 |  |  | Open |
-| B-241 | 2026-12-14 | 💡 idea | user | app | hi? | 475 | Expertise: charts and dashboards that read at first glance | ideas: 2026-12-13-harness-modern-ux.md #14 |  |  | Open |
+| B-240 | 2026-12-14 | 💡 idea | user | app | hi? | 450 | Expertise: navigation keeps your place (scroll, focus, per-tab history) | ideas: 2026-12-13-harness-modern-ux.md #13 · Planned by ui-expertise-batch | esq-decides-implementation-detail |  | Planned |
+| B-241 | 2026-12-14 | 💡 idea | user | app | hi? | 475 | Expertise: charts and dashboards that read at first glance | ideas: 2026-12-13-harness-modern-ux.md #14 · Planned by ui-expertise-batch | esq-decides-implementation-detail |  | Planned |
 | B-242 | 2026-12-14 | 💡 idea | user | app | hi? | 200 | An overnight walk never stalls on a permission prompt | ideas: 2026-12-13-harness-mobile-autonomy.md #1 |  |  | Open |
 | B-243 | 2026-12-14 | 💡 idea | user | app | hi? | 400 | Undo a landing in one command | ideas: 2026-12-13-harness-mobile-autonomy.md #2 |  |  | Open |
 | B-244 | 2026-12-14 | 💡 idea | user | app | hi? | 700 | Steer a running walk without killing it: add a target, stop after this unit | ideas: 2026-12-13-harness-mobile-autonomy.md #3 |  |  | Open |
