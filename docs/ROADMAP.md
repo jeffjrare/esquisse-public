@@ -2,7 +2,7 @@
 
 <!-- Managed only by /esq:roadmap. Durable order/reasons change through plan or an explicit edit. -->
 <!-- State is generated from backlog rows, plan logs and epic status on every run. -->
-<!-- Latest derive: 2026-12-12 — default lens kept; no row filed, closed or reclassified since 2026-12-11, so every entry, edge and why-now stands; ranks re-projected from this order. -->
+<!-- Latest derive: 2026-12-13 — default lens kept; 16 new rows placed: the mobile-autonomy slate (B-242..B-248) and B-233 rise behind B-197 because the owner runs esq only from the phone and just picked them; the UI slate (B-234..B-241) splits between Next and Later. Existing entries, edges and why-nows stand. -->
 
 **Lens:** user and business value first (default) — 2026-12-06
 **Tiers:** user:hi · security:med · legal:med · bug:med · checks:lo · ops:lo · debt:lo · internal:lo · deps:lo
@@ -18,7 +18,45 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 **why now:** the only open row a user of esq gets directly, asked for by the user (2026-10-23) and drawn from two real projects (events-tracker ai-import, assets-prospection smart-ai); batches 1–5 shipped the same way (ship-expertise-batch-2/3/4/5; batch 5 took the attack-log modules, leaving llm-features for this one), so it is a known-size, low-risk unit that lands whole
 **state:** <!-- GENERATED --> not started — B-197 Open [hi] <!-- /GENERATED -->
 
+### overnight-walk-runs-alone
+**covers:** B-242, B-247
+**why now:** the owner works only from the Claude mobile app and wants maximum autonomy: an unattended walk that parks for hours on a permission prompt delivers nothing, and a lock-screen notification per landed unit is what makes leaving it alone comfortable; both change the same preflight and notification lines of advance/autopilot/converge, so they land together
+**unblocks:** phone-readme
+**state:** <!-- GENERATED --> not started — B-242 Open [hi?]; B-247 Open [hi?] <!-- /GENERATED -->
+
+### undo-a-landing
+**covers:** B-243
+**why now:** the control that makes autonomy affordable: every overnight landing is one command from undone, from a phone keyboard; "Decided for you" already carries an undo per decision but the landing itself has none
+**unblocks:** phone-readme
+**state:** <!-- GENERATED --> not started — B-243 Open [hi?] <!-- /GENERATED -->
+
 ## Next
+
+### next-survives-clear
+**covers:** B-233
+**why now:** the owner clears between commands and loses the only state not in docs/, the printed → Next, then retypes or copies it on a phone; placed right after the autonomy pair because it cuts friction on every single command
+**state:** <!-- GENERATED --> not started — B-233 Open [hi?] <!-- /GENERATED -->
+
+### phone-reads-the-ask
+**covers:** B-246
+**why now:** a 🔴 or a plan to approve points at a file path the phone cannot open; small, and it serves every gate the two Now entries still raise
+**state:** <!-- GENERATED --> not started — B-246 Open [hi?] <!-- /GENERATED -->
+
+### steer-a-walk
+**covers:** B-244
+**why now:** amending a running walk today means interrupting it and throwing away the paid unit in flight; after the walk can run alone and be undone, steering it is the next control the owner reaches for
+**state:** <!-- GENERATED --> not started — B-244 Open [hi?] <!-- /GENERATED -->
+
+### phone-readme
+**covers:** B-248
+**why now:** documents the phone workflow once it exists, so a new mobile user's first overnight walk works; it cannot describe a permission preflight or an undo before they ship
+**needs:** overnight-walk-runs-alone, undo-a-landing
+**state:** <!-- GENERATED --> blocked — B-248 Open [hi?] <!-- /GENERATED -->
+
+### delegate-once
+**covers:** B-245
+**why now:** fewer interruptions on every later run, but it needs a grill on which delegations are typical per hat and how a grant cites its basis (D-a-decision-authorizes-by-its-basis), so it follows the units esq can build straight away
+**state:** <!-- GENERATED --> not started — B-245 Open [hi?] <!-- /GENERATED -->
 
 ### plan-fresh-eyes
 **covers:** B-211
@@ -29,6 +67,16 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 **covers:** B-213
 **why now:** makes each ✅ PASS a build reports trustworthy for the user's own tests at one targeted run per task; a build rule change of known shape, after the two features because it improves rather than adds
 **state:** <!-- GENERATED --> not started — B-213 Open [hi?] <!-- /GENERATED -->
+
+### built-screen-matches-pick
+**covers:** B-234, B-237
+**why now:** closes the drift between the direction the owner picked and the screen that shipped, the cause of the redesign judged drab; both reuse ui/references/gate.mjs on built screens, so they land together after the build-trust items
+**state:** <!-- GENERATED --> not started — B-234 Open [hi?]; B-237 Open [hi?] <!-- /GENERATED -->
+
+### first-use-state
+**covers:** B-238
+**why now:** the first minute of every product esq builds; a known-shape rule added beside empty, loading and error in /esq:ui and build's ui reference
+**state:** <!-- GENERATED --> not started — B-238 Open [hi?] <!-- /GENERATED -->
 
 ### repo-front-polish
 **covers:** B-219, B-222, B-221
@@ -57,6 +105,21 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 **state:** <!-- GENERATED --> not started — B-212 Open [hi?] <!-- /GENERATED -->
 
 ## Later
+
+### directions-play-action
+**covers:** B-236
+**why now:** richer directions (success, slow, failure then retry) raise render cost per run; worth it after the built-screen gate proves the static directions are honoured
+**state:** <!-- GENERATED --> not started — B-236 Open [hi?] <!-- /GENERATED -->
+
+### phone-preview
+**covers:** B-235
+**why now:** a live app on the owner's phone by QR; useful, but it needs per-worktree ports and a reachable host, heavier than the UI items above
+**state:** <!-- GENERATED --> not started — B-235 Open [hi?] <!-- /GENERATED -->
+
+### ui-expertise-batch
+**covers:** B-240, B-241
+**why now:** two expertise modules of the known batch shape; placed behind the UI flow fixes because a module helps only the projects that touch navigation or charts
+**state:** <!-- GENERATED --> not started — B-240 Open [hi?]; B-241 Open [hi?] <!-- /GENERATED -->
 
 ### ledger-vault
 **covers:** B-214
