@@ -250,6 +250,14 @@ The execution proposal is [ROADMAP.md](ROADMAP.md). Rank projects its sequence; 
 | B-231 | 2026-12-10 | ✨ improvement | security | app | med? |  | Expertise candidate: mobile security — secrets in the app bundle, secure storage (Keychain/Keystore), deep-link and WebView trust in Capacitor, certificate pinning, what a decompiled APK/IPA reveals | user, 2026-12-09: expertise catalog gap (security) · Planned by security-expertise-modules · Done by security-expertise-modules |  |  | Done |
 | B-232 | 2026-12-13 | ✨ improvement | user | app | hi |  | advance runs unattended over a list or a horizon: (1) takes several targets in one call, B-NNN and plan slugs mixed (e.g. /esq:advance B-211 B-213 my-plan B-205), walked in the given order, needs: edges still honored; a plan named explicitly is built, reviewed and landed like one the run wrote, unless another session holds its branch; (2) a bare run walks Now then Next: after each land the roadmap refreshes and the next Next entry is taken while the stated bound lasts; (3) every user question comes first, in one round (triage all targets, then the grills, picks and owner facts together), then the run proceeds without the user; a gate raised mid-run never waits: its unit is parked, the others go on, and it lands in the final report; (4) the one-repair rule covers an autopilot or converge stop, not only land; (5) the bound (units, hours) is printed before spending; never pushes | user, 2026-12-12: 'que ce qui est au roadmap, now et next, puisse être traité par esq sans que je m'en occupe… ça se débloque tout seul, ça merge' + 'passer en argument des noms de plan précis ou items de backlog, 4-5 à la fois — ce sera surtout ainsi que je l'utilise' · Planned by advance-unattended-list-horizon · Done by advance-unattended-list-horizon |  |  | Done |
 | B-233 | 2026-12-13 | ✨ improvement | user | app | hi? | 3500 | **Carry the last → Next across /clear** — the user clears the session between esq commands to keep context light, which loses the only state not in docs/: the printed `→ Next`, so they copy-paste it by hand. Stop hook records the last esq command's `→ Next` line to a local, git-ignored file with the HEAD it was printed at; SessionStart (incl. source=clear) re-injects that one line (marked stale when HEAD moved); the shared 'No mandate, no run' guard accepts a short reply (« go », « oui », « 1 ») to that shown `→ Next` as the mandate, running it verbatim; refusal unchanged when nothing was proposed. README updated. Rejected: an HTML control page (cannot launch commands in the terminal session; moves the copy-paste to a button). | user 2026-12-13 |  |  | Open |
+| B-234 | 2026-12-14 | 💡 idea | user | app | med? | 3600 | Built screen shown beside the picked direction, drift closed at build | ideas: 2026-12-13-harness-modern-ux.md #1 |  |  | Open |
+| B-235 | 2026-12-14 | 💡 idea | user | app | med? | 3700 | esq preview: phone preview by QR, one port per worktree | ideas: 2026-12-13-harness-modern-ux.md #3 |  |  | Open |
+| B-236 | 2026-12-14 | 💡 idea | user | app | med? | 3800 | Directions play the main action: success, slow, failure then retry | ideas: 2026-12-13-harness-modern-ux.md #4 |  |  | Open |
+| B-237 | 2026-12-14 | ✨ improvement | user | app | med? | 3900 | Build walk and UI review run the ui gate on built screens | ideas: 2026-12-13-harness-modern-ux.md #9 |  |  | Open |
+| B-238 | 2026-12-14 | ✨ improvement | user | app | med? | 4000 | First-use state rendered and built beside empty, loading, error | ideas: 2026-12-13-harness-modern-ux.md #10 |  |  | Open |
+| B-239 | 2026-12-14 | ✨ improvement | user | app | lo? | 4100 | Keep a failed phase's diagnostic evidence so resume skips ruled-out causes | ideas: 2026-12-13-harness-modern-ux.md #11 |  |  | Open |
+| B-240 | 2026-12-14 | 💡 idea | user | app | med? | 4200 | Expertise: navigation keeps your place (scroll, focus, per-tab history) | ideas: 2026-12-13-harness-modern-ux.md #13 |  |  | Open |
+| B-241 | 2026-12-14 | 💡 idea | user | app | med? | 4300 | Expertise: charts and dashboards that read at first glance | ideas: 2026-12-13-harness-modern-ux.md #14 |  |  | Open |
 
 ---
 
@@ -1232,3 +1240,67 @@ spending anything on hooks.
 ## B-232 — advance runs unattended over a list or a horizon: (1) takes several targets in one call, B-NNN and plan slugs mixed (e.g. /esq:advance B-211 B-213 my-plan B-205), walked in the given order, needs: edges still honored; a plan named explicitly is built, reviewed and landed like one the run wrote, unless another session holds its branch; (2) a bare run walks Now then Next: after each land the roadmap refreshes and the next Next entry is taken while the stated bound lasts; (3) every user question comes first, in one round (triage all targets, then the grills, picks and owner facts together), then the run proceeds without the user; a gate raised mid-run never waits: its unit is parked, the others go on, and it lands in the final report; (4) the one-repair rule covers an autopilot or converge stop, not only land; (5) the bound (units, hours) is printed before spending; never pushes
 
 **Resolution:** advance takes several mixed targets, asks every question up front, parks gates, repairs once per plan, lands locally (ddd9329, 73ea30f, 8eeadd3) and a bare run walks Now then Next (db61f34); audit PASS at db61f34
+
+## B-234 — Built screen shown beside the picked direction, drift closed at build
+
+**What:** At the walk, capture the built screen and the picked direction's section (`docs/plans/…ui/<a|b>.html`) at the same width and theme, name each visible drift (hierarchy, colour, motion, states) and fix the ones that are drift rather than a recorded choice. First slice: one capture pair per screen, at most 2 correction rounds, the pair attached to the log and reused by `/esq:land`'s report page.
+
+**Why it matters:** The product owner, as designer, sees right away whether what shipped has the look they picked, instead of spotting the gaps themselves on their phone.
+
+**Notes:** Signal: `plugin/skills/build/references/ui.md` translates the direction source into the project's components but never compares the result to it; the walk (`references/manual-verification.md`) judges only against `esq:visual-craft`. Size M. Next: `/esq:grill`.
+
+## B-235 — esq preview: phone preview by QR, one port per worktree
+
+**What:** `esq preview` starts the project's documented frontend command on a port owned by the worktree, checks which checkout it serves, prints a local URL and a QR code in the terminal, exposes on the LAN only on ask (saying so in one line), and stops what it started at the end. First slice: one web stack, one QR, guaranteed cleanup.
+
+**Why it matters:** The product owner judges a screen on their own phone in seconds at a `(user)` step or before a comparison page, and two parallel sessions stop serving each other's app.
+
+**Notes:** Signal: `references/manual-verification.md` covers the phone by emulation only; `plugin/skills/worktree/SKILL.md` isolates files and IDs, not servers (Codex slate I5 merged). Security: LAN exposure is opt-in and bounded to the session. Size M. Next: `/esq:grill`.
+
+## B-236 — Directions play the main action: success, slow, failure then retry
+
+**What:** For each direction's primary action, a chained playback of three scenarios (normal success, slow success, failure then retry) where the same input, focus, pending feedback and recovery carry through time instead of jumping between separate state URLs. Deterministic local responses, at most three scenarios, inside the existing render budget.
+
+**Why it matters:** The product owner feels whether saving, waiting and recovering read as calm and trustworthy before the interaction is built.
+
+**Notes:** Signal: `plugin/skills/ui/SKILL.md` renders empty/loading/error as separate state URLs; `motion-and-states.md` and `forms-and-failures.md` require continuous feedback and preserved input (Codex slate I3). Size M. Next: `/esq:grill`.
+
+## B-237 — Build walk and UI review run the ui gate on built screens
+
+**What:** `/esq:build`'s walk and `/esq:review`'s UI pass run `ui/references/gate.mjs` on the built screens' URLs; each named failure (element, width) is repaired within the phase's repair budget. The script lives in one place, called by the three commands. No browser: reported unchecked, never passed, never blocking.
+
+**Why it matters:** What ships keeps the contrast, focus, touch-target, no-horizontal-scroll and reduced-motion floor the direction proved; no silent regression between mockup and build.
+
+**Notes:** Signal: `gate.mjs` (deterministic, accepts URLs) is called only from `plugin/skills/ui/SKILL.md`; `build/references/ui.md` asks for keyboard, focus, labels and contrast in prose without measuring. Size S. Next: `/esq:work B-237`.
+
+## B-238 — First-use state rendered and built beside empty, loading, error
+
+**What:** Add "first use" to the states `/esq:ui` renders (gate item 5) and `/esq:build` ships when a screen has a first visit: an empty that teaches (one action, an example, or removable demo data), distinct from the empty after deletion. A short section in `forms-and-failures.md` says what goes in it.
+
+**Why it matters:** A new user of the product lands on a screen that shows them what to do, not on an empty table.
+
+**Notes:** Signal: gate item 5 (`ui/SKILL.md`) and "Ship every state" (`build/references/ui.md`) cover empty/loading/error only, while `motion-and-states.md` l.29 reserves the delight moment for first use. Size S. Next: `/esq:work B-238`.
+
+## B-239 — Keep a failed phase's diagnostic evidence so resume skips ruled-out causes
+
+**What:** A small evidence file beside the failure artifacts: experiment, input fingerprint, observed result, what it rules out. Read only when that phase resumes; an observation whose inputs still hold is reused as is.
+
+**Why it matters:** On resume, esq does not pay again for experiments that already ruled out a cause.
+
+**Notes:** Signal: `plugin/skills/build/SKILL.md` § On failure keeps edits and `references/failure-and-recovery.md` keeps captures and the final diagnosis, not the ruled-out hypotheses (Codex slate I6; pattern from GSD's debugger agent). Size S. Next: `/esq:work B-239`.
+
+## B-240 — Expertise: navigation keeps your place (scroll, focus, per-tab history)
+
+**What:** A short module or section: list → detail → Back, switching between two primary tabs; stable anchors after list mutation, restored filters, position and focus, platform-correct Back, one observable journey per pattern.
+
+**Why it matters:** The product's users come back to the item and position they left; everyday navigation feels composed instead of starting over.
+
+**Notes:** Signal: `forms-and-failures.md` keeps filters and tabs in the URL and `motion-and-states.md` § Mobile patterns covers bottom bars and sheets; neither covers scroll restoration or per-tab history (Codex slate I7). Size S. Next: `/esq:work B-240`.
+
+## B-241 — Expertise: charts and dashboards that read at first glance
+
+**What:** A dated module: which chart answers which question, series colours stable across themes, empty and partial-data states, touch reading on phones, accessibility (an equivalent table).
+
+**Why it matters:** The product owner's number screens read at first glance and avoid the big-number-small-label template.
+
+**Notes:** Signal: `design-system.md` l.27 mentions charts only for their colours; `visual-craft.md` l.114 lists the hero-metric template as a generic default without saying what to do instead; no module covers choosing a chart. Size S. Next: `/esq:work B-241`.
