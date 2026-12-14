@@ -258,6 +258,13 @@ The execution proposal is [ROADMAP.md](ROADMAP.md). Rank projects its sequence; 
 | B-239 | 2026-12-14 | ✨ improvement | user | app | lo? | 4100 | Keep a failed phase's diagnostic evidence so resume skips ruled-out causes | ideas: 2026-12-13-harness-modern-ux.md #11 |  |  | Open |
 | B-240 | 2026-12-14 | 💡 idea | user | app | med? | 4200 | Expertise: navigation keeps your place (scroll, focus, per-tab history) | ideas: 2026-12-13-harness-modern-ux.md #13 |  |  | Open |
 | B-241 | 2026-12-14 | 💡 idea | user | app | med? | 4300 | Expertise: charts and dashboards that read at first glance | ideas: 2026-12-13-harness-modern-ux.md #14 |  |  | Open |
+| B-242 | 2026-12-14 | 💡 idea | user | app | med? | 4400 | An overnight walk never stalls on a permission prompt | ideas: 2026-12-13-harness-mobile-autonomy.md #1 |  |  | Open |
+| B-243 | 2026-12-14 | 💡 idea | user | app | med? | 4500 | Undo a landing in one command | ideas: 2026-12-13-harness-mobile-autonomy.md #2 |  |  | Open |
+| B-244 | 2026-12-14 | 💡 idea | user | app | med? | 4600 | Steer a running walk without killing it: add a target, stop after this unit | ideas: 2026-12-13-harness-mobile-autonomy.md #3 |  |  | Open |
+| B-245 | 2026-12-14 | 💡 idea | user | app | med? | 4700 | Delegate once: standing grants recorded as decisions, never asked again | ideas: 2026-12-13-harness-mobile-autonomy.md #4 |  |  | Open |
+| B-246 | 2026-12-14 | ✨ improvement | user | app | med? | 4800 | The brief or plan to approve is sent to the phone | ideas: 2026-12-13-harness-mobile-autonomy.md #6 |  |  | Open |
+| B-247 | 2026-12-14 | ✨ improvement | user | app | med? | 4900 | Notifications say what to do, one per landed unit | ideas: 2026-12-13-harness-mobile-autonomy.md #7 |  |  | Open |
+| B-248 | 2026-12-14 | 💡 idea | user | app | med? | 5000 | README: running esq from your phone, first overnight walk works | ideas: 2026-12-13-harness-mobile-autonomy.md #8 |  |  | Open |
 
 ---
 
@@ -1304,3 +1311,59 @@ spending anything on hooks.
 **Why it matters:** The product owner's number screens read at first glance and avoid the big-number-small-label template.
 
 **Notes:** Signal: `design-system.md` l.27 mentions charts only for their colours; `visual-craft.md` l.114 lists the hero-metric template as a generic default without saying what to do instead; no module covers choosing a chart. Size S. Next: `/esq:work B-241`.
+
+## B-242 — An overnight walk never stalls on a permission prompt
+
+**What:** Before the question round, advance/autopilot/converge gather the commands the walk will run (`esq`, `git`, the targeted plans' `(auto)` steps), compare them with the permission mode and rules read from the project's and the user's settings (read only, never a write under `~/.claude/`), name what will prompt in the bound line with the exact allowlist block to add, and put it in the single question round. Smallest slice: the bound line says "N commands will ask for permission" with the block to copy.
+
+**Why it matters:** The owner who starts `/esq:advance` from the phone and walks away no longer finds the walk parked seven hours on "Allow?"; the announced bound says up front whether the night will really run alone.
+
+**Notes:** Signal: SPEC § Unattended roadmap walk ("runs unattended and asks nothing more"), yet no `permission`/`settings.json` handling in `plugin/skills/{advance,autopilot,converge}` or `plugin/hooks/hooks.json`. Trend: auto mode, approvals classifiers, mobile approval in Codex and Copilot CLI. Size M. Next: `/esq:grill An overnight walk never stalls on a permission prompt`.
+
+## B-243 — Undo a landing in one command
+
+**What:** `esq merge undo <plan>` finds the merge commit from the plan header and `git log`, reverts it on the destination branch and re-opens the backlog rows the plan closed; it refuses clearly when newer work depends on the merge. Every landed unit in land's and advance's report carries its `undo:` line.
+
+**Why it matters:** The owner who finds in the morning, on the phone, that a unit landed overnight is not what they wanted removes the whole feature with one command instead of composing `git revert -m 1 <merge>` on a phone keyboard: autonomy stays safe because every landing is one gesture from undone.
+
+**Notes:** Signal: `plugin/skills/land/SKILL.md` l.160 gives each "Decided for you" decision its `undo:` ("silence is consent, because the merge is local and reversible"), but no line of land or advance gives the command that undoes the landing itself. Size M. Next: `/esq:grill Undo a landing in one command`.
+
+## B-244 — Steer a running walk without killing it
+
+**What:** Between units, advance reads a small queue in the git dir (`esq advance inbox add <B-NNN|plan>` / `stop-after`) and applies it: append a target, or stop cleanly after the current unit with the normal report. Smallest slice: `stop-after` alone.
+
+**Why it matters:** The owner who thinks of one more item mid-walk, or wants "stop after this one", corrects an overnight walk from the phone without throwing away the paid work of the unit in flight.
+
+**Notes:** Signal: SPEC § Unattended roadmap walk — the list is fixed at the call, only the 8-hour deadline and a dirty tree stop it; interrupting cuts the current unit (CLAUDE.md "What does this re-run that already succeeded?"). Trend: mid-run steering in Codex mobile and Copilot remote control. Size M. Next: `/esq:grill Steer a running walk without killing it`.
+
+## B-245 — Delegate once: standing grants
+
+**What:** A short round (inside advance's first question round on a new project, or on request) offers the typical delegations per hat (product, architecture, design) and writes each accepted one as an Active `DECISIONS.md` entry; commands then cite it as their basis instead of asking. Grants reused across projects may live in `esq stack`'s file.
+
+**Why it matters:** The senior architect says once what esq may settle alone, and no command interrupts them for it again; what they did not delegate stays theirs.
+
+**Notes:** Signal: SPEC § Le seuil d'une question (ask only when an unrecorded preference or authorization is missing); D-a-decision-authorizes-by-its-basis; no command records standing delegations up front (`/esq:harvest` reads code archaeology, `esq stack` keeps technical choices only). Size M. Next: `/esq:grill Delegate once: standing grants`.
+
+## B-246 — The brief or plan to approve is sent to the phone
+
+**What:** When NEEDS YOU points at a file the user must read to decide (a brief carrying a 🔴, a plan awaiting approval, a walk report), the command sends it with `SendUserFile` when the tool exists; otherwise nothing changes.
+
+**Why it matters:** The architect reading the conclusion in the mobile app reads the brief or plan they are asked to judge where they are, instead of a `docs/plans/…brief.md` path they cannot open.
+
+**Notes:** Signal: conclusions cite files as evidence; no skill uses `SendUserFile` (grep: none) though the harness offers it to put a file in front of the user on another device; only `/esq:ui` (SKILL l.300) already publishes its page as an artifact. Size S. Next: `/esq:work B-246`.
+
+## B-247 — Notifications say what to do, one per landed unit
+
+**What:** Advance sends a one-line notification per landed unit (`<plan> landed on <branch> · undo: …`), and the final notification ends with NEEDS YOU #1 when there is one.
+
+**Why it matters:** The owner following an overnight walk on the lock screen knows at a glance whether to open the app, and can try a feature as soon as it lands instead of waiting for the walk to end.
+
+**Notes:** Signal: `plugin/skills/advance/SKILL.md` l.386 sends one notification at the end, counters only; "→ Next equals NEEDS YOU #1" never reaches the notification. Size S. Next: `/esq:work B-247`.
+
+## B-248 — README: running esq from your phone
+
+**What:** A README section: starting `/esq:advance` from the Claude mobile app, the permission mode or allowlist block an unattended walk needs, what the final notification and report look like, how to undo a unit.
+
+**Why it matters:** A new user who, like the author, codes only from the mobile app gets a first overnight walk that really runs alone: remote control on, notifications on, permissions ready, and they know what will wait for them in the morning.
+
+**Notes:** Signal: `README.md` mentions the phone only as a viewport width (l.246, 296, 537); no remote control, cloud session or unattended permission mode. Pairs with B-242 and B-243. Size S. Next: `/esq:promise --copy README.md`.
