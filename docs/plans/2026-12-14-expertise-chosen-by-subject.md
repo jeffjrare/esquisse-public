@@ -81,3 +81,36 @@ None.
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-14
+
+**Plan committed at:** 8188ec0
+
+**Commits:** 8c192ed, ff70070, 7cae9b4, 67f21fc
+
+**Verified:** 67f21fc4d9f107b0bfdf9e76d78b7510759c2f7c
+- `node --test tests/cli/expertise.test.mjs`
+- `node --test tests/hooks/session-expertise.test.mjs`
+
+**What got built:** `esq expertise match --all --describe` answers each module's description (unflagged output byte-identical to before), `esq expertise outline <esq:name>…` answers the section outline of chosen modules, `esq:llm-features` matches `ai-*`/`*-ai-*`/`ai_*`/`*_ai.*` names, and the SessionStart pointer names the describing catalog. Task 1.1's before-arm is on record below; it committed nothing.
+
+**Verification:**
+- (auto) node --test tests/cli/expertise.test.mjs — 12 pass, 0 fail (described catalog under 24 KB with every shipped description, unflagged answer without descriptions, outline verb, widened pattern with its negatives)
+- (auto) node --test tests/hooks/session-expertise.test.mjs — 7 pass, 0 fail (header names `--all --describe`, 299 of HEADER_MAX 300)
+- Unflagged `match --all` and `match <path>` diffed against a detached HEAD worktree of 8188ec0: byte-identical once the checkout path is normalized
+- Each new assertion red once on purpose (describe line removed, dedupe removed, pattern reverted, pointer reverted), restored, tree clean
+- Whole-repo audit not run here: the phase touched only the expertise branch of cli.mjs (no test pins its usage string outside tests/cli/expertise.test.mjs), expertise.mjs, one module's Paths line and the hook header; Phase 2's ./scripts/audit.sh covers every product suite
+- Task 1.1 before-arm (one billed run, `/esq:plan permettre d'installer l'application sur téléphone depuis les stores`, opus, ESQ_CODEX=off ESQ_TELEMETRY=0, scratch copy of tests/smoke/fixtures/seed): esq expertise calls 0 (the only mention is the SessionStart note); no plan file written — the run stopped before planning to ask, because the seed holds no app to install (options: wrong folder / build a mobile app here / other); plan Expertise items: none (no plan); 157,765 total tokens (6 input, 42,308 cache creation, 113,773 cache read, 1,678 output), 17.1 s API, 3 turns, terminal_reason completed
+
+**Decided for you:**
+- architecture: `--describe` is accepted only with `--all` and refused alone (usage error), never silently ignored — the description is a catalog field, not a match field — undo: drop the `describe && !all` guard in plugin/lib/cli.mjs and its assertion in tests/cli/expertise.test.mjs
+
+**Surprises / decisions made during execution:** - Task 1.5's planned wording (`lists every other domain with what it covers`) put the header at 305 characters, over HEADER_MAX 300, which the plan holds unchanged; reworded to `lists the others with what each covers` (299). Repairs 1/3.
+- Task 1.1: the before-arm did not reach a plan file. On the seed (a one-function greeting module) /esq:plan judged the request had nothing to stand on and stopped with a question, so 'before the plan file was written' is vacuous: no expertise call happened at all before that stop. The arm left a full stream (result event, completed), so it is not a harness failure and earns no re-run.
+- `setsid` forked and returned at once, so the background launcher's end timestamp is not the run's; elapsed is taken from the stream's result event.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** 1. Wired: `esq expertise match --all --describe [--paths -]` (refused without `--all`) and `esq expertise outline <esq:name>…` → `{ skills: [{ id, ageDays, stale, sections }], unread }`; the shared block in Phase 2 calls these.
+2. Task 2.6's plan arm on this seed will likely stop before writing a plan again, as the before-arm did (the seed has no app). The keep/revert rule's 'plan arm's **Expertise:** items name one' may then be unmeasurable: judge the reads before the stop, and report the items half as not observed rather than missed. The before-arm met no part of the target, so the gap is reproduced on reads.
+3. The session header is at 299 of 300 characters: any further word there needs a bound change, which the plan does not buy.
