@@ -76,3 +76,38 @@ None.
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-13
+
+**Plan committed at:** ef4ea5f
+
+**Commits:** d8816e6, 7be0b89, 3558ef1
+
+**Verified:** 3558ef1ef3f7d4aa31eed03a53ecfc48bed86762
+- `node --test tests/cli/permissions.test.mjs`
+- `node --test tests/hooks/hooks.test.mjs`
+- `grep -nE "five hook handlers|Five handlers|five handlers" CLAUDE.md README.md .claude/skills/plugin-runtime/SKILL.md`
+
+**What got built:** `esq permissions check [<plan>…]` (plugin/lib/permissions.mjs) answers the session's mode, every command the walk and the named plans' (auto) steps will run with its coverage by the merged managed/local/project/user rules, the uncovered count, the exact rule block and a one-line summary; a sixth hook handler (record-permission-mode.mjs, PreToolUse, if-gated) records the session's permission_mode under the git dir for the reading to use for 120 s.
+
+**Verification:**
+- (auto) node --test tests/cli/permissions.test.mjs — 15 pass, 0 fail (~2 s); deny and freshness assertions each seen red once under a deliberate mutation, source restored
+- (auto) node --test tests/hooks/hooks.test.mjs — 46 pass, 0 fail (~2 s)
+- (auto) grep -nE "five hook handlers|Five handlers|five handlers" CLAUDE.md README.md .claude/skills/plugin-runtime/SKILL.md — no match (exit 1)
+- (extra) scripts/check-plugin.sh — plugin, CLI, native hooks (with the new `if` field) and 24 skills validate
+- Whole product suites not run here: cli.mjs gained one dispatch branch and hook-io.mjs two additive exports, no existing caller changed; Phase 2 (the last) runs ./scripts/audit.sh as written
+
+**Decided for you:**
+- architecture: PERMISSION_MODES, the record path and its 120 s freshness live in plugin/scripts/hook-io.mjs (not in the new handler), because plugin/lib may import only hook-io's pure helpers and writer and reader must share one closed set — undo: move the three constants into record-permission-mode.mjs and permissions.mjs
+- architecture: the hook `if` is `Bash(*esq*permissions*)` rather than the plan's `Bash(*esq permissions*)`, so the skills' explicit-path fallback `"$CLAUDE_PLUGIN_ROOT/bin/esq" permissions …` also records the mode; the handler still filters on its own regex — undo: narrow the `if` in plugin/hooks/hooks.json
+
+**Surprises / decisions made during execution:** - hook-io.mjs was touched though the plan's Files touched did not list it (see Decided for you).
+- The rule block omits an (auto) command's exact rule when a procedure rule already listed implies it (`Bash(node *)` covers `node --test …`, `Bash(./scripts/audit.sh *)` covers `./scripts/audit.sh`), so the block is the minimal set; the command still counts in `asks`.
+- A procedure command (`git commit`) counts as covered only when a rule admits it both bare and with arguments, so a narrow `Bash(git commit -m *)` reads as asks — conservative by design.
+- README also gained a Privacy paragraph line on what the new handler writes, and the CLI row names the verb (README rule: every paragraph about it).
+
+**Backlog candidates:** None.
+
+**For Phase 2:** 1. `permissionsCheck(cwd, plans, {env, now})` in plugin/lib/permissions.mjs returns `rules` (deduped, never blanket) and `localFile.path` (repo root via --git-common-dir); `allow` should recompute it and merge `rules` — `repositoryLayout(cwd)` gives root, gitDir and commonDir for `info/exclude`.
+2. markdown.mjs's `atomicWrite` stats the target, so creating `.claude/settings.local.json` needs a plain mkdir+write first.
+3. Tests build a sandbox with HOME, ESQ_TEST_MANAGED_DIR (NODE_ENV=test) and a git repo; reuse `sandbox()`/`snapshot()` in tests/cli/permissions.test.mjs. The summary sentence is what advance/autopilot print verbatim — its shapes are pinned by regex in the tests.
