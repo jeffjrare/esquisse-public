@@ -6,6 +6,8 @@
 
 **Origin:** main
 
+**Reviewed at:** cb40503b60d2132f427f30f24dcad59ee4b4e1be
+
 ## Context
 B-197 (user, 2026-10-23) is the last open batch of the expertise catalog: features that call a paid model. The catalog has 27 modules and none owns that domain. Two rules touch it from outside: `esq:web-security` treats a URL or tool call an AI agent proposes as user input, and `esq:credits-and-abuse` says an estimate endpoint must not run the model. The user's reference stack (`/home/jeffgirard/.config/esq/stack.md`) states "AI: Anthropic only, through the official SDK, behind one gate function in the backend (structured output)". So every app esq builds for this user that has an AI feature starts that feature from zero: an uncapped key, retries that bill twice, a schema keyword the provider ignores, a prompt cache that never hits, a refusal shown as a crash, and a prompt change "verified" by suites that stub the model. The two reference projects learned these rules at a cost. The AI layer under `backend/src/core/services/ai/` in the first, with its `ai-import` and `import-live-check` project skills, and `backend/src/services/ai/` in the second, with its `smart-ai-improvements.md` notes (duplicate-input hashing, never re-paying for the same file). They are the build session's sources: their rules are carried over, generalised, and stripped of any project name.
 
