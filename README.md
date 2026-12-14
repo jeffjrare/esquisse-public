@@ -383,7 +383,7 @@ build; ids written as `esq:<name>` in older plans still resolve.
 `/clear` or a compaction), a hook reads the dependency names in those same `package.json`
 files and adds one short note to the session: where the modules live, one line per module
 the stack uses (`payments-stripe.md` for a project depending on `stripe`), and that
-`esq expertise match --all` lists the rest. A project whose stack uses none, or that has no
+`esq expertise match --all --describe` lists the rest with what each covers. A project whose stack uses none, or that has no
 `package.json`, gets the fixed pointer alone, and adding modules to the catalog leaves that
 note unchanged. Only npm manifests are read today. When `docs/` holds at least three Markdown
 files (20 KB) esq does not own and no esq decision registry, the note opens with one more line:
