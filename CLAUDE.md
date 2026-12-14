@@ -1,5 +1,5 @@
 # esquisse — CLAUDE.md
-<!-- last-arch: 2026-12-13 @ f31b3b0b446c946fecd54e65686026574dd4a6d4 -->
+<!-- last-arch: 2026-12-13 @ fd8fbe3067f2603f0b8feaa233fa9d58bff11908 -->
 
 esquisse is a Claude Code plugin (`esq`): twenty-four skills, a dependency-free CLI and six hook handlers (six events) running a
 plan → build → review cycle over Markdown ledgers in `docs/`; this repo is its marketplace. Why each rule: `docs/ARCHITECTURE.md`.
@@ -72,8 +72,8 @@ fallback ever recomputes a ledger, a branch verdict or a context budget by hand.
 - **Before filing a backlog row for a defect in code this shipping unit changed** → `§ Rules`. *Out of scope* means outside
   the unit (every plan on the same `**Branch:**`): fix it in the task's commit or pause with `blockedBy`. Rows move only through
   `esq backlog add|set-status`, and a pause only through `esq plan resolve-block`.
-- **Before adding anything that merges or pushes** → `§ Boundaries not to cross`. `esq merge land` takes both refs from the plan
-  header via `safeRef`; a plan missing either is refused, never repaired. Nothing in `plugin/` spells a push or proposes a store build.
+- **Before adding anything that merges, pushes or writes a permission rule** → `§ Boundaries not to cross`. `esq merge land` takes both refs from the plan header via `safeRef`, a plan missing either refused, never repaired.
+  Nothing in `plugin/` spells a push or proposes a store build; allow rules reach only `.claude/settings.local.json`, via `esq permissions allow` on the owner's pick.
 - **Before writing a `-fixes` plan, a converge round or a finder's `→ Next`** → `§ Rules`. Two corrective generations at most, asked
   of `esq brief depth`; `esq brief plan <brief>`, the only source of a `/esq:fix` target, keeps **refusing, never ranking**.
 - **Before authoring a question, a 🔴 or a `DECISIONS.md` entry** → `§ Rules`. Ask only for a named, unrecorded authority, and
