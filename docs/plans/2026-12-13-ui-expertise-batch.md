@@ -179,3 +179,10 @@ None: the scope was set by the user (B-240, B-241, filed from the 2026-12-13 ide
 **Backlog candidates:** None.
 
 **For Phase 3:** Last phase: the unit is ready for /esq:review. Both modules (navigation-and-history, charts-and-dashboards) are in the README's ## Expertise and the audit counts 30 modules. Gotcha: `*Chart*` also matches files like ChartOfAccounts.ts (one extra read by section, accepted in the plan's Risks).
+
+### Phase 2 — reverified 2026-12-14
+
+**Reverified by:** ui-expertise-batch-fixes item 1
+
+**Verified:** 20aed06834bfdf3bc205717756c2e0458863da91
+- `./scripts/audit.sh`
