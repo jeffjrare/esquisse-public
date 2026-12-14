@@ -131,7 +131,7 @@ These are design commitments, not a claim of measured savings on every task.
 | `/esq:land <plan>` | Verify readiness and merge the work into the branch it started from; run from another branch over a clean tree, it switches to the plan's branch itself; a backlog ID both branches minted is renumbered on the incoming branch, never asked | A local merge or an explained refusal, then every rollout step esq can run, and the next plan still in flight; never a push. In a project with `docs/RELEASES.md`, one fact line on what the merge adds to each store's next build and the device checks it owes that build; never a build proposed |
 | `/esq:release [<store> <event> \| cut [<version>] [--at <commit>] [--stores …] \| init \| import <path>]` | In a project that ships to Google Play or the App Store: see what each store has live, in review and held, what has been pushed since each live version and which device checks wait on the next build; record what a store console said; cut a build only when you ask — never suggested, whatever the batch's size or age | `docs/RELEASES.md` facts and one `release:` commit per recorded event; a cut writes `docs/releases/<version>.md` with paste-ready notes per store and listing language, each store's covering everything since its own live version, bumps one version for every store, commits, hands you the push and, once you confirm it, runs each store's declared build command once; never pushes or submits |
 | `/esq:check <plan>` | Diagnose missed tasks, divergence and unplanned work phase by phase | A report and corrective brief; no review coverage |
-| `/esq:work [item-or-text] [route]` | Investigate one item; do it now if trivial, otherwise recommend the method | Code commit and backlog close for small work; otherwise the next command — `/esq:advance B-NNN` when it needs a plan, a grill or a screen direction |
+| `/esq:work [item-or-text] [route]` | Investigate one item; do it now if trivial, reading first, by section, at most two expertise modules that cover the file it changes, otherwise recommend the method | Code commit and backlog close for small work; otherwise the next command — `/esq:advance B-NNN` when it needs a plan, a grill or a screen direction |
 | `/esq:backlog [text-or-IDs]` | Capture, list, prioritize and update tasks, each classified by type, concern and layer (`app`/`infra`) when it is filed; `publish` exports them | `docs/BACKLOG.md`; `publish` writes a CSV, and a Google Sheet when a connector is available |
 | `/esq:sweep` | Reconcile backlog items against evidence of delivery | Backlog closures; questions only for unresolved cases |
 | `/esq:roadmap [plan-or-edit]` | Show and refresh the queue; `plan` derives its order under your recorded criterion (lens) and shows what the open work is made of | `docs/ROADMAP.md`; backlog concern, layer, priority and rank updates when ordering; a concern × layer and type table above the order, and a rebalance proposal when the head of the queue is short on user value |
@@ -332,8 +332,9 @@ width. It shows each page before and after; what you approve is written into the
 one commit per page.
 
 **Small change?** `/esq:work fix the typo in the sign-in error` records the item,
-sizes it, and — when it is truly small — makes the change, verifies it and commits,
-with no plan. Anything that needs a plan, a grill or a screen direction hands on to
+sizes it, and — when it is truly small — reads the expertise covering the file it is about
+to change (at most two modules, by section, named in its report), then makes the change,
+verifies it and commits, with no plan. Anything that needs a plan, a grill or a screen direction hands on to
 `/esq:advance B-NNN`, which takes it the rest of the way to a local merge (several IDs
 in one call are walked in the order given). A real run:
 

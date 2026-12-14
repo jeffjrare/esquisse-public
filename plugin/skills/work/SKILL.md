@@ -126,17 +126,26 @@ Evaluate in this order and take the **first** match. Ordering matters: the gates
 
 Only verdict 10 executes; every other verdict prints its command and stops. The sequence:
 
-1. **Print the routing block first** (the Output format below) — the judgment stays visible even when you act on it, so the user can interrupt a bad call.
-2. **Apply the change.** Exactly the change you sized — the lines you pointed at in the evidence. If, mid-edit, the change turns out bigger than sized (a second design decision appears, the blast radius grows, a hidden coupling surfaces), **stop**: undo only this run's edits, preserve pre-existing work, explain the changed scope and re-route (usually `/esq:plan`). If your edits cannot be safely separated, leave them and name the affected files.
-3. **Verify.** Run the verification you named in the verdict (test, build, lint, a targeted command). If it fails and the fix isn't a trivial correction of your own edit, do **not** commit: leave the diff in the working tree, show the failure, and hand back — the user decides whether to push through or revert.
-4. **Commit the code** — one atomic commit, message in the project's convention (e.g. `fix: <what> (B-NNN)`). Code only; `docs/BACKLOG.md` is not in this commit.
-5. **Close the backlog item** per `/esq:backlog`'s own rules (table row is the single source of truth): Status cell → `Done`, append ` · Done inline` to the `Source` cell if not already there, set the detail section's `**Resolution:**` line (one sentence) when a section exists, and strip any legacy field lines you touch. Commit it alone: `git add docs/BACKLOG.md && git commit -m "backlog: update B-NNN (done — inline via work)"`. Two commits, not three — the code alone, then the close.
+1. **Read the expertise of the domain you are about to touch** — *Expertise at an inline verdict* below, on the file the change touches. Read-only, so it comes before the block that announces the edit.
+2. **Print the routing block first** (the Output format below) — the judgment stays visible even when you act on it, so the user can interrupt a bad call.
+3. **Apply the change.** Exactly the change you sized — the lines you pointed at in the evidence. If, mid-edit, the change turns out bigger than sized (a second design decision appears, the blast radius grows, a hidden coupling surfaces), **stop**: undo only this run's edits, preserve pre-existing work, explain the changed scope and re-route (usually `/esq:plan`). If your edits cannot be safely separated, leave them and name the affected files.
+4. **Verify.** Run the verification you named in the verdict (test, build, lint, a targeted command). If it fails and the fix isn't a trivial correction of your own edit, do **not** commit: leave the diff in the working tree, show the failure, and hand back — the user decides whether to push through or revert.
+5. **Commit the code** — one atomic commit, message in the project's convention (e.g. `fix: <what> (B-NNN)`). Code only; `docs/BACKLOG.md` is not in this commit.
+6. **Close the backlog item** per `/esq:backlog`'s own rules (table row is the single source of truth): Status cell → `Done`, append ` · Done inline` to the `Source` cell if not already there, set the detail section's `**Resolution:**` line (one sentence) when a section exists, and strip any legacy field lines you touch. Commit it alone: `git add docs/BACKLOG.md && git commit -m "backlog: update B-NNN (done — inline via work)"`. Two commits, not three — the code alone, then the close.
 
    **Write no plan file.** The code commit and closed row are this fix's record. A review takes that commit or an explicit range; neither `/esq:check` nor `/esq:review` guesses a target.
 
-6. **Confirm** in two lines: the code commit (hash + message) and the backlog close. When the change is worth a second pair of eyes, name `/esq:review <the code commit's full hash>` as `→ Next` — **the hash, never a bare `HEAD`**: a single commit-ish means that commit alone, and by the time it runs the last commit is the backlog close, so a review aimed there would read the bookkeeping instead of the change. It reads exactly that commit and needs no plan.
+7. **Confirm** in two lines: the code commit (hash + message) and the backlog close. When the change is worth a second pair of eyes, name `/esq:review <the code commit's full hash>` as `→ Next` — **the hash, never a bare `HEAD`**: a single commit-ish means that commit alone, and by the time it runs the last commit is the backlog close, so a review aimed there would read the bookkeeping instead of the change. It reads exactly that commit and needs no plan.
 
    A plan-less review routes 🔴 to the user first, 🟢 to `/esq:fix`, and 🟡 alone to `/esq:plan`. After fixes, re-review uses the original base through the last fix commit. A clean review stops without coverage or `/esq:land`: landing requires a plan.
+
+### Expertise at an inline verdict
+
+Only an inline verdict buys this, and only before its edit: a routed verdict reads no expertise, because the command it names chooses its own. Run the block below with the file the change touches on stdin, and read, by section, **at most two modules** — a path matched them, or their description covers the change. That cap replaces the block's five here. The routing block names what was read on its `✔ expertise` line; work writes no brief, so the block's brief line does not apply.
+
+<!-- shared:expertise-by-subject:start -->
+**Expertise is chosen by the subject of the work; paths and stack are the net.** Chain `esq expertise match --all --describe --paths -` into the wave that reads the files in hand (those files on stdin, possibly none). It answers every module (`esq:<name>`) with its `description`, its `stale` flag, the `matched` paths its `**Paths:**` meet and the `stack` packages that show the project uses its domain. Choose from the descriptions by what the request sets out to do, in whatever language it is written: a domain the code does not hold yet (a phone app for a project with nothing mobile) is reached by its description, never waited for in a path. Keep beside them each module a path or the stack matched that bears on the work. Then `esq expertise outline <esq:name>…` once for the chosen, and one `esq expertise read <esq:name> 0 <id…>` per module for the sections that bear on what this command is about to decide: id 0 always, never a whole module. **Bound: at most 5 modules and 32 KB of sections in all**, counted from the outline's `bytes`; past it, keep the modules closest to the request. Say in one line what was read and what was left aside: `Expertise: read esq:<a>, esq:<b> · left aside esq:<c> (<why, in a few words>)`, naming aside only the modules a path, the stack or the subject brought near. A brief this command writes carries the choice once, in `## Constraints & context`: `**Expertise:** esq:<a>, esq:<b>`, or `**Expertise:** none` when nothing applies, so the plan inherits it and never chooses again. Modules are files, never skills: the `Skill` tool cannot load them. A `stale` module gets one line (`esq:<name> facts are <ageDays> days old`) and is still read, an `unread` id one line; none of this ever stops the run.
+<!-- shared:expertise-by-subject:end -->
 
 This is the only mutation path that touches code; the free-text capture above is the other one, and it writes a single backlog row. Every other verdict is a hand-off, and the Constraints below say exactly what that forecloses.
 
@@ -160,6 +169,7 @@ One compact block. No preamble.
   ✔ reads as    <one sentence: what the work actually is, after investigating>
   ✔ evidence    <2–4 clauses — files read, blast radius, tests present, prior art>
   ✔ sizing      <one line: why it lands here — files touched, decisions, ambiguity>
+  ✔ expertise   read esq:<name> · left aside esq:<name> (<why>)   (or: none bears on this file)
   ✔ applied     a3f21c9               <what changed>
   ✔ verified    <the runnable check and its result>
   ✔ closed      B-007 → Done
