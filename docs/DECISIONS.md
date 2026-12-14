@@ -5,6 +5,7 @@
 
 | # | Date | Scope | Topic | Décision | Statut |
 |---|------|-------|-------|----------|--------|
+| D-walk-allow-rules-only-on-pick-to-local-settings | 2026-12-14 | arch | permissions | `esq permissions allow` writes only on the owner's pick, only the exact rules its own recomputed reading lists, merged into `.claude/settings.local.json`, never under `~/.claude/` nor the committed settings; the session mode reaches the CLI through an `if`-gated PreToolUse handler recording the mode alone. | Active |
 | D-a-visible-shape-starts-from-the-norm | 2026-12-13 | prod | briefs | Grill, ui and plan record once, as a **Norm:** line, how 2–3 reference products serve the user's job (≤3 searches on the job) before fixing a visible shape; today's code is a cost, never the reason; a departure from the norm is the user's call, asked in the same round, never inferred; review reads as a first-time user, unease reopens the premise, and a defect's remedy stays the size of the defect. | Active |
 | D-advance-walks-a-list-or-the-horizon-unattended | 2026-12-13 | arch | skills | `/esq:advance` takes several targets (B-NNN naming the item alone, a roadmap entry slug in any horizon, a plan slug or path) walked in the given order with needs: edges honored, or bare walks Now then Next; it triages, renders and asks every question in one round first, then per unit plans, builds (`/esq:autopilot … park`), reviews (`/esq:converge … park`) and lands, carrying any plan it resolved unless `esq state`'s inFlight `heldBy` shows its branch checked out in another worktree; a later gate parks its unit, a stop needing no user authority gets one repair per plan across autopilot, converge and land, the roadmap refreshes after each land, and the bound (units, triage count, an 8-hour deadline after which no unit starts) is printed before spending; never pushes. | Active |
 | D-a-unit-not-started-takes-its-origin-in-first | 2026-12-12 | func | safe-shipping | `esq merge refresh --plan <plan>` merges the plan's `**Origin:**` into its `**Branch:**` through the unattended engine (begin, scan, seal), only while that branch carries nothing outside `docs/`, never renumbering, and aborts as a no-op on any conflict, ask or collision. `/esq:build` calls it once before a plan's first phase and builds on whatever it answers. | Active |
@@ -6210,3 +6211,18 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** Gained: shapes users recognise, departures surfaced while cheap. Accepted: ~1 KB more per producer skill load and up to 3 searches per user-visible change.
 **Conséquences:** A brief for a visible change carries **Norm:**; plan, ui and review inherit it without searching; build hat calls never depart from it; a 🔴 is owed for an unrecorded departure.
 **Alternatives rejetées:** A separate /esq:norm step (another command to remember, duplicates grill's research slot); keeping research for engineering choices only (the failure observed).
+
+## D-walk-allow-rules-only-on-pick-to-local-settings — The walk's allow rules are written only on the owner's pick, exactly, to the local settings file
+
+**Scope:** arch
+**Topic:** permissions
+**Date:** 2026-12-14
+**Statut:** Active
+**Fondement:** mandate — brief 2026-12-13-overnight-walk-no-permission-stall § Resolved decisions (the user chose write / run anyway / stop) and § Constraints (security)
+
+**Contexte:** An unattended walk stalls on permission prompts; esq can predict them but writing allow rules widens the owner's permissions.
+**Décision:** `esq permissions allow` writes only on the owner's pick, only the exact rules its own recomputed reading lists, merged into `.claude/settings.local.json`, never under `~/.claude/` nor the committed settings; the session mode reaches the CLI through an `if`-gated PreToolUse handler recording the mode alone.
+**Raison:** The local file widens only the owner's own permissions and its allow rules apply untracked without the trust step; the committed file is team policy. Rules come from the CLI, never model text, so no rule is wider than the command needing it. The hook is the only deterministic source of a mode set by Shift+Tab or a flag.
+**Tradeoff:** Gained: a truthful reading and an opt-in, exact widening. Accepted: a sixth hook handler, and plans written overnight are not read until they exist.
+**Conséquences:** Any later permission write goes through this verb and its refusals (malformed or tracked local file); no rule wider than one command, no bare Bash.
+**Alternatives rejetées:** Settings-only mode (wrong after a Shift+Tab switch); a PermissionRequest auto-approve hook (unbounded runtime grant, out of scope); writing the committed settings.json (team policy).

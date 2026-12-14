@@ -258,13 +258,14 @@ The execution proposal is [ROADMAP.md](ROADMAP.md). Rank projects its sequence; 
 | B-239 | 2026-12-14 | ✨ improvement | user | app | hi? | 3700 | Keep a failed phase's diagnostic evidence so resume skips ruled-out causes | ideas: 2026-12-13-harness-modern-ux.md #11 |  |  | Open |
 | B-240 | 2026-12-14 | 💡 idea | user | app | hi? |  | Expertise: navigation keeps your place (scroll, focus, per-tab history) | ideas: 2026-12-13-harness-modern-ux.md #13 · Planned by ui-expertise-batch · Done by ui-expertise-batch | esq-decides-implementation-detail |  | Done |
 | B-241 | 2026-12-14 | 💡 idea | user | app | hi? |  | Expertise: charts and dashboards that read at first glance | ideas: 2026-12-13-harness-modern-ux.md #14 · Planned by ui-expertise-batch · Done by ui-expertise-batch | esq-decides-implementation-detail |  | Done |
-| B-242 | 2026-12-14 | 💡 idea | user | app | hi? | 200 | An overnight walk never stalls on a permission prompt | ideas: 2026-12-13-harness-mobile-autonomy.md #1 |  |  | Open |
+| B-242 | 2026-12-14 | 💡 idea | user | app | hi? | 200 | An overnight walk never stalls on a permission prompt | ideas: 2026-12-13-harness-mobile-autonomy.md #1 · Planned by overnight-walk-no-permission-stall |  |  | Planned |
 | B-243 | 2026-12-14 | 💡 idea | user | app | hi? | 400 | Undo a landing in one command | ideas: 2026-12-13-harness-mobile-autonomy.md #2 |  |  | Open |
 | B-244 | 2026-12-14 | 💡 idea | user | app | hi? | 700 | Steer a running walk without killing it: add a target, stop after this unit | ideas: 2026-12-13-harness-mobile-autonomy.md #3 |  |  | Open |
 | B-245 | 2026-12-14 | 💡 idea | user | app | hi? | 900 | Delegate once: standing grants recorded as decisions, never asked again | ideas: 2026-12-13-harness-mobile-autonomy.md #4 |  |  | Open |
 | B-246 | 2026-12-14 | ✨ improvement | user | app | hi? | 600 | The brief or plan to approve is sent to the phone | ideas: 2026-12-13-harness-mobile-autonomy.md #6 |  |  | Open |
 | B-247 | 2026-12-14 | ✨ improvement | user | app | hi? |  | Notifications say what to do, one per landed unit | ideas: 2026-12-13-harness-mobile-autonomy.md #7 · Done inline |  |  | Done |
 | B-248 | 2026-12-14 | 💡 idea | user | app | hi? | 800 | README: running esq from your phone, first overnight walk works | ideas: 2026-12-13-harness-mobile-autonomy.md #8 |  |  | Open |
+| B-249 | 2026-12-14 | ✨ improvement | user | app | hi? | 4900 | A plan the walk writes overnight is read for permission prompts before it builds — re-run esq permissions check on each plan advance writes in the unattended stage and park the unit with its rule block instead of stalling on a prompt | plan: overnight-walk-no-permission-stall |  |  | Open |
 
 ---
 
