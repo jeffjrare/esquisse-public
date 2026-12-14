@@ -111,7 +111,7 @@ A direction may use one of these with intent; one resting on several at once rea
 
 **Composition and chrome**
 - **The centred hero plus three feature cards**, or a grid of identical icon-heading-text cards as the page structure → a composition led by the product itself: the real screen, a left-aligned headline with a working example, an asymmetric grid.
-- **The hero-metric template** (a big number, a small label, supporting stats) → the number inside the sentence or the chart that gives it meaning.
+- **The hero-metric template** (a big number, a small label, supporting stats) → the number inside the sentence or the chart that gives it meaning, with its comparison and its period; `esq:charts-and-dashboards` details the replacement.
 - **Section numbers 01 / 02 / 03** on things that are not a sequence → no number; a real sequence keeps its steps.
 - **Template chrome**: meta joined with middle dots (`A · B · C`), labels as `WORD — fragment`, `→` on every button, a greeting headline (`Welcome back, Sam 👋`) → the page's own title and the action's own verb.
 - **Emoji or Unicode glyphs as icons**, a ✨ for anything AI → one icon family, with illustration where a moment deserves it.
