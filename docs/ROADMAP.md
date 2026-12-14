@@ -30,6 +30,16 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 **unblocks:** phone-readme
 **state:** <!-- GENERATED --> not started — B-243 Open [hi?] <!-- /GENERATED -->
 
+### ui-expertise-batch
+**covers:** B-240, B-241
+**why now:** two expertise modules of the known batch shape; placed behind the UI flow fixes because a module helps only the projects that touch navigation or charts
+**state:** <!-- GENERATED --> not started — B-240 Open [hi?]; B-241 Open [hi?] <!-- /GENERATED -->
+
+### repo-front-polish
+**covers:** B-219, B-222, B-221
+**why now:** the rest of a visitor's first view after the README (workshop files at the root, an anonymous author, no topics or release); small, but B-222 and B-221 hinge on the owner's own name and GitHub settings, so it follows the work esq can finish alone
+**state:** <!-- GENERATED --> not started — B-219 Open [hi?]; B-222 Open [hi?]; B-221 Open [hi?] <!-- /GENERATED -->
+
 ## Next
 
 ### next-survives-clear
@@ -78,11 +88,6 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 **why now:** the first minute of every product esq builds; a known-shape rule added beside empty, loading and error in /esq:ui and build's ui reference
 **state:** <!-- GENERATED --> not started — B-238 Open [hi?] <!-- /GENERATED -->
 
-### repo-front-polish
-**covers:** B-219, B-222, B-221
-**why now:** the rest of a visitor's first view after the README (workshop files at the root, an anonymous author, no topics or release); small, but B-222 and B-221 hinge on the owner's own name and GitHub settings, so it follows the work esq can finish alone
-**state:** <!-- GENERATED --> not started — B-219 Open [hi?]; B-222 Open [hi?]; B-221 Open [hi?] <!-- /GENERATED -->
-
 ### readme-session-capture
 **covers:** B-223
 **why now:** finishes the front door readme-front-door opened: a visitor sees one real session run plan to merge instead of reading about it; placed right after repo-front-polish because it shares its precondition on the owner's machine (asciinema+agg or VHS installed, a live Claude Code session) and is the second half of the same first view
@@ -115,11 +120,6 @@ Order is positional unless a `needs:` edge is written. Existing confirmed priori
 **covers:** B-235
 **why now:** a live app on the owner's phone by QR; useful, but it needs per-worktree ports and a reachable host, heavier than the UI items above
 **state:** <!-- GENERATED --> not started — B-235 Open [hi?] <!-- /GENERATED -->
-
-### ui-expertise-batch
-**covers:** B-240, B-241
-**why now:** two expertise modules of the known batch shape; placed behind the UI flow fixes because a module helps only the projects that touch navigation or charts
-**state:** <!-- GENERATED --> not started — B-240 Open [hi?]; B-241 Open [hi?] <!-- /GENERATED -->
 
 ### ledger-vault
 **covers:** B-214
