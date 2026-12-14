@@ -451,7 +451,9 @@ the commands it will run (esq's own `git` steps, `node`, file edits, and each
 carried plan's `(auto)` checks) are allowed in the session's permission mode. When
 some would ask, its one question round offers three choices: **Write the rules**
 adds exactly the listed allow rules to `.claude/settings.local.json` (every
-existing entry kept, effective at once, the file kept out of git), **Run anyway**
+existing entry kept, effective at once, the file kept out of git; offered only
+when there is a rule to write, and a command your own ask rule holds still asks,
+since an ask rule wins over allow), **Run anyway**
 lets the walk wait at the first prompt, and **Stop** lets you switch to auto mode
 and re-run. It writes that file only on your pick, never `~/.claude/` nor the
 committed `.claude/settings.json`. Plans the walk writes overnight are not read
