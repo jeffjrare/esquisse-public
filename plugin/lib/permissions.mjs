@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { autoSteps, extractAutoCommand } from './markdown.mjs';
-import { PERMISSION_MODES } from '../scripts/hook-io.mjs';
+import { PERMISSION_MODES, PERMISSION_MODE_FRESH_MS, PERMISSION_MODE_RECORD } from '../scripts/hook-io.mjs';
 
 // `esq permissions check [<plan>…]` — whether an unattended walk will stop on a permission prompt.
 // Deterministic structure only (CLAUDE.md rule 3): the commands the walk runs, the settings rules that
@@ -236,6 +236,21 @@ function settingsMode(scopes) {
   return null;
 }
 
+// The mode the running session declared, as the PreToolUse handler recorded it just before this CLI
+// ran (Shift+Tab and `--permission-mode` are invisible to settings files). Only a record younger than
+// PERMISSION_MODE_FRESH_MS describes this session; anything else, unreadable included, is no record.
+async function readModeRecord(gitDir, now) {
+  if (!gitDir) return null;
+  try {
+    const record = JSON.parse(await readFile(path.join(gitDir, PERMISSION_MODE_RECORD), 'utf8'));
+    const age = now - Date.parse(record?.at);
+    if (!PERMISSION_MODES.includes(record?.mode) || !(age >= -5_000 && age <= PERMISSION_MODE_FRESH_MS)) return null;
+    return { value: record.mode, source: 'hook' };
+  } catch {
+    return null;
+  }
+}
+
 function resolveMode(scopes, record) {
   let mode = record ?? settingsMode(scopes) ?? { value: 'default', source: 'assumed' };
   const user = scopes.find((scope) => scope.scope === 'user');
@@ -270,7 +285,7 @@ function summaryOf({ verdict, mode, asks, rules, denied, askRule, unpredictable,
 }
 
 // The whole reading. Reads only: nothing anywhere is written.
-export async function permissionsCheck(cwd, plans = [], { env = process.env, record = null } = {}) {
+export async function permissionsCheck(cwd, plans = [], { env = process.env, now = Date.now() } = {}) {
   for (const plan of plans) {
     if (!existsSync(path.resolve(cwd, plan))) throw new Error(`plan not found: ${plan}`);
   }
@@ -278,7 +293,7 @@ export async function permissionsCheck(cwd, plans = [], { env = process.env, rec
   const findings = [];
   const scopes = await settingsScopes(layout.root, env, findings);
   const rules = { deny: ruleList(scopes, 'deny'), ask: ruleList(scopes, 'ask'), allow: ruleList(scopes, 'allow') };
-  const mode = resolveMode(scopes, record);
+  const mode = resolveMode(scopes, await readModeRecord(layout.gitDir, now));
   const unpredictable = [];
   const entries = [...procedureCommands(layout.root), ...(await planCommands(cwd, plans, unpredictable))];
   const commands = [];

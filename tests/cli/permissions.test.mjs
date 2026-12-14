@@ -191,6 +191,25 @@ test('dontAsk gives denies, bypassPermissions never-asks, and denyInsteadOfPromp
   } finally { await box.cleanup(); }
 });
 
+test('a fresh hook record of the session mode overrides settings, a 10-minute-old one does not', async () => {
+  const box = await sandbox();
+  try {
+    await box.settings('user', { permissions: { defaultMode: 'default' } });
+    const record = path.join(box.work, '.git/esq/permission-mode.json');
+    await mkdir(path.dirname(record), { recursive: true });
+    await writeFile(record, JSON.stringify({ mode: 'auto', at: new Date().toISOString() }));
+    let answer = box.check();
+    assert.deepEqual(answer.mode, { value: 'auto', source: 'hook' });
+    assert.equal(answer.verdict, 'wont-stall');
+    await writeFile(record, JSON.stringify({ mode: 'auto', at: new Date(Date.now() - 10 * 60_000).toISOString() }));
+    answer = box.check();
+    assert.deepEqual(answer.mode, { value: 'default', source: 'settings' });
+    assert.equal(answer.verdict, 'asks');
+    await writeFile(record, JSON.stringify({ mode: 'yolo', at: new Date().toISOString() }));
+    assert.equal(box.check().mode.source, 'settings', 'a mode outside the closed set is no record');
+  } finally { await box.cleanup(); }
+});
+
 test('acceptEdits covers the Edit tool; a full allow set reads nothing-asks', async () => {
   const box = await sandbox();
   try {
