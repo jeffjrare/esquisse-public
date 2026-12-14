@@ -187,7 +187,7 @@ A capture shows a screen. It cannot show the step between two screens, and that 
 - **What answers an action.** What responds to a submit, and whether the next screen confirms it.
 - **What survives.** Input kept or lost on back and on reload. An error that keeps what was typed, or one that clears it.
 - **One pattern, one meaning.** A component from ring 3 doing two jobs, named with both screens.
-- **What a first-timer must learn.** Each concept, choice or workaround a person new to the screen must take on to finish the journey (an extra file, a step to remember, a control named unlike the familiar one), named at its step. It is judged against `**Norm:**` once Pass 3 has it: what the references do not ask of their users is a finding.
+- **What a first-timer must learn.** Each concept, choice or workaround a person new to the screen must take on to finish the journey (an extra file, a step to remember, a control named unlike the familiar one), named at its step. It is judged against `**Norm:**` once Pass 3 has it: what the references do not ask of their users is a finding, unless a recorded user decision chose it.
 
 Each of these findings is observed in the same sense as a capture: it names the step and the read behind it. A journey the driver could not walk (a payment, an email link, a device step) is stated as unwalked at that step, never inferred.
 
@@ -209,7 +209,7 @@ If the app cannot be launched — it needs credentials, a seeded database, a dev
 - **A defect's remedy is the size of the defect.** For a reported failure, scope restores the expected result wherever the same failure reproduces, plus what that fix needs to keep working; a new screen, flow, format or motion it does not need goes under `## Out of scope` as a backlog candidate, never in scope.
 <!-- shared:market-norm:end -->
 
-The norm's searches count inside the announced 8. **Once Pass 3 has established or inherited `**Norm:**`, judge Pass 2's walk against it:** each step, choice or workaround the walk recorded that the references do not ask of their users is a finding, named with the step and the reference beside it. On a standalone run this is the moment the walk is judged, since it ran before the norm existed.
+The norm's searches count inside the announced 8. **Once Pass 3 has established or inherited `**Norm:**`, judge Pass 2's walk against it:** each step, choice or workaround the walk recorded that the references do not ask of their users is a finding, unless a recorded user decision chose it, named with the step and the reference beside it. On a standalone run this is the moment the walk is judged, since it ran before the norm existed.
 
 ### Territories, then references
 
