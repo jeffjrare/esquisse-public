@@ -111,3 +111,30 @@ None.
 **For Phase 2:** 1. `permissionsCheck(cwd, plans, {env, now})` in plugin/lib/permissions.mjs returns `rules` (deduped, never blanket) and `localFile.path` (repo root via --git-common-dir); `allow` should recompute it and merge `rules` — `repositoryLayout(cwd)` gives root, gitDir and commonDir for `info/exclude`.
 2. markdown.mjs's `atomicWrite` stats the target, so creating `.claude/settings.local.json` needs a plain mkdir+write first.
 3. Tests build a sandbox with HOME, ESQ_TEST_MANAGED_DIR (NODE_ENV=test) and a git repo; reuse `sandbox()`/`snapshot()` in tests/cli/permissions.test.mjs. The summary sentence is what advance/autopilot print verbatim — its shapes are pinned by regex in the tests.
+
+### Phase 2 — completed 2026-12-13
+
+**Plan committed at:** e4bab15
+
+**Commits:** 767b6c5, 2c98150, 59acc38, 152b52e
+
+**Verified:** 152b52e11bd38ce245889f45aa3096986a0eb624
+- `./scripts/audit.sh`
+
+**What got built:** `esq permissions allow [<plan>…]` recomputes the reading and merges exactly its rules into an untracked, git-excluded .claude/settings.local.json; /esq:advance announces the reading and asks Write the rules / Run anyway / Stop in its one round; /esq:autopilot and /esq:converge run directly carry the summary and the block to paste in their bound line; the README says what the walk checks and what it may write.
+
+**Verification:**
+- (auto) ./scripts/audit.sh — Clean, 7 checks (structure, package, no push, conformance, version, bounded runner, product suites) in 29 s; product suites include tests/cli/permissions.test.mjs, 22 pass (7 new allow tests: entries and keys kept with exactly the reading's rules added, second run byte-identical, absent .claude/ created and info/exclude written once, already-ignored file not excluded, malformed and tracked files refused byte-identical, deny/ask-matched rules never added)
+- (mutation) tracked-file refusal and exclude write each seen red once under a deliberate mutation, source restored
+
+**Decided for you:**
+- architecture: `allow`'s `findings` carries only refusals (nothing written); the reading's own findings about other scopes are not repeated, so a skill reads any finding as the write did not happen — undo: append reading.findings in permissionsAllow in plugin/lib/permissions.mjs
+- design: on **Stop**, /esq:advance still acts on the round's other answers (an accepted grill runs, a pick is recorded) before ending, since the user is present — undo: change point 5 of "Then act on each answer" in plugin/skills/advance/SKILL.md
+
+**Surprises / decisions made during execution:** - `allow` returns `kept` as the count of existing `permissions.allow` entries (the plan named the field, not its shape).
+- The dedup of rules already present is defensive: the recomputed reading never lists a rule the file already covers, so a mutation removing it stays green; the second-run test proves the observable no-op.
+- An apostrophe in the new usage text broke cli.mjs at load (single-quoted string); reworded, recorded as a fact.
+
+**Backlog candidates:** None.
+
+**For Phase 3:** Last phase. B-242 left Planned: its Done-looks-like live walk (a scratch project in default mode, the question asked, the pick written, the night unprompted) is model behavior the plan itself names unproved; the CLI write and matching are proved by tests.

@@ -95,3 +95,9 @@ advance's parked units printed `then /esq:advance <plan-slug>` after every gate,
 - **Confidence:** medium <!-- L-42f048cb9a -->
 - **Date:** 2026-12-14 <!-- L-42f048cb9a -->
 charts-and-dashboards listed *Chart*, *Dashboard*, *Sparkline* and *-chart.*; matching is case-sensitive, so the lowercase files that shadcn/ui, Vue and kebab-case projects use (chart.tsx, dashboard.vue, sparkline.tsx) loaded no module. The fix added the bare lowercase forms (chart.*, dashboard.*, sparkline.*) and their kebab suffixes beside the PascalCase ones. It recurs whenever a module's Paths names a component by its PascalCase name alone. <!-- L-42f048cb9a -->
+
+## L-894e938fce · fact — In this repo, the CLI usage error in plugin/lib/cli.mjs is one single-quoted string: an apostrophe in a new verb help breaks every esq command at load
+- **Paths:** `plugin/lib/cli.mjs` <!-- L-894e938fce -->
+- **Evidence:** commit `152b52e11bd38ce245889f45aa3096986a0eb624` <!-- L-894e938fce -->
+- **Date:** 2026-12-14 <!-- L-894e938fce -->
+Adding "that reading's allow rules" to the top-level usage string made node fail to parse cli.mjs (SyntaxError: missing ) after argument list), so every esq command and all 22 permissions tests failed at once; rewording without the apostrophe fixed it. Check with node -e "import(\"./plugin/lib/cli.mjs\")" after editing that line. <!-- L-894e938fce -->
