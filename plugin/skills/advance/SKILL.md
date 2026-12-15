@@ -156,7 +156,7 @@ Otherwise keep one line per item — ID, verdict, state, commit hashes, elapsed 
 
 #### 4. Render, once the unit is triaged
 
-When the unit's items are all triaged, take its first item **to render**, if any. **Render it only when no item of the same unit came back to grill and this run's one render is unspent:** a grill can absorb the screen question (the brief settles it with words), and a render made before it would be paid for nothing. Otherwise the item stays **to render**: handed back with its `/esq:ui` line, or settled by the question round's grill. To render, `SendMessage` that item's worker:
+When the unit's items are all triaged, take its first item **to render**, if any. **Render it only when no item of the same unit came back to grill and this run's one render is unspent:** a grill can absorb the screen question (the brief settles it with words), and a render made before it would be paid for nothing. Otherwise the item stays **to render**: settled by the question round's grill, or rendered by the next `/esq:advance` — a render needs no user, so the spent cap is a zone-3 line (`○ not rendered — the next /esq:advance renders it`), never a `NEEDS YOU` entry or an `/esq:ui` command handed back. To render, `SendMessage` that item's worker:
 
 > Now invoke `/esq:ui` via the `Skill` tool with the target your verdict names — this orchestrator, invoked by the user, delegates that run — and follow it as a delegated run: commit its brief, and with two directions end on the page and the two options without asking. Return the brief path, the page URL or path, and each option's label and one line, lead first.
 
@@ -380,7 +380,7 @@ Zone 3 has one line per item and per stage — route, outcome, elapsed — and a
 4. A rollout step `/esq:land` left to the user → its line, verbatim.
 5. A unit held in another worktree → `held in <worktree path> — /esq:advance <slug> from there, or once it is free`.
 6. Units not started because the deadline passed → `/esq:advance <their targets>`.
-7. An item still needing a pick, a grill or a render → `pick <direction> on <page> and record it in <brief>`, `/esq:grill B-N: <the named ambiguity>`, or `/esq:ui B-N` when it was not rendered.
+7. An item still needing a pick or a grill → `pick <direction> on <page> and record it in <brief>`, or `/esq:grill B-N: <the named ambiguity>`. An item not rendered is never here: the next `/esq:advance` renders it.
 8. A unit blocked on a `Needs-decision` item → `/esq:backlog` to answer it.
 9. An item paused on an unclassifiable pick, or whose repair failed → `paused by your choice — nothing to run now (resume later: /esq:work <B-NNN>)`, naming a failed repair first, never the quoted original.
 
