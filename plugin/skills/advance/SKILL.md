@@ -40,7 +40,7 @@ A `git switch` to a unit's branch that git refuses over a clean tree is not a ha
 <!-- announce-open:start -->
 Print this line first, before any tool call, then continue with the first call in the same response:
 
-> `/esq:advance — carrying units to local merges. Bound: for a project esq has not set up, one /esq:harvest intake (one question round) and one roadmap derivation first; then one triage subagent per open item, at most one /esq:ui render, and one question round (grills, picks, triage decisions); then, per unit while 8 hours last, at most one plan, one /esq:autopilot, one /esq:converge and one /esq:land per plan, plus one repair per plan, and a roadmap refresh after each land; never pushes.`
+> `/esq:advance — carrying units to local merges. Bound: for a project esq has not set up, one /esq:harvest intake (one question round) and one roadmap derivation first; then one triage subagent per open item, at most one /esq:ui render, and one question round (grills, picks, triage decisions); then, per unit while 8 hours last, at most one plan, one /esq:autopilot, one /esq:converge and one /esq:land per plan, plus one repair per plan, and a roadmap refresh after each land; then one closing question round for the choices that parked a unit, each answer resuming its unit once (one more autopilot, converge and land); never pushes.`
 
 Stop at the bound and report what remains uncovered. Announce the resolved target after preflight.
 <!-- announce-open:end -->
@@ -233,7 +233,7 @@ The agent's own evidence — failing output, diagnosis, noticed consequence — 
 
 ### Then ask it, and act on the answer
 
-This section serves the question round only. A block raised in the unattended stage is parked, never asked.
+This section serves the question round and the closing round. A block raised in the unattended stage parks its unit while the walk runs, and is asked in the closing round.
 
 <!-- orch-shared:route-do:start -->
 Before offering options, call `esq apply route '<do A>' '<do B>'` once for the whole set. Read each route:
@@ -309,7 +309,7 @@ For each unit:
 
    Then, only once every plan of the branch is complete and reviewed, `/esq:land <selected plan-path>` the same way, **once per branch**: it re-checks every prerequisite itself, merges locally into the plan's `**Origin:**` or refuses with the command that clears it, and runs the rollout steps esq can run. **A land refusal on review coverage runs converge once more, then land** — not counted as the repair.
    Classify each stage from its artifact, never its narration: phases from `grep -n -E '^#{1,3} ' <plan-path>` (autopilot's `shared:log-skeleton` reading), review from the `**Reviewed at:**` field, the land from its merge commit.
-5. **A user gate parks the unit.** A decision block, a `⏸` pause, a plan question, or a rollout step that is the user's: record the block verbatim against the plan's slug, followed by the resume line that clears the gate first, never `/esq:advance` alone (advance passes `park`, so it would re-enter the same gate): a converge 🔴 → `then /esq:converge <brief-path>, then /esq:advance <plan-slug>`; a `⏸` → `then /esq:build <plan-path>, then /esq:advance <plan-slug>`; a plan question (step 2, no plan committed yet) → `then /esq:plan <the verbatim plan argument>, then /esq:advance <the unit's targets>`; a user rollout step → `then /esq:advance <plan-slug>`. Return to the starting branch, take the next unit.
+5. **A user gate parks the unit.** A decision block, a `⏸` pause, a plan question, or a rollout step that is the user's: record the block verbatim against the plan's slug, followed by the resume line that clears the gate first, never `/esq:advance` alone (advance passes `park`, so it would re-enter the same gate): a converge 🔴 → `then /esq:converge <brief-path>, then /esq:advance <plan-slug>`; a `⏸` → `then /esq:build <plan-path>, then /esq:advance <plan-slug>`; a plan question (step 2, no plan committed yet) → `then /esq:plan <the verbatim plan argument>, then /esq:advance <the unit's targets>`; a user rollout step → `then /esq:advance <plan-slug>`. Return to the starting branch, take the next unit. A decision block or a plan question is then asked in **the closing round** below; the resume line reaches the report only when that round cannot settle it.
 6. **A stop that needs no user authority gets one repair per plan**, shared across autopilot, converge and land: an autopilot or converge stop that is a diagnosis, or one of land's two refusals below. On the plan's branch, spawn one `esq:work plan:<slug>` agent (triage step 1's spawn rules) with triage step 1's task, the stop's named action as a quoted string in place of `<B-NNN>`. Then resume from the stopped stage: autopilot → converge → land, or converge → land (the repair commit staled the review, so converge reads it before land re-checks). A second stop of the same plan parks the unit, said in the user's terms — what is blocked and the one decision or action that unblocks it — never a merge command or a verdict word for them to decode. Land's two refusals and their repair tasks:
    - **A regression the unit added:** land's `→ Next` reads `/esq:work "<test> — red at landing of <slug>, green on its origin"`. The repair task is that quoted string.
    - **A merge land could not reconcile:** its merge verdict is `conflict`, `ask`, `markers` or `collision` (land's `→ Next` names `/esq:worktree merge`). The repair task is `"Bring <origin> into <branch> for <slug>: esq merge begin <origin> --into <branch>, scan, settle every ledger question and every conflicted file by both sides' intent (both items kept; one item's text merged, never one side dropped), a slug minted twice gets a new slug on this branch, seal, run the tests the conflicted files reach, and report the merge commit"`. Only a conflict between two product intents the plans do not settle is the agent's to report rather than settle.
@@ -317,6 +317,17 @@ For each unit:
 8. **Return to the starting branch** after a parked or blocked unit too, before the next one. The dirty-tree and return-branch halts are unchanged.
 
 Never re-run a command on a plan whose run ended short beyond that one repair, never call `/esq:build` yourself, never push, and never touch a plan held in another worktree.
+
+### The closing round
+
+**A parked choice is asked, then the run finishes the unit: the user answers, never retypes a command.** When the walk is over (every unit taken, or the deadline passed) and a unit parked on a decision block or a plan question, send one `PushNotification` (`"esq:advance — <n> choice(s) to make, then I finish: <plan slugs>"`), then ask every one of them, back to back, at most four per `AskUserQuestion`, in unit order, each shaped and routed as "Then ask it, and act on the answer" says. A `⏸` pause, a user rollout step and a choice whose `do:` routes `relay` are not asked: they keep their zone-2 line. On each answer, in unit order:
+
+1. Switch to the plan's branch (unattended step 3).
+2. A decision block → the chosen `do:` applied by that section's `esq:apply` agent; a plan question → `/esq:plan <the verbatim plan argument> — <the user's answer, verbatim>` as unattended step 2 spawns it.
+3. Resume the unit from the stage that parked, as unattended step 4 carries it: autopilot → converge → land, with step 6's repair allowance as already spent, step 7 after a land, and step 8 at the end. The deadline does not bind it: the answer started it, and the bound is this one resume.
+4. **A unit that gates again parks for good:** its block and resume line go in zone 2, never a second question.
+
+Without `AskUserQuestion`, every parked block keeps its zone-2 line.
 
 ## Refresh the roadmap
 
@@ -376,7 +387,7 @@ Zone 3 has one line per item and per stage — route, outcome, elapsed — and a
 **Zone 2 is the one list of what is left to the user, and `→ Next` is its item 1, verbatim.** Never print a `→ Next` that zone 2 does not lead with: two answers to "what now" is the defect this rule exists for. Every hand-off below is a numbered zone-2 entry with its exact command, and they are ordered value first — what ships the most, soonest — first match ranking highest:
 1. Halted on a dirty tree → `git status`, naming the unit that left it and that nothing after it ran.
 2. A decision block from the question round still unresolved → `"Run option <A|B|…>'s `do:` above, then: /esq:advance <targets>"`, carrying the run's targets through, and the same line without them on a bare run. Name no option as chosen.
-3. A parked unit → its gate block verbatim, then the resume line unattended step 5 gives its gate (`then /esq:converge <brief-path>, then /esq:advance <plan-slug>`, `then /esq:build <plan-path>, then /esq:advance <plan-slug>`, or `then /esq:plan <the verbatim plan argument>, then /esq:advance <the unit's targets>`); one parked on a stop after its repair → what is blocked and its one action, then the same line.
+3. A parked unit the closing round did not settle (not asked, relayed, gated again, or the apply failed) → its gate block verbatim, then the resume line unattended step 5 gives its gate (`then /esq:converge <brief-path>, then /esq:advance <plan-slug>`, `then /esq:build <plan-path>, then /esq:advance <plan-slug>`, or `then /esq:plan <the verbatim plan argument>, then /esq:advance <the unit's targets>`); one parked on a stop after its repair → what is blocked and its one action, then the same line.
 4. A rollout step `/esq:land` left to the user → its line, verbatim.
 5. A unit held in another worktree → `held in <worktree path> — /esq:advance <slug> from there, or once it is free`.
 6. Units not started because the deadline passed → `/esq:advance <their targets>`.
