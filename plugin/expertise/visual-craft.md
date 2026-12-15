@@ -22,7 +22,7 @@ A look is a set of decisions a person would recognise from one screen to the nex
 Name the surface's mode before choosing anything, from the screen, never from the product: a tool's landing page persuades, its settings screen operates ([impeccable](https://github.com/pbakaus/impeccable) `skill/SKILL.src.md` § Modes, checked 2026-11-27).
 
 - **Operate** (app screens, dashboards, editors, settings): the person completes a task. Scanability, consistency and the patterns they already know outrank expression; character shows as precision in the details, and colour mostly encodes action, selection and status, its rarity giving the accent force. Motion serves feedback and continuity, never choreography the person waits through.
-- **Persuade** (landing, pricing, campaigns): the visitor decides. Colour may own large regions, imagery is real, and one rehearsed motion sequence may carry the voice.
+- **Persuade** (landing, pricing, campaigns): the visitor decides. Colour may own large regions, imagery is real, and one rehearsed motion sequence may carry the voice. What the page shows of the product is the product: its real screen, cropped or redrawn with its real labels, fields and steps, never an idealised one.
 - **Read** (docs, articles, help): measure, rhythm and type do the work; ornament gets out of the way.
 
 *Check:* the brief names the mode of each screen it renders, and a direction for an Operate screen spends its signature in one region, not on every control.
@@ -116,6 +116,21 @@ A direction may use one of these with intent; one resting on several at once rea
 - **Template chrome**: meta joined with middle dots (`A · B · C`), labels as `WORD — fragment`, `→` on every button, a greeting headline (`Welcome back, Sam 👋`) → the page's own title and the action's own verb.
 - **Emoji or Unicode glyphs as icons**, a ✨ for anything AI → one icon family, with illustration where a moment deserves it.
 - **Light or dark picked by product category** → picked from the scene of use: who, where, under what light.
+
+**A page that sells: structure and wording**
+
+A direction proposes wording and a section order, and both read as machine-made as fast as a gradient does. The first five signs are named by the sources cited, each checked 2026-12-14; the last three are this module's own.
+
+- **One word or phrase of the headline in italic or in the accent** ([`frontend-design`](https://github.com/anthropics/skills/tree/main/skills/frontend-design)) → a headline whose plain words carry the claim.
+- **Everything in threes**: three parallel verbs or adjectives, three cards, three bullets, whatever the content holds ([Wikipedia: Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) § Rule of three) → as many items as the content has, in sentences of unequal length.
+- **The em dash as the default joint, and `not X, but Y`** (same source, § Overuse of em dashes, § Not just X, but also Y) → a full stop or a comma, and the thing said directly.
+- **Hype words any product could claim** (`seamless`, `unlock`, `supercharge`; [unslop](https://github.com/heydamir/unslop) `references/signs.md`) → what it does, with its object and its number: "an invoice sent in two taps", never "effortless invoicing".
+- **A hero visual that is an empty box or a generic picture** (same source) → the product at work.
+- **An invented product screen**: a mock with fields, numbers or a flow the product does not have → the real screen, cropped or redrawn faithfully. *Why:* the visitor signs up for what the page showed.
+- **Sections any product could carry, in the order every template has them** (`Why <product>` in three cards, `How it works` in numbered steps, a trust checklist, a closing band repeating the hero) → sections chosen from what this visitor needs answered before deciding, in the order they would ask, each showing the product doing it.
+- **A benefit list with a checkmark on every line** → a sentence, or the screen that shows it.
+
+*Check:* cover the logo and the product's name; a page that could then sell any product of its class was chosen by nobody.
 
 **The five looks a model reaches for when nobody chose** (`frontend-design`, checked 2026-11-27). Each is a whole default, worth refusing unless the territory itself is that world:
 1. warm cream (near `#F4F1EA`), a high-contrast serif display and a terracotta accent (near `#D97757`, Anthropic's own interface accent, so on another product it reads as a tell);
