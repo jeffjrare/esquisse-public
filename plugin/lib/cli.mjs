@@ -3750,9 +3750,9 @@ export async function gateVerify(root, planPath, { workersMoved = false, phase =
   // record-verification` appends another when `/esq:fix` re-proves a step on a newer tree — so the
   // block being judged is handed in rather than looked up. Every condition below is exactly the one
   // it always was; what changed is only how many blocks reach them.
-  const evaluate = (occurrence, command, block) => {
+  const evaluate = (occurrence, command, block, recordedBy = occurrence.phase) => {
     const run = (reason) => ({ decision: 'run', reason });
-    const name = label(occurrence);
+    const name = label(recordedBy === occurrence.phase ? occurrence : { ...occurrence, phase: recordedBy });
     if (workersMoved) return run('an apply or fix worker moved HEAD after these phases ran, so nothing recorded before it still describes this tree');
     if (!repository || !head) return run('git could not be read here, so no freshness can be proved');
     if (!block) return run(`${name} recorded no verified provenance`);
@@ -3864,10 +3864,20 @@ export async function gateVerify(root, planPath, { workersMoved = false, phase =
     // One candidate per block a phase records, in the order the file writes them — a phase with no
     // block still produces exactly one, so a plan carrying one block per phase yields exactly the
     // candidate list it always did and every verdict below is byte-identical to today's.
+    // A later phase of the **same plan** whose green list names this exact command is a candidate
+    // too: `/esq:build`'s last phase re-proves on the final tree the earlier steps its own edits
+    // staled, so the red surfaces where an agent can still repair it rather than at landing, where
+    // none can — and that proof, recorded in the last phase's block, is what landing reuses. Every
+    // freshness rule is judged exactly as for the occurrence's own block; another plan's block never
+    // counts, because the proof plan's own invalidation rule reads the plan that recorded it.
     const judged = newestFirst.flatMap((occurrence) => {
-      const blocks = occurrence.verified.get(occurrence.phase) ?? [];
+      const blocks = (occurrence.verified.get(occurrence.phase) ?? []).map((block) => [block, occurrence.phase]);
+      for (const [phase, recorded] of occurrence.verified) {
+        if (phase <= occurrence.phase) continue;
+        for (const block of recorded) if (block.commands.includes(command)) blocks.push([block, phase]);
+      }
       if (blocks.length === 0) return [{ occurrence, verdict: evaluate(occurrence, command, null) }];
-      return blocks.map((block) => ({ occurrence, verdict: evaluate(occurrence, command, block) }));
+      return blocks.map(([block, phase]) => ({ occurrence, verdict: evaluate(occurrence, command, block, phase) }));
     });
     const proofs = judged.filter((entry) => entry.verdict.decision === 'reuse');
     let selected = judged[0];

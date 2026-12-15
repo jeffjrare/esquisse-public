@@ -1607,3 +1607,58 @@ test('a dated amendment note beside an unchanged step keeps the proof; a changed
   assert.equal(stale.commands[0].decision, 'run');
   assert.match(stale.commands[0].reason, /changed above its ## Execution log/);
 });
+
+// The landing that stopped on a grep its own unit had staled: Phase 1 proves an absence, Phase 2
+// adds a file the pattern matches. The last phase's re-proof of that step on the final tree is what
+// the gate reuses, so a red surfaces in the build, where it can be repaired, rather than at landing.
+test('a later phase of the same plan that re-proves an earlier step on the final tree is reused', async () => {
+  const absence = 'git grep -n "Manual packages" -- src';
+  const root = await repo();
+  const file = await plan(root, [
+    [`\`(auto)\` \`${absence}\` — no match (exit 1)`],
+    ['`(auto)` `pnpm test` — the suite is green'],
+  ]);
+  await logPhase(root, file, 1, [absence]);
+  await writeFile(path.join(root, 'src/report.test.js'), 'assert.doesNotMatch(body, /Manual packages/);\n');
+  commit(root, 'test(report): forbid the old wording');
+
+  // Phase 2 proves only its own step: the earlier one is stale, and landing would have to run it.
+  const ownRoot = await repo();
+  const ownFile = await plan(ownRoot, [
+    [`\`(auto)\` \`${absence}\` — no match (exit 1)`],
+    ['`(auto)` `pnpm test` — the suite is green'],
+  ]);
+  await logPhase(ownRoot, ownFile, 1, [absence]);
+  await writeFile(path.join(ownRoot, 'src/report.test.js'), 'x\n');
+  commit(ownRoot, 'test(report): add');
+  await logPhase(ownRoot, ownFile, 2, ['pnpm test']);
+  const stale = await gateVerify(ownRoot, ownFile);
+  assert.equal(decisions(stale)[absence], 'run');
+  assert.match(stale.commands.find((entry) => entry.command === absence).reason, /src\/report\.test\.js changed since Phase 1 verified/);
+
+  // The last phase re-proved the earlier step on its own tree: reused, its criterion still Phase 1's.
+  await logPhase(root, file, 2, ['pnpm test', absence]);
+  const reused = await gateVerify(root, file);
+  const entry = reused.commands.find((candidate) => candidate.command === absence);
+  assert.equal(entry.decision, 'reuse');
+  assert.match(entry.reason, /Phase 2 proved it on/);
+  assert.equal(entry.step, `\`(auto)\` \`${absence}\` — no match (exit 1)`);
+
+  // That proof is judged by the same freshness rules: a later implementation commit stales it.
+  await writeFile(path.join(root, 'src/app.js'), 'export const one = 4;\n');
+  commit(root, 'fix(app): change one');
+  assert.equal(decisions(await gateVerify(root, file))[absence], 'run');
+});
+
+test('an earlier phase\'s block never proves a later phase\'s step it does not carry', async () => {
+  const root = await repo();
+  const file = await plan(root, [
+    ['`(auto)` `pnpm lint` — clean'],
+    ['`(auto)` `pnpm test` — the suite is green'],
+  ]);
+  // A Phase 1 block naming Phase 2's command, written before Phase 2 existed as code, is not a candidate.
+  await logPhase(root, file, 1, ['pnpm lint', 'pnpm test']);
+  const report = await gateVerify(root, file);
+  assert.equal(decisions(report)['pnpm test'], 'run');
+  assert.match(report.commands.find((entry) => entry.command === 'pnpm test').reason, /Phase 2 recorded no verified provenance/);
+});
