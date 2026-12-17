@@ -2723,6 +2723,7 @@ export async function state(root, { rows: allRows = false } = {}) {
   const activePlan = plans[0]?.file ?? null;
   let backlog = null;
   let parsedBacklog = null;
+  let taggedRows = [];
   try {
     const parsed = await backlogTable(path.join(repository, 'docs/BACKLOG.md'));
     const { table, statusColumn } = parsed;
@@ -2741,6 +2742,7 @@ export async function state(root, { rows: allRows = false } = {}) {
     }
     backlog = { counts, openPri, rows: listed, ...(notOpen ? { notOpen } : {}) };
     parsedBacklog = parsed;
+    taggedRows = rows;
   } catch (error) {
     // A table backlogTable() cannot locate or shape (no ID header, no Status column) is reported beside the
     // plan and roadmap facts, never thrown: `{ error }` with no counts/rows keys, so a reader cannot take
@@ -2749,10 +2751,19 @@ export async function state(root, { rows: allRows = false } = {}) {
   }
   const lookup = projectionLookup(parsedBacklog, backlog);
   const [roadmap, epics] = await Promise.all([roadmapState(repository, lookup), epicState(repository, lookup)]);
+  // An entry covering `epic:<slug>` also covers that epic's unclosed rows (its Epic cell), so a reader
+  // works the entry like any other instead of handing it to /esq:epic. Additive: absent when none.
+  for (const entry of roadmap?.entries ?? []) {
+    const slugs = [...(entry.covers ?? '').matchAll(/\bepic:([\w.-]+)/g)].map((match) => match[1]);
+    if (!slugs.length) continue;
+    const named = new Set((entry.live ?? []).map((live) => live.id));
+    const ids = taggedRows.filter((row) => slugs.includes(row.epic) && !['Done', 'Dropped'].includes(row.status) && !named.has(row.id)).map((row) => row.id);
+    if (ids.length) entry.epicItems = ids;
+  }
   // By default an Open row is listed only when the roadmap covers it — the rows status routes on and
   // shows as parked; every other Open row is in `openPri`.
   if (allRows === false && backlog?.rows) {
-    const covered = new Set((roadmap?.entries ?? []).flatMap((entry) => (entry.live ?? []).map((live) => live.id)));
+    const covered = new Set((roadmap?.entries ?? []).flatMap((entry) => [...(entry.live ?? []).map((live) => live.id), ...(entry.epicItems ?? [])]));
     backlog.rows = backlog.rows.filter((row) => row.status !== 'Open' || covered.has(row.id));
   }
   // The landing facts of the newest healthy plan, and only once it is complete — the plan

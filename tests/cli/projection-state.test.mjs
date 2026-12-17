@@ -177,3 +177,22 @@ test('absent or unreadable projections degrade locally without hiding healthy le
   assert.equal(result.epics[0].stale, null);
   assert.equal(result.backlog.counts.Done, 2);
 });
+
+test('an entry covering an epic carries that epic\'s unclosed rows, so it is worked like any entry', async (t) => {
+  const root = await fixture(t);
+  await writeFile(path.join(root, 'docs/BACKLOG.md'), `| ID | Summary | Status | Epic |
+|---|---|---|---|
+| B-079 | handoff | Open | |
+| B-149 | old brief | Dropped | aug-18-improv |
+| B-150 | next grid | Open | aug-18-improv |
+| B-151 | asked | Needs-decision | aug-18-improv |
+| B-152 | shipped grid | Done | aug-18-improv |
+| B-153 | other theme | Open | other |
+`);
+  const result = await state(root);
+  const cleanup = result.roadmap.entries.find((entry) => entry.slug === 'cleanup');
+  assert.deepEqual(cleanup.epicItems, ['B-150', 'B-151']);
+  assert.equal(result.roadmap.entries[0].epicItems, undefined);
+  // The default listing includes an Open row the entry covers only through its epic.
+  assert.deepEqual(result.backlog.rows.filter(({ status }) => status === 'Open').map(({ id }) => id), ['B-079', 'B-150']);
+});

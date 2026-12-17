@@ -105,7 +105,7 @@ Sort Active first, then Paused, then Done/Dropped. Use 🟢 Active · ⏸ Paused
 ### → Next
 Suggest exactly one move:
 - Any epic with `Needs-decision` backlog items → `"Resolve the blocker(s) on <slug>: /esq:backlog to answer them."`
-- Else an Active epic whose current plan is complete but open backlog remains → `"Next slice of <slug>: /esq:grill (to shape) or /esq:plan the next plan, then tag it **Epic:** <slug>."`
+- Else an Active epic whose current plan is complete but open backlog remains → `/esq:advance <the docs/ROADMAP.md entry whose covers: names epic:<slug> or one of its open items>`, or, when no entry covers them, `/esq:advance <its open B-NNN, space-separated>`: it plans them, tags the plan **Epic:** <slug>, builds, reviews and lands it. Never route the user through `/esq:plan` by hand.
 - Else an Active epic with an in-progress plan → `"Continue <slug>: /esq:build its active plan (see /esq:status)."`
 - Else → `"Epics on track. Open a new one with /esq:epic new <title> when a theme outgrows a single plan."`
 

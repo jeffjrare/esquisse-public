@@ -650,7 +650,9 @@ writes no brief and reports what it covered. Codex never runs in this mode.
   freely — or, with no argument, the roadmap's `Now` entries, then its `Next` ones; in a project esq has not set
   up, it first adopts the imported specs or the brief you name and derives the roadmap
   (see *Starting a new project*). Items of one roadmap entry share one plan, and a target
-  waiting on another target of the run goes after it. Its first line states the bound:
+  waiting on another target of the run goes after it. An entry covering an epic is worked
+  like any other: its listed items and the epic's other open items share one plan, tagged
+  with the epic. Its first line states the bound:
   units, items to triage, and the clock time, 8 hours on, after which no new unit starts.
   It triages each open item with one worker and renders at most one UI direction
   (skipped when an item beside it needs a grill, which may settle the screen question).
@@ -675,7 +677,9 @@ writes no brief and reports what it covered. Codex never runs in this mode.
   `→ Next` is always its first line.
 - `/esq:ideas [focus]` proposes grounded features, adjustments, content and container
   changes, and captures the ones you pick as backlog rows.
-- `/esq:epic new <title>` creates a theme; tag work with `epic:<slug>`.
+- `/esq:epic new <title>` creates a theme; tag work with `epic:<slug>`. An epic only groups and
+  reports: its open items are worked by `/esq:advance` (through the roadmap entry that covers it),
+  never handed back to you to plan by hand.
 
 ## Parallel sessions
 
