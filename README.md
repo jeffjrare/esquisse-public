@@ -312,10 +312,7 @@ Contrast is WCAG AA, the floors 2.1 and 2.2 share: 4.5:1 for text, 3:1 for large
 boundaries, icons and focus. `/esq:build` holds the screens it builds to the same floors, computed
 from the tokens before each commit and read again by that script on every screen it can reach
 without signing in; `/esq:plan` writes them into each UI task as numbers, and `/esq:review` flags
-a pair under them. When the third-party skill [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)
-is installed, `/esq:ui`, `/esq:plan` and `/esq:build` consult it once per run, plan or UI phase
-for its design-system and UX recommendations, weighed as a reference: the chosen direction, the
-app's own tokens and the contrast gate still decide. Without it, nothing changes. Each direction's own HTML (no embedded screenshots, one section per screen)
+a pair under them. Each direction's own HTML (no embedded screenshots, one section per screen)
 is committed beside the brief, and that is what `/esq:build` reads when it builds the screen,
 so a mockup is never too big to read.
 
