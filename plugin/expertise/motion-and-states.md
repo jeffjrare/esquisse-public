@@ -1,6 +1,6 @@
 ---
 name: motion-and-states
-description: Motion and component states of a web UI: whether it moves at all, duration and easing tokens, sticky bars, the native CSS primitives with their browser support, when a script library earns its place, the state matrix every control owes, and the mobile patterns (safe areas, dynamic viewport, virtual keyboard, coarse pointers, sheets, haptics). Use before animating anything, styling a button, nav, sheet, drawer or toast, or shipping a screen for phones.
+description: Motion and component states of a web UI: whether it moves, duration and easing tokens, demo sequences on landing pages, sticky bars, native CSS primitives and their support, when a script library earns its place, the state matrix every control owes, mobile patterns (safe areas, dynamic viewport, keyboard, coarse pointers, sheets, haptics). Use before animating anything, styling a button, nav, sheet or toast, building a landing page, or shipping for phones.
 ---
 
 # Motion and states: a control that answers
@@ -53,6 +53,17 @@ How often a person triggers a motion decides whether it earns one ([emilkowalski
 | `:has()` | a parent styled by its state (a field group with an invalid input, a card with a checked box) | Baseline widely available since 2026-06-19 |
 
 - **A script library earns its place** for gesture-driven motion (drag to dismiss a sheet, swipe between items), physics that must respond to velocity, shared-layout animation across a React tree (`motion`), or list reordering with zero code (`@formkit/auto-animate`). A hover, a fade, an enter/exit or a page morph is CSS now. *Check:* every import of a motion library maps to one of those four jobs.
+
+## Motion that sells: Persuade surfaces
+
+The table above is for screens a person operates. A landing, pricing or campaign page is seen once and has to show, in seconds, what the product does: there, motion is the demonstration, and a page whose product screens sit still reads as dated beside one where they work. Reference: [crateguard.com](https://crateguard.com/), checked 2026-12-16 — three file rows play their waveforms, align, and a `Same track.` verdict lands; the product window below it is a playable demo; the hero carries one slow ambient layer.
+
+- **Each signature feature the page claims gets a demonstration sequence: the real screen doing the job, input → work → result, in 3–6 s.** A document dropped and its fields filling one by one; figures computing as inputs land; an alert sliding into a list. Steps 300–700 ms each, staggered 60–120 ms, ease-out; it holds the result at least 2 s before any loop. *Why:* a still screenshot shows the form, the sequence shows the promise. *Check:* every feature section names its sequence's three beats, and its frames use the product's real labels and data shape.
+- **A sequence plays when it enters the view and stops when it leaves.** Start at ≥ 50 % visible (`IntersectionObserver`, or `animation-timeline: view()` with the static fallback above), play once or loop with a pause, and pause offscreen and in a hidden tab. Never autoplay sound. *Why:* motion nobody sees still costs battery and main-thread time.
+- **One sequence in the viewport at a time, and the hero holds at most one ambient layer** (a slow drift, a drawn line, particles under 0.3 opacity) behind the headline, never across the copy. *Why:* two things moving split the eye the direction is aiming.
+- **Reduced motion shows the final frame, complete.** Under `prefers-reduced-motion: reduce`, render the sequence's result statically, verdict and all: the claim survives, only the travel goes. *Check:* `/esq:ui`'s gate item 6 on the page with `reduce` emulated.
+- **Where trying beats watching, make the demo playable:** a scoped, sandboxed copy of the real screen with demo data, labelled as such ("shown with a demo library"). It never calls the production API or asks for an account.
+- **Built with the native primitives first.** Keyframes, transitions and view-driven timelines carry these sequences; a library earns its place only on the four jobs below. *Check:* the sequence runs with JavaScript limited to starting and pausing it.
 
 ## The component state matrix
 
