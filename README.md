@@ -307,7 +307,15 @@ app's own visual rules where only habit set them, and it ships only after it pas
 contrast, focus, 44 px targets (48 px when shipping Android), phone width (every control it
 adds or moves on a screen with a phone layout is captured at ~390 px), reduced motion,
 its empty, loading and error states, and each control's states, contrast and name, read by
-one bundled script that drives its own headless Chrome, so no run writes those checks again. Each direction's own HTML (no embedded screenshots, one section per screen)
+one bundled script that drives its own headless Chrome, so no run writes those checks again.
+Contrast is WCAG AA, the floors 2.1 and 2.2 share: 4.5:1 for text, 3:1 for large text, control
+boundaries, icons and focus. `/esq:build` holds the screens it builds to the same floors, computed
+from the tokens before each commit and read again by that script on every screen it can reach
+without signing in; `/esq:plan` writes them into each UI task as numbers, and `/esq:review` flags
+a pair under them. When the third-party skill [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)
+is installed, `/esq:ui`, `/esq:plan` and `/esq:build` consult it once per run, plan or UI phase
+for its design-system and UX recommendations, weighed as a reference: the chosen direction, the
+app's own tokens and the contrast gate still decide. Without it, nothing changes. Each direction's own HTML (no embedded screenshots, one section per screen)
 is committed beside the brief, and that is what `/esq:build` reads when it builds the screen,
 so a mockup is never too big to read.
 

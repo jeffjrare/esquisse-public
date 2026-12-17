@@ -11,6 +11,8 @@ description: Accessibility of a web UI against WCAG 2.2 AA. Use before building 
 
 **Stack:** `react`, `react-dom`, `vue`, `svelte`, `@angular/core`
 
+**A project bound to WCAG 2.1 AA is served by these rules too:** 2.2 keeps every 2.1 criterion (except 4.1.1, removed as obsolete) and the contrast floors, 1.4.3 and 1.4.11, are word for word the same.
+
 **If today is more than 180 days past `**As of:**`, say so in one line before relying on a criterion number, and keep going.** The standard is [WCAG 2.2](https://www.w3.org/TR/WCAG22/), a W3C Recommendation, latest version dated 2024-12-12 (checked 2026-10-25); a WCAG 3 draft does not replace it. Patterns follow the [WAI-ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/) (APG). Criterion numbers below are WCAG 2.2's.
 
 **A project skill on the same topic wins** where the two disagree. Which tokens exist belongs to `esq:design-system`; when a failed submit moves focus, to `esq:forms-and-failures`. This skill owns which colour pairs must hold and how focus is drawn.

@@ -146,7 +146,7 @@ A screen that works and is unusable is a defect no test reports:
 - **An action with no feedback** — async or destructive with nothing changing on screen (double-submit, assumed failure); destructive with no confirmation and no undo is worse.
 - **An error the user can't act on** — swallowed, console-only, or a raw exception; what went wrong and what to do next must be on screen.
 - **Off the system** — a hardcoded color, spacing, radius or font size where the codebase has a token or component for it.
-- **Unreachable** — not keyboard-operable, lost or missing focus, a control with no accessible name, illegible contrast, a touch target too small.
+- **Unreachable** — not keyboard-operable, lost or missing focus, a control with no accessible name, contrast under WCAG AA (text 4.5:1, large text and every control boundary, icon and focus indicator 3:1, in every theme; 2.1 and 2.2 share these floors), computed from the colours and never judged by eye, a touch target too small.
 
 Taste is not a finding — "the user cannot tell what happened" is.
 
