@@ -1631,14 +1631,18 @@ export async function appendLog(file, json) {
   validateLogEntry(entry);
   // The gate. A `completed` entry is a claim that the phase left nothing behind, and a 🐛/⚠️ row this
   // shipping unit filed against its own code and never disposed of is exactly the thing it left
-  // behind. Refused before the plan file is read, so the target is byte-identical after it, like
+  // behind. Refused before the plan file is written, so the target is byte-identical after it, like
   // every other refusal above this line. The disposition that releases it is a human's, recorded
-  // through /esq:backlog: `Done` for fixed, `Dropped` for deliberately accepted.
+  // through /esq:backlog: `Done` for fixed, `Dropped` for deliberately accepted — or a later phase of
+  // this same plan that picked the row up, which owes it instead (`carriedByLaterPhase`).
   if (entry.status === 'completed') {
-    const unit = await unitForPlan(file);
-    if (unit.open.length > 0) {
-      const rows = unit.open.map((row) => `${row.id} (${row.type}, ${row.status})`).join(', ');
-      throw new Error(`Phase ${entry.phase} cannot log completed: ${unit.open.length === 1 ? 'a defect' : 'defects'} this shipping unit filed against its own code stands undisposed — ${rows}. Close each through /esq:backlog (\`Done\` when fixed, \`Dropped\` with its reason when deliberately accepted), or pause this phase with "blockedBy" naming them. The plan file is unchanged.`);
+    const owner = await readText(file);
+    const ownerPlan = parsePlan(owner);
+    const unit = await unitForPlan(file, owner);
+    const open = unit.open.filter((row) => !carriedByLaterPhase(row, file, ownerPlan, entry.phase));
+    if (open.length > 0) {
+      const rows = open.map((row) => `${row.id} (${row.type}, ${row.status})`).join(', ');
+      throw new Error(`Phase ${entry.phase} cannot log completed: ${open.length === 1 ? 'a defect' : 'defects'} this shipping unit filed against its own code stands undisposed — ${rows}. Close each through /esq:backlog (\`Done\` when fixed, \`Dropped\` with its reason when deliberately accepted), or pause this phase with "blockedBy" naming them. The plan file is unchanged.`);
     }
   }
   const text = await readText(file);
@@ -2010,9 +2014,10 @@ export async function resolveBlock(root, planPath, confirmJson = null) {
   // and it holds a manual pause exactly as it holds a blocked one: a phase whose unit owes an
   // undisposed defect is not a phase an observation can complete.
   const unit = await unitForPlan(file, text);
-  if (unit.open.length > 0) {
-    const rows = unit.open.map((row) => `${row.id} (${row.type}, ${row.status})`).join(', ');
-    return decline('blockers-open', `Phase ${phase} stays paused: ${unit.open.length === 1 ? 'a defect' : 'defects'} this shipping unit filed against its own code still stands undisposed — ${rows}. Set each \`Done\` (fixed) or \`Dropped\` (deliberately accepted, with its reason) through /esq:backlog, then run this again. The plan file is unchanged.`, { phase, unitOpen: unit.open });
+  const unitOpen = unit.open.filter((row) => !carriedByLaterPhase(row, file, plan, phase));
+  if (unitOpen.length > 0) {
+    const rows = unitOpen.map((row) => `${row.id} (${row.type}, ${row.status})`).join(', ');
+    return decline('blockers-open', `Phase ${phase} stays paused: ${unitOpen.length === 1 ? 'a defect' : 'defects'} this shipping unit filed against its own code still stands undisposed — ${rows}. Set each \`Done\` (fixed) or \`Dropped\` (deliberately accepted, with its reason) through /esq:backlog, then run this again. The plan file is unchanged.`, { phase, unitOpen });
   }
 
   const dispositions = [];
@@ -2035,10 +2040,20 @@ export async function resolveBlock(root, planPath, confirmJson = null) {
         return decline('blocker-missing', `${id} is no longer a row in docs/BACKLOG.md — a blocker is disposed of through /esq:backlog, never by deleting the row that records it. The plan file is unchanged.`, { phase });
       }
       const status = row[ledger.statusColumn] ?? '';
+      const source = sourceColumn < 0 ? '' : String(row[sourceColumn] ?? '');
+      if (carriedByLaterPhase({ status, source }, file, plan, phase)) {
+        dispositions.push({
+          id,
+          type: typeColumn < 0 ? null : unitType(row[typeColumn]),
+          status: 'Planned',
+          reason: `carried by a later phase of ${planSlug(file)}`,
+          summary: summaryColumn < 0 ? '' : String(row[summaryColumn] ?? ''),
+        });
+        continue;
+      }
       if (!UNIT_DISPOSED.has(status)) {
         return decline('blockers-open', `${id} still reads \`${status || 'nothing'}\` — set it \`Done\` (fixed) or \`Dropped\` (deliberately accepted, with its reason) through /esq:backlog. The plan file is unchanged.`, { phase });
       }
-      const source = sourceColumn < 0 ? '' : String(row[sourceColumn] ?? '');
       dispositions.push({
         id,
         type: typeColumn < 0 ? null : unitType(row[typeColumn]),
@@ -3128,6 +3143,16 @@ const UNIT_PROMISE = /\bPlanned by\s+(\S+)/g;
 function unitPromisedSlugs(cell) {
   return [...String(cell ?? '').matchAll(UNIT_PROMISE)]
     .map((match) => normalizeSlug(match[1].replace(/[.,;:·]+$/, '')));
+}
+
+// A row this very plan picked up (`Planned by <its slug>`) while a later phase of it is still to come
+// is that phase's work, not something the phase at hand left behind: a corrective plan delivering one
+// finding per phase would otherwise refuse its first phase over the finding its second one fixes. The
+// plan's last phase gets no such pass, and neither does the landing gate, so the promise is still held.
+function carriedByLaterPhase(row, file, plan, phase) {
+  return row.status === 'Planned'
+    && plan.phases.some((candidate) => candidate.number > phase)
+    && unitPromisedSlugs(row.source).includes(planSlug(file));
 }
 
 // A live corrective brief belongs to a unit through the plan its `Source:` line names — the header

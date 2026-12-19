@@ -205,7 +205,7 @@ A genuine manual step is one where the observable result is a browser screen, a 
 
 ## A defect against this unit is not a backlog candidate
 
-**Out of scope means outside the shipping *unit* — every plan recording the same `**Branch:**` — not outside this phase.** A backlog row is for work that belongs somewhere else, never a place to park a defect in code this unit wrote (`D-a-defect-against-the-unit-is-not-a-row`). `esq plan append-log` blocks a `completed` entry on any undisposed 🐛/⚠️ whose `Source` names a `build:` or `fix:` step of this unit, wherever the failure lives. So a defect in this unit's code is never a row; it is one of:
+**Out of scope means outside the shipping *unit* — every plan recording the same `**Branch:**` — not outside this phase.** A backlog row is for work that belongs somewhere else, never a place to park a defect in code this unit wrote (`D-a-defect-against-the-unit-is-not-a-row`). `esq plan append-log` blocks a `completed` entry on any undisposed 🐛/⚠️ whose `Source` names a `build:` or `fix:` step of this unit, wherever the failure lives — except a row this plan marked `Planned by` itself while a later phase of it remains, which that phase owes. So a defect in this unit's code is never a row; it is one of:
 
 - **An ordinary omission** — a missed case, a wrong bound, a guard that does not cover what the task
   said it covers. Correct it inside this phase, in the task's own commit. It was always yours.

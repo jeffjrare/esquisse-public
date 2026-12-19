@@ -2048,6 +2048,21 @@ test('the disposition that releases the gate is the closed status vocabulary /es
   }
 });
 
+test('a row this plan picked up for a later phase holds only the last phase, never an earlier one', async () => {
+  // The smart-contact-import-fixes shape: one finding per phase, B-202 owed by Phase 2.
+  const rows = [['B-202', '⚠️ debt', 'fix: 2026-09-09-stem-fixes · Planned by stem-fixes', 'Planned']];
+  const { file } = await unitFixture(rows);
+  await appendLog(file, completed(1));
+  assert.match(await readFile(file, 'utf8'), /### Phase 1 — completed /);
+  // The last phase gets no pass: the promise is still owed when nothing later can deliver it.
+  await assert.rejects(appendLog(file, completed(2)), /B-202 \(debt, Planned\)/);
+  // Only this plan's own promise is carried, and only while it stays Planned.
+  for (const row of [['B-202', '⚠️ debt', 'fix: 2026-09-09-stem-fixes · Planned by other-plan', 'Planned'], ['B-202', '⚠️ debt', 'fix: 2026-09-09-stem-fixes · Planned by stem-fixes', 'Open']]) {
+    const other = await unitFixture([row]);
+    await assert.rejects(appendLog(other.file, completed(1)), /B-202/);
+  }
+});
+
 test('what never blocks: a 💡 idea by type, a finder row by source verb, another unit by branch, and a plan that records none', async () => {
   const rows = [
     ['B-201', '💡 idea', 'build: stem-fixes Phase 1', 'Open'],

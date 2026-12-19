@@ -167,6 +167,22 @@ test('all Done: fresh evidence is reused, no command runs, and the entry resolve
   assert.equal(nextPhase(plan).phase.number, 2);
 });
 
+test('a blocker this plan picked up for a later phase resolves the pause as carried, never as a disposition asked of the user', async () => {
+  const fixture = await unit([['B-201', '⚠️ debt', 'fix: 2026-09-09-stem-fixes · Planned by stem-fixes', 'Planned']]);
+  await pauseOn(fixture, ['B-201 (debt, Planned) — summary of B-201']);
+
+  const answer = await read(fixture);
+  assert.equal(answer.refuse, false);
+  assert.equal(answer.resolvesTo, 'completed');
+  assert.deepEqual(answer.blockedBy, [{ id: 'B-201', type: 'debt', status: 'Planned', reason: 'carried by a later phase of stem-fixes', summary: 'summary of B-201' }]);
+
+  const written = await confirm(fixture, { phase: 1 });
+  assert.equal(written.refuse, false);
+  const text = await readFile(fixture.file, 'utf8');
+  assert.match(text, /- B-201 \(debt\) — Planned: carried by a later phase of stem-fixes — summary of B-201/);
+  assert.equal(nextPhase(parsePlan(text)).phase.number, 2);
+});
+
 test('all Dropped: the reason a row was accepted rather than fixed is carried into the history', async () => {
   const fixture = await unit([
     ['B-201', '🐛 bug', 'build: stem-fixes Phase 1', 'Open'],
