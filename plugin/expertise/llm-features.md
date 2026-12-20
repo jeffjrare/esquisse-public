@@ -5,7 +5,7 @@ description: Features that call a paid language model: one server-side gate, spe
 
 # AI features: every call is billed, and nobody sees the ones that went wrong
 
-**As of:** 2026-12-13
+**As of:** 2026-12-20
 
 **Paths:** `ai/`, `llm/`, `prompts/`, `*-ai/`, `*-ai.*`, `ai-*`, `*-ai-*`, `ai_*`, `*_ai.*`, `Ai*`, `AI*`, `*llm*`, `*Llm*`, `*LLM*`, `*anthropic*`, `*Anthropic*`, `*openai*`, `*OpenAI*`, `*-prompt.*`, `*Prompt.*`
 
@@ -67,7 +67,7 @@ A model call fails expensively and quietly: a retry bills a second full answer n
 
 - **No test spends money.** *Why:* a suite that calls the provider bills on every run and fails on its weather. *Fix:* the client is injected or mocked in every suite, and the gate exposes a seam for it. *Check:* run the suites with no key set; they pass.
 - **A prompt or model change is proved by one hand-run call on a real fixture.** *Why:* every suite stubs the model, so they prove the plumbing, never the answer. *Fix:* a script that makes one real call on a fixture named by an environment variable, skips and spends nothing when it is unset, takes the fixture's contract (the coverage and minimum counts it must reach) as arguments per run, never as constants in the script, and measures the result from the stored output, not the screen.
-- **A run that fails its contract is fixed at the source and paid for again.** *Why:* relaxing the assertion to match the run already bought turns the instrument into a rubber stamp. *Fix:* budget two runs per change, and keep the previous instructions one `git show` away (in the commit message or the prior commit) so the fallback is cheap.
+- **A run that fails its contract is fixed at the source and paid for again.** *Why:* relaxing the assertion to match the run already bought turns the instrument into a rubber stamp. *Fix:* budget two runs per change (a run lost to a defect in the instrument itself, its fixture, twin or contract, observed nothing and is not one of them), and keep the previous instructions one `git show` away (in the commit message or the prior commit) so the fallback is cheap.
 - **Instructions state outcomes and constraints, never a step-by-step procedure.** *Why:* a forced procedure cannot revise itself, and on current models it degrades judgement tasks: the model follows the steps past evidence that contradicts them.
 - **Model id and thinking depth are config values, and spend on either side of a change is not comparable.** *Why:* which depth a task needs is answered by measuring a real input, and both raising and lowering it must be cheap. Conditional on Anthropic, depth is `output_config.effort`, and its default differs by model, so set it explicitly.
 - **Sampling parameters the current model rejects are not sent.** *Why:* conditional on Anthropic, `temperature`, `top_p` and `top_k` return a 400 on the newest models and on API version `2026-10-21`; a wrapper that always sends them breaks on the next model upgrade. *Fix:* send none unless the model's documentation accepts it.
