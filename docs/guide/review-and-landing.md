@@ -61,7 +61,9 @@ tagged `(store)` as owed on that build rather than asking you now; a push while 
 version is in review carries a warning that it restarts that review. It never
 proposes a store build: cutting one is yours, through `/esq:release cut`. When another plan is still in flight — a sibling from
 the same roadmap entry first — the landing ends on its next command rather than on
-"nothing to run".
+"nothing to run". With nothing in flight, it names the roadmap's next `Now` (then
+`Next`) entries and ends on `/esq:advance`, which walks them; "nothing to run" only
+when the roadmap is empty too.
 
 **Replacing a screen, an editor or a form** keeps what the old one did unless you
 say otherwise. `plan` reads the old code and lists each capability it carried — the
