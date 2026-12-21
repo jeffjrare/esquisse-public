@@ -109,7 +109,7 @@ Give it this task:
 >
 > When an earlier item of this unit came back **to grill**, add: `<B-a> of this unit awaits a grill on: <its open points, verbatim>. If your item's outcome depends on that answer, do not execute it: return a /esq:grill verdict naming that dependency — it joins that grill.`
 >
-> When you finish, report back in plain text: the item, the verdict `/esq:work` reached, what you executed, the commit short hashes, the plan path if you wrote one, and — if the item did not close — the verbatim reason.
+> When you finish, report back in plain text: the item, the verdict `/esq:work` reached, what you executed, the commit short hashes, the plan path if you wrote one, and — if the item did not close — the verbatim reason. Unless it closed, end with one line `Touches: <path>, …`: the source files its change would edit, as `/esq:work`'s investigation found them (none found → `Touches: unknown`).
 >
 > If it stopped on something the user must decide, return an option set — a one-line decision, why it is the user's, two or three lettered options each with a one-line consequence and a `do:` that runs as written, and the leaning. Return that block verbatim. If it stopped on a failure that needs no user authority, return a diagnosis — the failing output, the cause and the exact next action — with no option set around it. Only if it named a missing user authority as a bare question, fill the shape in yourself before you return; I will not invent options on your behalf.
 
@@ -166,6 +166,14 @@ Confirm the tree is clean, then classify it from the table above.
 #### 5. Return to the starting branch
 
 After every item and every render: if `git branch --show-current` is not the starting branch, run `git status --porcelain`. Empty → `git switch <starting branch>` and confirm the branch reads back. Anything else — a dirty tree, or a switch git refuses — is the third halt above: stop the walk there with the exact blocker and its command.
+
+#### 6. Units that change the same files become one, or wait in turn
+
+When triage is over, compare the units still workable. A unit's files are its items' `Touches:` lines, plus, for each plan it carries, `git diff --name-only <its **Origin:**>...<its **Branch:**>` without `docs/`, all read in one call. **Two units sharing a source file are not carried side by side:** each would be planned and built against an origin the other is about to change, and the second to land meets conflicts and a shifted baseline (`D-units-sharing-files-are-joined-or-chained`). A `Touches: unknown` shares nothing.
+- **Neither carries a plan** → the later unit joins the earlier, at the earlier's position: its items are triaged already, so they share the earlier's one plan and its one grill.
+- **Either carries a plan** → no plan is extended: the later unit **waits** for the earlier, exactly as a `needs:` edge to a unit of this run (unattended step 1), so its plan is written from the origin the earlier landed on, and it is blocked if the earlier does not land.
+
+Emit one line per join or wait (`  B-682 joins B-680 — both change extraction-schema.ts`), and keep it for zone 3. Judge on files, never on topic: two units in one area that change different files are carried as they are.
 
 ### The question round
 
@@ -379,6 +387,7 @@ Always produce this, even on an early halt:
   [4/4] redis-queue
     B-153                 ○ held in ../esquisse-redis — /esq:advance redis-queue from there, or once it is free
 
+  ○ joined     B-157 joins B-155 — both change src/alias.ts
   ✔ roadmap    <what each refresh actually updated — CLI, or settled by esq:roadmap on its judgments>
   ○ hours      unattended 5h12 of 8h — every unit started
 ```
