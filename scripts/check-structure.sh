@@ -11,12 +11,14 @@
 #   1. A section cross-reference resolves inside its own skill.
 #   2. Every `/esq:<name>` mentioned has a source file.
 #   3. Every command appears in the README's command table, and every expertise
-#      module (`plugin/expertise/<name>.md`) in its `## Expertise` section.
+#      module (`plugin/expertise/<name>.md`) in the `## Expertise` section of the
+#      expertise guide (`docs/guide/expertise.md`).
 #   4. Every `references/<file>.md` a skill names exists.
 #   5. Every section a grill brief writes is named by the command that reads it.
 #
-# Usage: check-structure.sh [<skills-dir>] [<readme>] [<expertise-dir>]
-# The expertise directory defaults to `expertise/` beside the skills directory.
+# Usage: check-structure.sh [<skills-dir>] [<readme>] [<expertise-dir>] [<guide-dir>]
+# The expertise directory defaults to `expertise/` beside the skills directory, and
+# the guide directory to `docs/guide/` beside the README.
 # Exit 0 = clean (summary on stdout), 1 = findings (one per line), 2 = the
 # corpus is unusable.
 
@@ -26,6 +28,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 CMD_DIR="${1:-plugin/skills}"
 README="${2:-README.md}"
 EXPERTISE_DIR="${3:-$(dirname "$CMD_DIR")/expertise}"
+GUIDE_DIR="${4:-$(dirname "$README")/docs/guide}"
+EXPERTISE_GUIDE="$GUIDE_DIR/expertise.md"
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/skill-corpus.sh"
 
@@ -83,7 +87,7 @@ rm -f "$crossout"
 
 # --- 2. Referenced commands exist -------------------------------------------
 esq_refs=$( { for n in $(skill_names); do skill_grep "$n" -ohE '/esq:[a-z]+'; done
-             grep -ohE '/esq:[a-z]+' "$README"; } 2>/dev/null | sort -u)
+             grep -ohE '/esq:[a-z]+' "$README" "$GUIDE_DIR"/*.md; } 2>/dev/null | sort -u)
 while read -r ref; do
   [ -n "$ref" ] || continue
   skill_files "${ref#/esq:}" >/dev/null 2>&1 && continue
@@ -99,10 +103,10 @@ EOF
 # discover; that is the whole claim, and "is it described *correctly*" stays a
 # reading pass.
 readme_section() {
-  awk -v h="$1" 'index($0, "## " h) == 1 { f = 1; next } f && /^## / { exit } f' "$README"
+  awk -v h="$1" 'index($0, "## " h) == 1 { f = 1; next } f && /^## / { exit } f' "${2:-$README}"
 }
 
-# An expertise module is no command: a reader meets it in the README's
+# An expertise module is no command: a reader meets it in the expertise guide's
 # `## Expertise` section instead, spelled `esq:<name>` since it has no slash form.
 commands=""; experts=""
 for n in $(skill_names); do commands="$commands $n"; done
@@ -113,13 +117,13 @@ for f in "$EXPERTISE_DIR"/*.md; do
 done
 
 if [ -n "$experts" ]; then
-  expertise_body=$(readme_section "Expertise")
+  expertise_body=$( [ -r "$EXPERTISE_GUIDE" ] && readme_section "Expertise" "$EXPERTISE_GUIDE")
   if [ -z "$expertise_body" ]; then
-    finding "$README has no \"## Expertise\" section — expertise coverage cannot be verified"
+    finding "$EXPERTISE_GUIDE has no \"## Expertise\" section — expertise coverage cannot be verified"
   else
     for n in $experts; do
       grep -qE "esq:$n([^a-z-]|\$)" <<<"$expertise_body" \
-        || finding "esq:$n is missing from the \"Expertise\" section of $README"
+        || finding "esq:$n is missing from the \"Expertise\" section of $EXPERTISE_GUIDE"
     done
   fi
 fi

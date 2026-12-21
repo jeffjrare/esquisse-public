@@ -126,5 +126,5 @@ description: Rules for the esq CLI and hooks — read before editing plugin/bin,
   an undated fact cannot be retired.
 
 ## See also
-`docs/ARCHITECTURE.md § Key flows — A build phase at runtime · Billing a subagent`, `README.md § Deterministic CLI` and
-`§ Native hooks`.
+`docs/ARCHITECTURE.md § Key flows — A build phase at runtime · Billing a subagent`, `§ plugin/bin/esq + plugin/lib/` and
+`§ plugin/hooks/hooks.json`.

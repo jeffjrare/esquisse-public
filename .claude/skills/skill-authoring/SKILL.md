@@ -1,6 +1,6 @@
 ---
 name: skill-authoring
-description: The contract an esq skill must satisfy — read before editing or adding anything under plugin/skills/ or the README command table. Covers the frontmatter fields check-plugin.sh enforces, the in-body mandate guard vs disable-model-invocation, the named load a split skill owes, and the README table check-structure.sh holds exhaustive.
+description: The contract an esq skill must satisfy — read before editing or adding anything under plugin/skills/, the README command table or docs/guide/. Covers the frontmatter fields check-plugin.sh enforces, the in-body mandate guard vs disable-model-invocation, the named load a split skill owes, and the README table check-structure.sh holds exhaustive.
 ---
 
 # Skill authoring — esquisse
@@ -67,9 +67,9 @@ What `./scripts/audit.sh` will fail you on when a skill changes. Reasoning: `doc
   apply agent on `route: apply` alone; `relay` prints the command flush-left and stops the gate — never invoking the restricted
   skill and never reaching the same end by its CLI call, a hand edit or a manual merge; `stop` spawns nothing. An apply worker
   commits only after its verification passes.
-- **Adding a skill = one README table row.** Changing behavior, arguments or output means updating that row and re-reading
-  every README paragraph about the command by hand, in the same commit — the README is public, and a table proves presence,
-  not truth.
+- **Adding a skill = one row in the README's short table and one in `docs/guide/commands.md`'s full table.** Changing
+  behavior, arguments or output means updating both rows and re-reading every guide paragraph about the command by hand, in
+  the same commit — the README and the guide are public, and a table proves presence, not truth.
 - **Ship it:** run the checks the change earns → commit → validate with `claude --plugin-dir ./plugin`. The plan's final phase
   runs `./scripts/audit.sh` and records its PASS. Never test the plugin by installing it.
 

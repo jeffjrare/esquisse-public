@@ -33,8 +33,8 @@ official `claude plugin update` alone. Read `docs/ARCHITECTURE.md § Boundaries 
 
 ## README is public and never left behind
 
-This repo is published: `README.md` is its user documentation. **Any change to what a command does, takes or returns updates
-the README — its table row and every paragraph about it — in the same commit**, checked before every commit and release.
+This repo is published: `README.md` and the guide in `docs/guide/` are its user documentation. **Any change to what a command does,
+takes or returns updates its README row and every guide paragraph about it in the same commit**, checked before every commit and release.
 
 ## Map
 
@@ -44,7 +44,7 @@ the README — its table row and every paragraph about it — in the same commit
   research instruments (probes, measures, captures), reached only by `--lab`.
 - `tests/`: node suites discovered by convention. Product: `{cli,hooks,audit}`; lab: the rest. Each owns its `fixtures/`.
 - `docs/`: SPEC (`/esq:spec`), ARCHITECTURE (`/esq:arch`), DECISIONS, BACKLOG, ROADMAP, PROMISES, LESSONS (`esq lessons` only),
-  `epics/`, `plans/`, CONFORMANCE (parsed formats), AUDIT, MAINTAINING (cost table → `cost-budgets.mjs`); no skill reads the rest.
+  `epics/`, `plans/`, CONFORMANCE (parsed formats), AUDIT, MAINTAINING (cost table → `cost-budgets.mjs`), `guide/` (user docs); no skill reads the rest.
 
 ## Verification
 

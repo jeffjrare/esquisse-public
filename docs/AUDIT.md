@@ -103,7 +103,7 @@ What that measurement found, on a four-phase `/esq:autopilot` run of 391 tool ca
 
 The check exists because the prose rule did not hold. `CLAUDE.md` has said "update `README.md` in the same commit" since the beginning, and `/esq:sweep` still sat in neither table for months, and `/esq:roadmap` was added to one table and missed in two — by someone who had just read that rule. A convention that has failed twice is a check waiting to be written.
 
-**It still cannot verify the entry is *true*.** A row can name every command and describe none of them correctly. When a command's user-facing behavior changes, re-read its README section as a user would, and check the walkthrough examples still describe what actually happens.
+**It still cannot verify the entry is *true*.** A row can name every command and describe none of them correctly. When a command's user-facing behavior changes, re-read its README row and its pages in `docs/guide/` as a user would, and check the walkthrough examples still describe what actually happens.
 
 ### 7. Read the output as a report, not as reasoning
 
