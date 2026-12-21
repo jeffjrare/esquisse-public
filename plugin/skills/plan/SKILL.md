@@ -181,7 +181,8 @@ For corrective input, use `esq branch resolve <slug>` instead of choosing a bran
 `reuse` copies its branch/origin without creating anything; `new` cuts from the stem's
 returned origin. Never derive correction identity from suffixes yourself. At exhausted
 depth none of these mutations is reached. For a new unit, an existing target branch is an ambiguity:
-stop and name it, never attach or uniquify around it; an explicit `reuse` is different.
+stop and name it, never attach or uniquify around it; an explicit `reuse` is different. Work that must land with a
+unit still in flight nests in it ("Commit and stop" step 1), never shares its branch.
 Pass refs as quoted Git arguments. A dirty tree alone is not a
 refusal; preserve it and stage only this command's own writes at the commit step.
 
@@ -444,6 +445,13 @@ After writing the plan file and updating DECISIONS.md (if applicable):
    branch, omit both fields, and carry the reason into step 4. A corrective plan does
    what `esq branch resolve <slug>` answered — `reuse` copies the two fields and creates nothing, `new`
    cuts from the stem's `**Origin:**`; an `esq/<slug>` that already exists stops the command here.
+   **A plan that must land with a unit still in flight** (its argument names that unit's branch, or it clears what stops
+   that unit landing) is a unit of its own nested in that one: its `**Origin:**` is that unit's `**Branch:**`, and
+   `git switch -c esq/<slug> <that branch>` cuts it there. It lands into that branch first, and the parent lands after
+   (`D-a-plan-joining-an-unlanded-unit-nests-in-it`). **Never write another plan's `**Branch:**` into this header:**
+   only a corrective `reuse` copies a branch. A switch git refuses stops the command with git's reason. Then, before
+   staging, `esq branch check docs/plans/<filename>` once: `refuse: true` is this header's defect, so correct it
+   by these rules before anything is committed, never commit a plan `/esq:build` would refuse.
 2. **Stage this command's whole tail in one call**, naming only the files this run actually wrote: `git add docs/plans/<filename>` always, plus `docs/DECISIONS.md` if you updated it and `docs/BACKLOG.md` if preflight step 9 flipped any row to `Planned` or this run filed a row. Never stage a file this run did not write — with one exception. **A corrective brief you planned is retired in this same commit.** From the `*-fixes*.brief.md` you planned, strike the `## 🟡 Needs a plan` section and every 🔴 item this run resolved through `AskUserQuestion`; when no 🟢, 🟡 or 🔴 item remains, `git rm` the brief, otherwise `git add` it with the rest intact — an unapplied 🟢 is still `/esq:fix`'s and an open 🔴 is still the user's. Never a grill brief, and never a brief this run did not plan. The why is `D-plan-retires-the-brief-it-plans`: `unit.findings` counts every corrective brief still on disk.
 3. `git commit -m "plan: <slug>"` (plus `-m "<the Adversary block>"` when step 0 ran) — **one** commit, not two: `/esq:plan` owns every one of these files in this one pass, and reverting the plan must revert the status flip it caused.
 4. Tell the user:

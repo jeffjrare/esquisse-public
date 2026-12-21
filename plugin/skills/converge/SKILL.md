@@ -125,7 +125,7 @@ Leaning: <A on `mismatch` where the recorded branch no longer exists, B on `mism
 Each verdict shifts the wording, never the shape:
 
 - **`mismatch`** — the plan recorded a branch, HEAD is on another. Name both. All three options apply; lean B whenever `recorded` still exists as a ref.
-- **`owned-elsewhere`** — a *different* plan recorded this branch. Name that plan's path as a fact. Drop options B *and* C and lean A — give both of its steps, since neither the switch nor the header edit alone clears the gate.
+- **`owned-elsewhere`** — a *different* plan recorded this branch. Name that plan's path as a fact. Drop options B *and* C and lean A — give both of its steps, since neither the switch nor the header edit alone clears the gate. When that owner's work is not merged, A's `then:` also edits **Origin:** to `<branch>`: the plan nests in that unit and lands into it first (`D-a-plan-joining-an-unlanded-unit-nests-in-it`).
 - **`detached`** — HEAD is on no branch. Offer only A, plus returning to the previous branch (`git switch -`).
 
 Then stop. Do not re-run the check, do not spawn the itinerary's first step, and do not fall through to the announce line.
