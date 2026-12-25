@@ -4,6 +4,8 @@
 
 **Origin:** main
 
+**Reviewed at:** 2588b0eddde0b552122e8834162933234a721012
+
 ## Context
 
 Build, review, check and fix file out-of-scope defects with `esq backlog add`. `/esq:advance` walks roadmap entries and named targets only, so rows filed during its run are never picked up: on 2026-12-24 one run filed 7 small bugs, fixed none and placed none. The user asked for a findings pass, one per run, between the last unit and the closing round.
