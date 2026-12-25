@@ -135,3 +135,10 @@ None.
 **Backlog candidates:** None.
 
 **For Phase 2:** Last phase. The first real /esq:advance run that files findings is the observation of the outcome; /esq:spec still owes the refresh of its Unattended roadmap walk and Roadmap sections.
+
+### Phase 1 — reverified 2026-12-25
+
+**Reverified by:** advance-settles-its-findings-fixes item 1
+
+**Verified:** 1cf980351425f0e27d28cb8ece78e686e0420ac6
+- `./scripts/audit.sh`
