@@ -361,7 +361,7 @@ Never re-run a command on a plan whose run ended short beyond that one repair, n
 
 It writes the why-now and the position; you author neither. **No `docs/ROADMAP.md`** → place nothing here or in point 5: in such a project the ranked backlog is the queue.
 
-**5. After the closing round, or at once when none opens, read point 1's verb again** when a row was placed, a decision was asked or a unit resumed. A row it still keeps (filed by a resumed unit or an apply agent, left `Open` by an answer, or left by a decision nobody answered), `polish` aside, is placed by a second and last run of point 4, never worked, and the verb read once more after it. **Placed** = that reading gives the row an `entry`; one that still has none is `✖ not placed`, with the agent's reason.
+**5. After the closing round, or at once when none opens, read point 1's verb again** when a row was placed, a finding came back with a decision, asked or not, or a unit resumed. A row it still keeps (filed by a resumed unit or an apply agent, left `Open` by an answer, or left by a decision nobody answered), `polish` aside, is placed by a second and last run of point 4, never worked, and the verb read once more after it. **Placed** = that reading gives the row an `entry`; one that still has none is `✖ not placed`, with the agent's reason.
 
 ### The closing round
 
