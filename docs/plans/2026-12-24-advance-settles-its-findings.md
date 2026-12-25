@@ -149,3 +149,10 @@ None.
 
 **Verified:** 4d28f1341189de7742ed40427386cbbe3baa0d35
 - `./scripts/audit.sh`
+
+### Phase 1 — reverified 2026-12-25
+
+**Reverified by:** advance-settles-its-findings-fixes item 3
+
+**Verified:** e8791397e5731601e12bdf5f1f48233b79a17072
+- `./scripts/audit.sh`
