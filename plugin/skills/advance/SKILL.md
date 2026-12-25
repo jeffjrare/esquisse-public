@@ -33,7 +33,7 @@ Record an unworkable or parked unit and continue over the others, honoring `need
 2. **`Agent` unavailable** (preflight step 5).
 3. **Cannot safely return to the starting branch:** report the current branch, `git status --porcelain`, and `git switch <starting branch>` for after the blocker is settled. Never force a switch, stash or discard work.
 
-**A halt after the starting `HEAD` was recorded names the findings it leaves unsettled,** since a later run starts from a later `HEAD` and would not see them: read `esq backlog added --since <starting HEAD>` (it only reads, a dirty tree included), keep rows as *The findings pass* point 1 does, on another branch only those `git show <starting branch>:docs/BACKLOG.md` also holds, and add `/esq:advance <those IDs>` to the halt's zone-2 entry.
+**A halt after the starting `HEAD` was recorded names the findings it leaves unsettled,** since a later run starts from a later `HEAD` and would not see them: on the starting branch, read `esq backlog added --since <starting HEAD>` (it only reads, a dirty tree included); on another branch, never call that verb, which refuses where the starting `HEAD` is no ancestor, and take the new rows from `git diff <starting HEAD>..<starting branch> -- docs/BACKLOG.md` (the IDs on a `+| B-` line and on no `-| B-` line). Keep rows by status, type and source as *The findings pass* point 1 does, and add `/esq:advance <those IDs>` to the halt's zone-2 entry.
 
 A `git switch` to a unit's branch that git refuses over a clean tree is not a halt: that unit is parked with git's reason verbatim, and the walk goes on.
 
