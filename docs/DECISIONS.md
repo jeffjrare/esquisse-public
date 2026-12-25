@@ -5,6 +5,8 @@
 
 | # | Date | Scope | Topic | Décision | Statut |
 |---|------|-------|-------|----------|--------|
+| D-advance-settles-findings-once | 2026-12-25 | arch | skills | Between the last unit and the closing round, one worker fixes the small rows the run filed, one `/esq:roadmap place` run enters the rest in `Next`, and a choice is asked in the closing round; a defect the pass files is placed, never worked | Active |
+| D-advance-settles-the-findings-its-run-filed | 2026-12-25 | arch | skills | After the last unit and before the closing round, one findings pass per run reads the rows filed since the starting HEAD from `esq backlog added`: one worker fixes the small ones on the starting branch, a choice only the user can make joins the closing round, and /esq:roadmap places the rest in `## Next`. What appears during or after the pass is placed, never worked. | Active |
 | D-units-sharing-files-are-joined-or-chained | 2026-12-21 | arch | skills | Each triage worker reports `Touches:` (the source files its change would edit). After triage, advance compares the units: their items' `Touches:` plus each carried plan's `git diff --name-only <Origin>...<Branch>` outside docs/. Two units sharing a source file are joined into one unit with one plan when neither carries a plan; otherwise the later waits for the earlier as an in-run `needs:` edge, so it is planned from the origin the earlier landed on, and it is blocked if the earlier does not land. | Active |
 | D-a-plan-joining-an-unlanded-unit-nests-in-it | 2026-12-21 | arch | safe-shipping | A plan that must land with a unit still in flight is its own unit nested in that one: `/esq:plan` cuts `esq/<slug>` from that unit's **Branch:** and records it as **Origin:**, never writes another plan's **Branch:**, and runs `esq branch check` before committing so a header build would refuse is corrected first. `/esq:advance` carries every in-flight unit whose origin is a unit's branch to its landing there before carrying that unit. On `owned-elsewhere` with an unmerged owner, the refusal's option A also points **Origin:** at the contested branch. | Active |
 | D-a-stopped-build-parks-its-edits-on-its-branch | 2026-12-20 | func | skills | When an autopilot stop leaves uncommitted changes on the plan's own branch (never the starting branch, never its Origin), advance commits exactly those paths as one `wip(<plan-slug>)` commit, parks the unit, returns to the starting branch and walks on. Build reads a `wip(` commit as the stopped attempt's tree: unverified, never task evidence, proved only by the phase's own verification. A paid run whose miss traces to the instrument (its fixture, twin or contract) is not observed: it counts against no stated run bound and is bought again within the repair budget. | Active |
@@ -6290,3 +6292,33 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** Gained: no conflict and no shifted baseline between units of one run. Accepted: a joined unit is larger and lands as one, and a chained unit lands later or not at all when its predecessor parks. `Touches:` is a worker's estimate, so an overlap it misses still meets the conflict at landing, as today.
 **Conséquences:** Advance's triage task gains a final `Touches:` line, and its front stage gains a step between the render and the question round. Existing plans are never extended (D-advance-walks-a-list-or-the-horizon-unattended still holds).
 **Alternatives rejetées:** Telling the user to name fewer targets — rejected: it puts back on the user a judgment the run can read from files. Grouping by topic or roadmap entry — rejected: two units in one area that change different files gain nothing from being joined. Building overlapping units in parallel and merging at the end — rejected: it is the case that produced the conflicts.
+
+## D-advance-settles-the-findings-its-run-filed — /esq:advance settles the findings its own run filed
+
+**Scope:** arch
+**Topic:** skills
+**Date:** 2026-12-25
+**Statut:** Active
+**Fondement:** user — the /esq:plan request of 2026-12-24, which states the pass, its limits and its reason
+
+**Contexte:** Build, review, check and fix file out-of-scope defects as backlog rows, and /esq:advance only walks roadmap entries and named targets, so those rows were never picked up. On 2026-12-24 one run filed 7 small bugs, fixed none and placed none.
+**Décision:** After the last unit and before the closing round, one findings pass per run reads the rows filed since the starting HEAD from `esq backlog added`: one worker fixes the small ones on the starting branch, a choice only the user can make joins the closing round, and /esq:roadmap places the rest in `## Next`. What appears during or after the pass is placed, never worked.
+**Raison:** A run that ends on a new list of findings hands its user work instead of finished features. The pass is bounded by one worker and never recurses, so its cost is known before it is spent. Next is the horizon a bare advance walks, so a placed row is taken by a later run, while Now stays the commitment the user made.
+**Tradeoff:** Gained: small findings ship in the run that found them and none is left unplaced. Accepted: the fixes land on the starting branch with their test and one full check run but no /esq:review, the roadmap gains entries the user did not order one by one, and a killed or halted run settles nothing.
+**Conséquences:** Orchestrate-only and one-subagent-per-item in advance carry this one exception. Out of scope keeps its meaning: a defect in the code of the unit still blocks that unit. Ideas, polish and rows the user filed are never worked by the pass. A project without a roadmap gets none created: its rows stay ranked in the backlog.
+**Alternatives rejetées:** Taking the new rows as units of the walk: one worker per row, and recursive. Letting build and review fix out-of-scope defects as they meet them: widens each unit and changes what out of scope means. Placing in Later: a bare advance never walks it, so the row is lost again.
+
+## D-advance-settles-findings-once — /esq:advance settles the findings its own run filed, in one non-recursive pass
+
+**Scope:** arch
+**Topic:** skills
+**Date:** 2026-12-25
+**Statut:** Active
+**Fondement:** mandate — docs/plans/2026-12-24-advance-settles-its-findings.md § Recommendation, one findings pass per run between the last unit and the closing round
+
+**Contexte:** Build, review, check and fix file out-of-scope defects as backlog rows, and the walk takes only roadmap entries and named targets, so a run's own findings were never picked up by it or by the next one.
+**Décision:** Between the last unit and the closing round, one worker fixes the small rows the run filed, one `/esq:roadmap place` run enters the rest in `Next`, and a choice is asked in the closing round; a defect the pass files is placed, never worked
+**Raison:** Feeding the rows back as units would buy a triage worker each and recurse, since every unit files more rows, which breaks a bound stated before spending. `Next` is the horizon a bare advance walks without touching `Now`, the user's own commitment.
+**Tradeoff:** The findings are settled in the run that made them for one worker context and at most two placement runs; the inline fixes get their own test and one project check run, but no `/esq:review`.
+**Conséquences:** `esq backlog added --since <commit>` is the one reading of what a run filed and what covers it. `/esq:roadmap place` alone writes the why-now and the position; the orchestrator authors neither.
+**Alternatives rejetées:** Rows fed back as units of the walk (recursive, one worker per row); build and review fixing out-of-scope defects as they meet them (widens every diff and changes what out of scope means).

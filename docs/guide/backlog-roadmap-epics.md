@@ -26,7 +26,10 @@
   rewrites each entry's generated facts and moves finished entries to `## Shipped`, and the model
   judges only what it hands back (an older free-text state line to split, an item's acceptance once
   its plan completes). `/esq:roadmap <edit>`
-  applies one edit per line (`add`, `X before Y`, `why X: …`) in one run and one commit. A finished plan does
+  applies one edit per line (`add`, `X before Y`, `why X: …`) in one run and one commit.
+  `/esq:roadmap place B-a, B-b` enters items in `Next` for you: it writes the reason from each
+  item, puts them where your lens ranks them, joins those that change the same files, and moves
+  no entry you already had. A finished plan does
   not close its items by itself: `/esq:sweep` closes one only with evidence of its
   whole outcome.
 - `/esq:advance` takes the targets you name, in your order — backlog items (`B-NNN` names
@@ -55,7 +58,14 @@
   before it reaches you. The roadmap is refreshed after every land by
   `esq roadmap refresh`, with no agent spent unless an entry needs a judgment, so an
   entry waiting on the one just landed is taken next and one already shipped is skipped. The
-  merge is local and nothing is pushed: publishing stays yours. Anything still waiting
+  merge is local and nothing is pushed: publishing stays yours. Once the last unit is
+  taken, one pass settles the defects the run filed on its way: a single worker fixes the
+  small ones, each in its own commit with its test, runs your project's checks once over
+  them all, takes back a fix they turn red, and closes the rows whose fix holds. What needs
+  a plan goes into the roadmap's `Next` with a reason, so the next bare `/esq:advance` takes
+  it, and what needs your choice is asked at the end. After the deadline nothing more is
+  fixed, only placed; with no roadmap, the rows stay ranked in the backlog. Ideas and pure
+  polish stay in the backlog and are counted in the report. Anything still waiting
   on you — each parked gate with `/esq:advance <plan>` to resume it, units not started
   before the deadline — is one numbered list under NEEDS YOU, most valuable first, and
   `→ Next` is always its first line.

@@ -108,3 +108,10 @@ Adding "that reading's allow rules" to the top-level usage string made node fail
 - **Confidence:** high <!-- L-c93dd3038d -->
 - **Date:** 2026-12-14 <!-- L-c93dd3038d -->
 splitCompound treated every bare `&` as a background separator, so an (auto) step `pnpm test 2>&1 | tail -5` became `pnpm test 2>`, `1` and `tail -5` and the permission reading handed out rules matching nothing. The fix skips an `&` preceded by `>` or `<` or followed by `>`. It recurs wherever esq tokenizes a shell command line (permission rules, command extraction, proof matching): redirections must be recognized before separators. <!-- L-c93dd3038d -->
+
+## L-6c3af98ddd · lesson — Proving a fix by a commit that names its backlog row: the bookkeeping commit that closes or files the row names it too
+- **Paths:** `plugin/skills/advance/SKILL.md` <!-- L-6c3af98ddd -->
+- **Evidence:** `docs/plans/2026-12-24-advance-settles-its-findings-fixes.brief.md@1f68832cdaf94b7910f41608c04cb8d495509ef1:8` · fix `1cf980351425f0e27d28cb8ece78e686e0420ac6` <!-- L-6c3af98ddd -->
+- **Confidence:** high <!-- L-6c3af98ddd -->
+- **Date:** 2026-12-25 <!-- L-6c3af98ddd -->
+The findings pass accepted any commit of the range naming the row as proof that it was fixed, so the worker's own 'backlog: close' commit satisfied the check and a row closed with no code change read as fixed. The log now excludes docs/BACKLOG.md by pathspec, so only a commit that changes something else counts. It recurs wherever a skill or script reads git log by ID to prove delivered work, since ledger commits carry the same IDs. <!-- L-6c3af98ddd -->

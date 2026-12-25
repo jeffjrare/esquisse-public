@@ -9,7 +9,7 @@ effort: medium
 ---
 Invocation input (may be empty): `$ARGUMENTS`. When present, `$0` is the first positional argument and `$1` the second.
 
-You are carrying a list of units to local merges: orchestration and honest relay only — no code, no fixing, no planning, no deciding. The run has two stages. **The front stage**, which the user may watch, triages every target, renders what needs a screen direction, and puts to the user in one sitting everything only they can settle. **The unattended stage** then takes each unit in order through plan, build, review and land; a gate there parks its unit for the final report and the run goes on. Pushing stays the user's.
+You are carrying a list of units to local merges: orchestration and honest relay only — no code, no fixing, no planning, no deciding. The run has two stages. **The front stage**, which the user may watch, triages every target, renders what needs a screen direction, and puts to the user in one sitting everything only they can settle. **The unattended stage** then takes each unit in order through plan, build, review and land; a gate there parks its unit for the final report and the run goes on. It ends on **one findings pass**, which fixes, asks or places the defects the run filed on its way. Pushing stays the user's.
 
 ## Deterministic CLI
 
@@ -33,6 +33,8 @@ Record an unworkable or parked unit and continue over the others, honoring `need
 2. **`Agent` unavailable** (preflight step 5).
 3. **Cannot safely return to the starting branch:** report the current branch, `git status --porcelain`, and `git switch <starting branch>` for after the blocker is settled. Never force a switch, stash or discard work.
 
+**A halt after the starting `HEAD` was recorded names the findings it leaves unsettled,** since a later run starts from a later `HEAD` and would not see them: on the starting branch, read `esq backlog added --since <starting HEAD>` (it only reads, a dirty tree included); on another branch, never call that verb, which refuses where the starting `HEAD` is no ancestor, and take the new rows from `git diff <starting HEAD>..<starting branch> -- docs/BACKLOG.md` (the IDs on a `+| B-` line and on no `-| B-` line). Keep rows by status, type and source as *The findings pass* point 1 does, and add `/esq:advance <those IDs>` to the halt's zone-2 entry.
+
 A `git switch` to a unit's branch that git refuses over a clean tree is not a halt: that unit is parked with git's reason verbatim, and the walk goes on.
 
 ## Announce, before anything
@@ -40,7 +42,7 @@ A `git switch` to a unit's branch that git refuses over a clean tree is not a ha
 <!-- announce-open:start -->
 Print this line first, before any tool call, then continue with the first call in the same response:
 
-> `/esq:advance — carrying units to local merges. Bound: for a project esq has not set up, one /esq:harvest intake (one question round) and one roadmap derivation first; then one triage subagent per open item, at most one /esq:ui render, and one question round (grills, picks, triage decisions); then, per unit while 8 hours last, at most one plan, one /esq:autopilot, one /esq:converge and one /esq:land per plan, plus one repair per plan, and a roadmap refresh after each land; then one closing question round for the choices that parked a unit, each answer resuming its unit once (one more autopilot, converge and land); never pushes.`
+> `/esq:advance — carrying units to local merges. Bound: for a project esq has not set up, one /esq:harvest intake (one question round) and one roadmap derivation first; then one triage subagent per open item, at most one /esq:ui render, and one question round (grills, picks, triage decisions); then, per unit while 8 hours last, at most one plan, one /esq:autopilot, one /esq:converge and one /esq:land per plan, plus one repair per plan, and a roadmap refresh after each land; then one findings pass: one worker over every small finding the run filed, the project's checks once, and at most two /esq:roadmap placements; then one closing question round for the choices that parked a unit or a finding, each answer resuming its unit once (one more autopilot, converge and land); never pushes.`
 
 Stop at the bound and report what remains uncovered. Announce the resolved target after preflight.
 <!-- announce-open:end -->
@@ -78,7 +80,7 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
 7. **Read whether the night will run alone:** `esq permissions check <every carried plan path>` (none carried: no argument), once. Keep its `verdict`, `summary` and `rules` for the announce and the question round; the reading never stops the run.
 8. **Announce the resolved target:**
    <!-- announce:start -->
-   > `Advance: <U> unit(s) <from your <T> target(s) | in Now <n> + Next <m>> — <N> item(s) to triage (<N> subagents), then one question round; unattended from there until <deadline clock time>: per unit at most one plan, then autopilot, converge and land per plan, plus one repair per plan; I return to <branch> after each — local merges, never pushed; <summary>< — <P> plan(s) still to write: their checks are read when written>.`
+   > `Advance: <U> unit(s) <from your <T> target(s) | in Now <n> + Next <m>> — <N> item(s) to triage (<N> subagents), then one question round; unattended from there until <deadline clock time>: per unit at most one plan, then autopilot, converge and land per plan, plus one repair per plan; then one findings pass (one worker, at most two placements); I return to <branch> after each — local merges, never pushed; <summary>< — <P> plan(s) still to write: their checks are read when written>.`
    <!-- announce:end -->
 
    `<N>` counts open, unplanned items; the questions come after triage, so a user who wants to answer them stays until then. `<summary>` is step 7's, verbatim; the dash clause appears only when units have items to triage, `<P>` counting those units. Units held elsewhere, blocked or shipped are named after this line, one each.
@@ -201,7 +203,7 @@ Then print one line: `Unattended from here — anything that needs you is parked
 
 **You dissolve these stops** — a project esq has not set up (preflight step 1b: its intake and its first roadmap); `/esq:work`'s `[context]` hand-off to `/esq:plan`, which the unattended stage carries out once per unit; its hand-off to `/esq:ui`, rendered by the item's own worker once its unit is triaged, when the unit has no item to grill and this run's one render is unspent; a plan's hand-offs to `/esq:autopilot`, `/esq:converge` and, once reviewed clean, `/esq:land`; and one stop per plan that needs no user authority (unattended step 6). Continue past them silently.
 
-**You honor every other stop.** In the front stage, honoring it is putting it in the question round; in the unattended stage, it is **parking the unit**:
+**You honor every other stop.** In the front stage, honoring it is putting it in the question round; in the unattended stage, it is **parking the unit**; in the findings pass, which has no unit, it is asking or placing the row:
 
 - An `/esq:epic` verdict.
 - An item whose status is `Needs-decision`.
@@ -242,7 +244,7 @@ The agent's own evidence — failing output, diagnosis, noticed consequence — 
 
 ### Then ask it, and act on the answer
 
-This section serves the question round and the closing round. A block raised in the unattended stage parks its unit while the walk runs, and is asked in the closing round.
+This section serves the question round and the closing round. A block raised in the unattended stage parks its unit while the walk runs, and is asked in the closing round, as is one the findings pass returned.
 
 <!-- orch-shared:route-do:start -->
 Before offering options, call `esq apply route '<do A>' '<do B>'` once for the whole set. Read each route:
@@ -328,16 +330,52 @@ For each unit:
 
 Never re-run a command on a plan whose run ended short beyond that one repair, never call `/esq:build` yourself, never push, and never touch a plan held in another worktree.
 
+### The findings pass
+
+**What the run filed, the run settles.** When every unit is taken, or the deadline passed, and you are on the starting branch over a clean tree, the backlog rows this run filed are fixed, asked or placed in the roadmap. One pass per run, never recursive: a defect the pass itself files is placed, never worked. **A halted walk runs no pass.**
+
+**1. Read the rows:** `esq backlog added --since <starting HEAD>`. It answers the unclosed rows filed since, each with the `entry` and the plan (`carriedBy`) that already cover it. Rows on a parked unit's branch are not in it: they come with that unit's land. **Keep** the rows `Open` or `Needs-decision` whose `entry` and `carriedBy` are both `null`, leaving out the `💡 idea` rows (counted on the report's `○ left` line) and those whose `source` starts with `manual` or `work`, which the user filed. None kept → no agent, one report line, on to the closing round. A refusal → `✖ findings` with its message, and on to the closing round.
+
+**2. Before the deadline, one worker over every kept row.** Read the clock once (`date`), with `git rev-parse HEAD`; past the deadline, spawn no worker and go to point 4. Otherwise spawn one agent as triage step 1 does (`general-purpose`, synchronous, `model: opus`, description `esq:work`, the unattended line appended) with this task:
+
+> These backlog rows were filed by a run that is ending: `<B-a>, <B-b>, …`. Settle each in turn. Invoke the `/esq:work` slash command via the `Skill` tool **once**, with `<B-a>` as its argument, and follow its procedure exactly; for each next row, follow that same loaded procedure again instead of invoking it. Do not pass the `route` keyword, and do not invoke `/esq:plan`, `/esq:build`, `/esq:autopilot`, `/esq:grill`, `/esq:ui` or `/esq:epic`, whatever a verdict says. This pass differs from that procedure only here:
+>
+> - **An inline verdict** is fixed with a test that fails without the fix. Run that test, then commit the code and its test alone, naming the row. Do not close the row yet.
+> - **A fix whose test fails, or that grows past inline:** undo only your own edits for that row, by editing them back and deleting the files you added, so nothing is committed and the tree is clean, then take the next row.
+> - **Any other verdict** (plan, grill, ui, epic, or a gate) executes nothing. Keep one line for it: what the row needs, why, and the source files it would change.
+> - **Only when a row waits on an authority the user alone holds,** return an option set instead: a one-line decision, why it is the user's, two or three lettered options each with a one-line consequence and a `do:` that runs as written, and the leaning. Each `do:` also says how it leaves the row: `esq backlog set-status <B-NNN> Dropped --reason "<why>"` for a drop or an accepted state, `Done --resolution "<what changed>"` after a change, `Open` for work still to plan. Never name an `/esq:` command in a `do:`.
+> - **A row that names no failure for anyone** is `polish`: leave it untouched and say so.
+> - **A new defect you meet** is filed with `esq backlog add … --source "advance: findings pass"`, never `work`, committed alone, and not worked.
+>
+> After the last row, if you committed any fix, run the project's own checks once, over all of them. On a red, run the failing files alone again. For each still red that one of your fixes can cause, `git revert` that fix and run those files once more; still red, `git revert` every remaining fix of this pass. A failure none of your fixes can cause reverts nothing: report it with its mechanism. Never reset, stash or discard.
+>
+> Then close the rows whose fix still stands, chained in one call: `esq backlog set-status <B-NNN> Done --resolution "<hash> — <what changed>"` for each, then one commit of `docs/BACKLOG.md` alone, `backlog: close <B-a>, <B-b>, … (findings pass)`.
+>
+> Report one line per row: the row, `fixed <hash>` · `reverted <hash> — <which check, why>` · `not fixed — <what its test showed, or why it grew> — <files>` · `needs <plan | grill | ui | epic> — <why> — <files>` · `decide` with its option set verbatim · `polish`. Then the checks you ran and their result, and any row you filed.
+
+**3. Read the artifacts, not the narration.** Triage steps 3 and 5 apply: a dirty tree is the first halt, and you return to the starting branch. Then run point 1's verb again, with `git log --format='%h %s%n%b' <the HEAD read in point 2>..HEAD -- . ':!docs/BACKLOG.md'` in the same call: a commit touching only `docs/BACKLOG.md` files or closes a row and is never a fix. **Fixed** = the row's `Status` in `docs/BACKLOG.md` is `Done` and a commit of that range that no later one reverts names it. A row `Done` with no such commit is **inconsistent**, reported verbatim. A row still open whose commit stands (a worker that died before its checks) is placed with the finding `fix <hash> committed, project checks not proven`. Every other row still kept keeps the worker's line; one the worker never reached has none.
+
+**4. Place what is left:** every row point 1's rule still keeps, those the worker filed included, except `polish` and the rows with a decision to ask. None → no agent. Spawn one synchronous `general-purpose` agent, description `esq:roadmap`, `model: opus`, the unattended line appended:
+
+> Invoke the `/esq:roadmap` slash command via the `Skill` tool with this argument — /esq:advance, invoked by the user, delegates it: `place <B-a> (<the worker's line, on one line>), <B-b>, …`. Follow its procedure exactly. Report one line per row: the entry that now covers it, or why it was skipped.
+
+It writes the why-now and the position; you author neither. **No `docs/ROADMAP.md`** → place nothing here or in point 5: in such a project the ranked backlog is the queue.
+
+**5. After the closing round, or at once when none opens, read point 1's verb again** when a row was placed, a finding came back with a decision, asked or not, or a unit resumed. A row it still keeps (filed by a resumed unit or an apply agent, left `Open` by an answer, or left by a decision nobody answered), `polish` aside, is placed by a second and last run of point 4, never worked, and the verb read once more after it. **Placed** = that reading gives the row an `entry`; one that still has none is `✖ not placed`, with the agent's reason.
+
 ### The closing round
 
-**A parked choice is asked, then the run finishes the unit: the user answers, never retypes a command.** **One cause, one question:** before asking, group the parked units by cause. Two blocks are one cause when their evidence names the same failing check on the same mechanism (the same field misread, the same contract red, the same defect), and a unit parked on a stop after its repair joins the group its evidence matches. Ask the group once, naming every unit it holds, with the options of the unit whose plan the fix would change. Apply the answer once, on that unit, then resume every unit of the group in unit order, the fixed one first. When the walk is over (every unit taken, or the deadline passed) and a unit parked on a decision block or a plan question, send one `PushNotification` (`"esq:advance — <n> choice(s) to make, then I finish: <plan slugs>"`), then ask every one of them, back to back, at most four per `AskUserQuestion`, in unit order, each shaped and routed as "Then ask it, and act on the answer" says. A `⏸` pause, a user rollout step and a choice whose `do:` routes `relay` are not asked: they keep their zone-2 line. On each answer, in unit order:
+**A parked choice is asked, then the run finishes the unit: the user answers, never retypes a command.** **One cause, one question:** before asking, group the parked units by cause. Two blocks are one cause when their evidence names the same failing check on the same mechanism (the same field misread, the same contract red, the same defect), and a unit parked on a stop after its repair joins the group its evidence matches. Ask the group once, naming every unit it holds, with the options of the unit whose plan the fix would change. Apply the answer once, on that unit, then resume every unit of the group in unit order, the fixed one first. When the walk and the first part of the findings pass (points 1 to 4) are over, and a unit parked on a decision block or a plan question or a finding came back with a decision, send one `PushNotification` (`"esq:advance — <n> choice(s) to make, then I finish: <plan slugs and finding IDs>"`, `<n>` counting both), then ask every one of them, back to back, at most four per `AskUserQuestion`, in unit order, the findings' last, each shaped and routed as "Then ask it, and act on the answer" says. A `⏸` pause, a user rollout step and a choice whose `do:` routes `relay` are not asked: they keep their zone-2 line. On each answer, in unit order:
 
 1. Switch to the plan's branch (unattended step 3).
 2. A decision block → the chosen `do:` applied by that section's `esq:apply` agent; a plan question → `/esq:plan <the verbatim plan argument> — <the user's answer, verbatim>` as unattended step 2 spawns it.
 3. Resume the unit from the stage that parked, as unattended step 4 carries it: autopilot → converge → land, with step 6's repair allowance as already spent, step 7 after a land, and step 8 at the end. The deadline does not bind it: the answer started it, and the bound is this one resume.
 4. **A unit that gates again parks for good:** its block goes under the unit in zone 3, its product-terms entry and resume line in zone 2, never a second question.
+5. **A finding's decision has no unit to resume:** on the starting branch, the chosen `do:` is applied by that section's `esq:apply` agent, and it settles the row too.
 
-Without `AskUserQuestion`, every parked block keeps its zone-2 line.
+Then *The findings pass* point 5 places what is still uncovered.
+
+Without `AskUserQuestion`, every parked block keeps its zone-2 line. A finding's decision that was not asked, relayed or not answered keeps one too, and its row is placed.
 
 **A reply after the report is an answer, never a prompt to type commands.** When the user, in this session, answers a zone-2 entry in their own words (an option's letter, "go", "A for both"), that is the closing round's answer for that entry: route and apply it as above, then resume its units, one resume per answer. A "go" on an entry naming esq's own action (a stop after its repair) spawns that action as step 6's repair agent once more, then resumes the unit.
 
@@ -353,7 +391,7 @@ Run `esq roadmap refresh` (read-only) and branch on its answer — the CLI owns 
 
   > Invoke the `/esq:roadmap` slash command via the `Skill` tool with no argument — show & refresh only, never reorder. Follow its procedure exactly. `esq roadmap refresh` returned these judgments: `<slug — kind[: plans]>, …`; settle only those entries, and for an `acceptance` judgment read only the named plans' evidence. This walk changed `<backlog IDs>` and wrote or landed `<plan paths and branches>`. Report what you refreshed, evicted, settled or flagged in one line.
 
-Relay the answer's `missing` and `contradictions` with their `/esq:roadmap` recovery command, `nowEmpty`, and, when `rederive.notice` is true, `Order derived against an older state — /esq:roadmap plan to re-derive.` A refusal (no horizon headings) is relayed with its line to fix. Never reorder, promote or re-derive the queue yourself.
+Relay the answer's `missing` and `contradictions` with their `/esq:roadmap` recovery command, `nowEmpty`, and, when `rederive.notice` is true, `Order derived against an older state — /esq:roadmap plan to re-derive.` A refusal (no horizon headings) is relayed with its line to fix. Never reorder, promote or re-derive the queue yourself: new entries come only from the findings pass's delegated `/esq:roadmap place`, which orders them.
 
 <!-- conclusion:start -->
 **Conclude in three zones, then `→ Next`; nothing before or after them.**
@@ -388,6 +426,9 @@ Always produce this, even on an early halt:
     B-153                 ○ held in ../esquisse-redis — /esq:advance redis-queue from there, or once it is free
 
   ○ joined     B-157 joins B-155 — both change src/alias.ts
+  ✔ findings   5 fixed (B-701 4be1c09, …) · 1 placed in Next (csv-dates) · 1 asked
+      B-706    placed in csv-dates — needs a plan: two import paths parse dates apart
+  ○ left       2 ideas, 1 polish (B-708, B-709, B-710)
   ✔ roadmap    <what each refresh actually updated — CLI, or settled by esq:roadmap on its judgments>
   ○ hours      unattended 5h12 of 8h — every unit started
 ```
@@ -398,10 +439,12 @@ Add one `○ worker model  asked opus · session on <model>` line only when this
 
 Zone 3 has one line per item and per stage — route, outcome, elapsed — and a failing one may carry an indented `Evidence:` (≤10 lines, omitted when the outcome line says it), the only place raw subagent output appears. Name a hand-off by what it waits for, never by the verdict alone: `B-641  work → grill   ⏸ your answers needed (grill not run)`, `B-029  work → ui      ✔ rendered, ⏸ your pick`, `B-029  work → ui      ○ not rendered — B-641's grill may settle it`, `B-029  work → ui      ✔ absorbed by <brief path>`, `B-641  work → grill   ✔ grilled, brief <path>` (each item a shared grill settled names the same brief). The `hours` line states the unattended time against the 8-hour bound, and the units it left unstarted.
 
+**The `findings` line says what became of each row the run filed, never that it was filed.** Under it, one line per row not fixed: where it was placed and why it was not fixed (the worker's reason, a reverted fix with its check, or `deadline passed`). A project-check failure no fix caused is a `✖` line with its mechanism. Other forms: nothing filed → `○ findings   none filed`; new rows already covered → `○ findings   already covered: B-a in <entry or plan slug>`; no roadmap → `○ findings   <n> ranked in the backlog (B-a, …) — no roadmap; /esq:roadmap plan orders them`. `○ left` counts the ideas and the polish, and is omitted when there are none.
+
 **Zone 2 speaks product, zone 3 keeps the detail.** A zone-2 entry says in one or two lines what is blocked for the product's user ("rent-roll revenue imports as a monthly figure") and the recommendation in plain words, then how to answer: a letter, "go", or a step only the user can take (a push, a check on a deployed app). It never carries a `file:line`, a contract or test name, a probe field, a `do:` string or an esq command for esq's own work. The gate block verbatim (options, consequences, `do:` lines, evidence) goes under its unit in zone 3, where the answer is read from. The resume line is kept in parentheses, `(from a new session: …)`, for a user who clears the session first.
 
 **Zone 2 is the one list of what is left to the user, and `→ Next` is its item 1, verbatim.** Never print a `→ Next` that zone 2 does not lead with: two answers to "what now" is the defect this rule exists for. Every hand-off below is a numbered zone-2 entry with its exact command, and they are ordered value first — what ships the most, soonest — first match ranking highest:
-1. Halted on a dirty tree → `git status`, naming the unit that left it and that nothing after it ran.
+1. Halted on a dirty tree → `git status`, naming the unit that left it and that nothing after it ran, then `/esq:advance <the unsettled findings' IDs>` when there are any.
 2. A decision block from the question round still unresolved → `"Run option <A|B|…>'s `do:` above, then: /esq:advance <targets>"`, carrying the run's targets through, and the same line without them on a bare run. Name no option as chosen.
 3. A parked unit the closing round did not settle (not asked, relayed, gated again, or the apply failed) → the gate in product terms, units sharing its cause in the same entry, then, in parentheses, the resume line unattended step 5 gives its gate (`then /esq:converge <brief-path>, then /esq:advance <plan-slug>`, `then /esq:build <plan-path>, then /esq:advance <plan-slug>`, or `then /esq:plan <the verbatim plan argument>, then /esq:advance <the unit's targets>`); one parked on a stop after its repair → what is blocked and "reply go and I run the fix", then the same parenthesized line.
 4. A rollout step `/esq:land` left to the user → its line, verbatim.
@@ -410,10 +453,12 @@ Zone 3 has one line per item and per stage — route, outcome, elapsed — and a
 7. An item still needing a pick or a grill → `pick <direction> on <page> and record it in <brief>`, or `/esq:grill B-N: <the named ambiguity>`. An item not rendered is never here: the next `/esq:advance` renders it.
 8. A unit blocked on a `Needs-decision` item → `/esq:backlog` to answer it.
 9. An item paused on an unclassifiable pick, or whose repair failed → `paused by your choice — nothing to run now (resume later: /esq:work <B-NNN>)`, naming a failed repair first, never the quoted original.
+10. A finding's decision still unresolved → the choice in product terms, then `(from a new session: /esq:advance <B-NNN>)`; its row is in the roadmap meanwhile.
+11. A finding `✖ not placed` → `/esq:roadmap place <B-NNN>`.
 
-Zone 2 empty: a run with targets → `/esq:advance` to walk `Now` then `Next` — never report the horizon as clear; bare run, everything in its `Now` and `Next` snapshot closed → `/esq:roadmap` to see what moved up.
+Zone 2 empty: a run with targets → `/esq:advance` to walk `Now` then `Next` — never report the horizon as clear; a bare run whose findings pass placed an entry → `/esq:advance`, which takes it from `Next`; any other bare run, everything in its `Now` and `Next` snapshot closed → `/esq:roadmap` to see what moved up.
 
-Send a `PushNotification`: `"esq:advance — <C> closed, <L> landed, <P> parked, <H> handed back. <halted: reason | every unit done | deadline: <n> not started>.< → <the report's → Next, verbatim>>"`, the last part only when zone 2 is not empty. The question round's and each land's notifications do not replace it.
+Send a `PushNotification`: `"esq:advance — <C> closed, <L> landed, <P> parked, <H> handed back, <F> finding(s) fixed, <G> placed. <halted: reason | every unit done | deadline: <n> not started>.< → <the report's → Next, verbatim>>"`, the last part only when zone 2 is not empty, and the findings counts only when not both zero. The question round's and each land's notifications do not replace it.
 
 <!-- orch-shared:notify-ask:start -->
 **Notify before you ask, too:** send `"esq:<this command> — <what gated> needs one decision: <the decision line>"` through `PushNotification` *before* the `AskUserQuestion` call, not after it.
@@ -421,12 +466,12 @@ Send a `PushNotification`: `"esq:advance — <C> closed, <L> landed, <P> parked,
 
 ## Constraints
 
-- **Orchestrate only.** You write no code and no files by hand — including `docs/BACKLOG.md` and `docs/ROADMAP.md`, which you read but never edit — and your commits are the CLI-written roadmap refresh and unattended step 8's `wip(<plan-slug>)` commit of a stopped build's edits. The one other write is `esq permissions allow`, on the user's **Write the rules** pick alone: the CLI writes the untracked `.claude/settings.local.json`, and nothing is committed. Every mutation comes from a subagent following `/esq:work`, `/esq:ui`, `/esq:plan` or `/esq:roadmap`, from the one judgment-free refresh you write and commit yourself (`esq roadmap refresh --write` and its `roadmap: refresh state` commit), or from a command you run in this session: `/esq:grill` on a grill the user accepted, `/esq:autopilot … park`, `/esq:converge … park` and `/esq:land` in the unattended stage, plus one `esq:work` repair agent per plan. Your git actions of your own are switching to a plan's branch, that `wip` commit on it, and returning to the starting branch — never forced, never over a dirty tree.
+- **Orchestrate only.** You write no code and no files by hand — including `docs/BACKLOG.md` and `docs/ROADMAP.md`, which you read but never edit — and your commits are the CLI-written roadmap refresh and unattended step 8's `wip(<plan-slug>)` commit of a stopped build's edits. The one other write is `esq permissions allow`, on the user's **Write the rules** pick alone: the CLI writes the untracked `.claude/settings.local.json`, and nothing is committed. Every mutation comes from a subagent following `/esq:work`, `/esq:ui`, `/esq:plan` or `/esq:roadmap`, from the one judgment-free refresh you write and commit yourself (`esq roadmap refresh --write` and its `roadmap: refresh state` commit), or from a command you run in this session: `/esq:grill` on a grill the user accepted, `/esq:autopilot … park`, `/esq:converge … park` and `/esq:land` in the unattended stage, plus one `esq:work` repair agent per plan, and, in the findings pass, its one `esq:work` worker and its `/esq:roadmap place` runs. Your git actions of your own are switching to a plan's branch, that `wip` commit on it, and returning to the starting branch — never forced, never over a dirty tree.
 - **Never fix, patch, or work around** what an agent escalated — except an option the *user* chose in the round, applied verbatim by a subagent, and the one repair per plan of a stop that needs no user authority.
 - **Every question comes in the one round, up front.** After `Unattended from here`, nothing is asked: a gate parks its unit, keyed by plan slug.
 - **Carry every plan this run took** through `/esq:autopilot … park`, `/esq:converge … park` then `/esq:land` in this session — never `/esq:build`, never a push, never a plan whose branch `inFlight[].heldBy` places in another worktree. **Never split** (`/esq:epic`), **never grill unasked** — a grill runs only on the user's `Grill <B-a>, … now`, once per unit — and **never pick a direction**: the render is yours, the pick theirs.
 - **The order is the input:** the user's targets in the order given, or `Now` then `Next`, each in file order, never re-derived, re-sorted or skipped ahead; a `needs:` edge to a later unit of the run is the one reorder.
-- **One triage subagent per item and at most one plan subagent per unit, strictly sequential**, never concurrent; at most one `/esq:ui` render per run, inside its item's subagent (or one `esq:ui` subagent when that worker no longer answers), never ahead of a grill pending in its unit; plus one apply agent per decision whose approved action routes `apply`, one question round with at most one grill per unit, then per unit one autopilot, one converge and one land run per plan under the bounds they announce, one `esq:work` run per item to execute, at most one repair per plan, and a refresh after each land, no unit started past the 8-hour deadline. State that bound up front.
+- **One triage subagent per item and at most one plan subagent per unit, strictly sequential**, never concurrent; at most one `/esq:ui` render per run, inside its item's subagent (or one `esq:ui` subagent when that worker no longer answers), never ahead of a grill pending in its unit; plus one apply agent per decision whose approved action routes `apply`, one question round with at most one grill per unit, then per unit one autopilot, one converge and one land run per plan under the bounds they announce, one `esq:work` run per item to execute, at most one repair per plan, and a refresh after each land, no unit started past the 8-hour deadline. The findings worker is the one exception to one item per subagent: a single worker takes every kept row, once per run, and the pass never recurses, with at most two `place` runs. State that bound up front.
 - **Never retry a failed item** — a failure is a finding, not a flake; the one repair per plan is the only second attempt.
 - **A gate is resolved once by the user's pick, applied verbatim, and the gated item is not re-run.** Never answer one on the user's behalf, and never pick an option from an `AskUserQuestion` a subagent raised. Relaying the agent's leaning is not answering; forming your own, or acting on a prompt nobody answered, is.
 - **A decision is relayed as an option set, never as a question, and a diagnosis as a diagnosis** — every option, diagnosis and action from the agent, never from you.
