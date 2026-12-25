@@ -345,7 +345,7 @@ Never re-run a command on a plan whose run ended short beyond that one repair, n
 > - **Any other verdict** (plan, grill, ui, epic, or a gate) executes nothing. Keep one line for it: what the row needs, why, and the source files it would change.
 > - **Only when a row waits on an authority the user alone holds,** return an option set instead: a one-line decision, why it is the user's, two or three lettered options each with a one-line consequence and a `do:` that runs as written, and the leaning. Each `do:` also says how it leaves the row: `esq backlog set-status <B-NNN> Dropped --reason "<why>"` for a drop or an accepted state, `Done --resolution "<what changed>"` after a change, `Open` for work still to plan. Never name an `/esq:` command in a `do:`.
 > - **A row that names no failure for anyone** is `polish`: leave it untouched and say so.
-> - **A new defect you meet** is filed with `esq backlog add`, committed alone, and not worked.
+> - **A new defect you meet** is filed with `esq backlog add … --source "advance: findings pass"`, never `work`, committed alone, and not worked.
 >
 > After the last row, if you committed any fix, run the project's own checks once, over all of them. On a red, run the failing files alone again. For each still red that one of your fixes can cause, `git revert` that fix and run those files once more; still red, `git revert` every remaining fix of this pass. A failure none of your fixes can cause reverts nothing: report it with its mechanism. Never reset, stash or discard.
 >
