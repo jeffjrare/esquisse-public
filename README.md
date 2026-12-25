@@ -44,7 +44,8 @@ and stops only for what is yours to decide: intent, priority, a tradeoff.
   items, roadmap entries and plans in the order you give, asks every question in one
   sitting at the start, then runs unattended: a choice that comes up later, or a
   build that fails, parks its unit while the others go on; a choice is asked at the end,
-  and your answer finishes that unit.
+  and your answer finishes that unit. The small bugs it uncovers on the way are fixed
+  before it ends; the larger ones are asked about or placed in the roadmap's `Next`.
 - **The roadmap, hands off:** `/esq:advance` alone works the roadmap's `Now`
   entries, then its `Next` ones, the same way.
 - **Lost?** `/esq:status` shows where things stand and the next step, and changes
@@ -123,7 +124,7 @@ These are design commitments, not a claim of measured savings on every task.
 
 | Command | What it does |
 |---|---|
-| `/esq:advance [targets]` | The entry point: plan, build, review and merge locally the items, plans or roadmap entries you name, asking everything up front |
+| `/esq:advance [targets]` | The entry point: plan, build, review and merge locally the items, plans or roadmap entries you name, asking everything up front, then fix or place the bugs it uncovered |
 | `/esq:work [item-or-text]` | Look into one item, do it now if small, otherwise hand it to `/esq:advance` |
 | `/esq:status` | Where things stand and the next step; changes nothing |
 | `/esq:grill <idea>` | Settle scope and the choices only you can make, before planning |

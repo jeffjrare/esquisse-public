@@ -58,7 +58,14 @@
   before it reaches you. The roadmap is refreshed after every land by
   `esq roadmap refresh`, with no agent spent unless an entry needs a judgment, so an
   entry waiting on the one just landed is taken next and one already shipped is skipped. The
-  merge is local and nothing is pushed: publishing stays yours. Anything still waiting
+  merge is local and nothing is pushed: publishing stays yours. Once the last unit is
+  taken, one pass settles the defects the run filed on its way: a single worker fixes the
+  small ones, each in its own commit with its test, runs your project's checks once over
+  them all, takes back a fix they turn red, and closes the rows whose fix holds. What needs
+  a plan goes into the roadmap's `Next` with a reason, so the next bare `/esq:advance` takes
+  it, and what needs your choice is asked at the end. After the deadline nothing more is
+  fixed, only placed; with no roadmap, the rows stay ranked in the backlog. Ideas and pure
+  polish stay in the backlog and are counted in the report. Anything still waiting
   on you — each parked gate with `/esq:advance <plan>` to resume it, units not started
   before the deadline — is one numbered list under NEEDS YOU, most valuable first, and
   `→ Next` is always its first line.
