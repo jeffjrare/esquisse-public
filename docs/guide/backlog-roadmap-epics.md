@@ -26,7 +26,10 @@
   rewrites each entry's generated facts and moves finished entries to `## Shipped`, and the model
   judges only what it hands back (an older free-text state line to split, an item's acceptance once
   its plan completes). `/esq:roadmap <edit>`
-  applies one edit per line (`add`, `X before Y`, `why X: …`) in one run and one commit. A finished plan does
+  applies one edit per line (`add`, `X before Y`, `why X: …`) in one run and one commit.
+  `/esq:roadmap place B-a, B-b` enters items in `Next` for you: it writes the reason from each
+  item, puts them where your lens ranks them, joins those that change the same files, and moves
+  no entry you already had. A finished plan does
   not close its items by itself: `/esq:sweep` closes one only with evidence of its
   whole outcome.
 - `/esq:advance` takes the targets you name, in your order — backlog items (`B-NNN` names
