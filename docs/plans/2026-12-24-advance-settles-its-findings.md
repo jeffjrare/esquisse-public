@@ -110,3 +110,28 @@ None.
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-24
+
+**Plan committed at:** ba2fa4d
+
+**Commits:** 042f034, dabfbd4, 0651298
+
+**Verified:** 0651298750130063b020936a97a53b57a6139455
+- `./scripts/audit.sh`
+
+**What got built:** /esq:advance ends on one findings pass: a single worker fixes the small defects the run filed, one /esq:roadmap place run enters the rest in Next with a reason, and the closing round asks the choices. esq backlog added --since names the new rows and what already covers each.
+
+**Verification:**
+- (auto) ./scripts/audit.sh — exit 0 in 28s, 7 checks clean, the product suites with the 5 new backlog-added tests among them
+- Each new test was seen red under a mutation of what it guards (buffer, new-row filter, plan slug, epic coverage, ancestry); the --end-of-options mutation stayed green, since a value suffixed ^{commit} is no git flag either way
+- Skill text read against the ten cases Task 1.3 lists; its behavior in a real run is not proven by the audit
+
+**Surprises / decisions made during execution:** - inFlight[].planned rows gained an additive plan slug: a branch can carry several plans, and the row on the starting branch has no marker to say which one promised it
+- The verb is read again right after the worker, so rows the pass itself filed go into the first placement instead of buying a second run; the bound of two placements is unchanged
+- Added beyond the task text: a row still without an entry after the last placement is reported as not placed with its command, a fix that fails its own test has its own report form, and a bare run that placed an entry ends on /esq:advance
+- Reading the skill against the cases found two gaps (no report form for a fix failing its own test, and undoing it did not cover added files), both corrected in Task 1.3's commit
+
+**Backlog candidates:** None.
+
+**For Phase 2:** Last phase. The first real /esq:advance run that files findings is the observation of the outcome; /esq:spec still owes the refresh of its Unattended roadmap walk and Roadmap sections.
