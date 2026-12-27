@@ -124,7 +124,7 @@ These are design commitments, not a claim of measured savings on every task.
 
 | Command | What it does |
 |---|---|
-| `/esq:advance [targets]` | The entry point: plan, build, review and merge locally the items, plans or roadmap entries you name, asking everything up front, then fix or place the bugs it uncovered |
+| `/esq:advance [targets] [instruction]` | The entry point: plan, build, review and merge locally the items, plans or roadmap entries you name, under any instruction you add in your own words, asking everything up front, then fix or place the bugs it uncovered |
 | `/esq:work [item-or-text]` | Look into one item, do it now if small, otherwise hand it to `/esq:advance` |
 | `/esq:status` | Where things stand and the next step; changes nothing |
 | `/esq:grill <idea>` | Settle scope and the choices only you can make, before planning |

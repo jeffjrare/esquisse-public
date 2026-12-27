@@ -1,6 +1,6 @@
 ---
 name: testing-pitfalls
-description: Tests that lie: mocks that encode the bug, tests that pass with the feature removed, shared state, real databases and flaky waits. Use before writing or changing a test, a mock or a fixture, test setup or teardown, a test runner's configuration, an end-to-end test, a snapshot, or before deciding that a change is covered because its tests are green.
+description: Which tests are worth writing, and tests that lie: mocks that encode the bug, tests that pass with the feature removed, shared state, real databases and flaky waits. Use before writing or changing a test, a mock or a fixture, test setup or teardown, a test runner's configuration, an end-to-end test, a snapshot, or before deciding that a change is covered because its tests are green.
 ---
 
 # Testing pitfalls: a green test that proves nothing
@@ -13,11 +13,19 @@ description: Tests that lie: mocks that encode the bug, tests that pass with the
 
 **If today is more than 180 days past `**As of:**`, say so in one line before relying on a runner's API, and keep going.**
 
-**A project skill on the same topic wins** where the two disagree. Pinning the clock and the time zone belongs to `esq:dates-and-timezones`; how a migration is written to lose nothing to `esq:prisma-postgres`; which failure states a form must show to `esq:forms-and-failures`. This module owns whether a test can fail when the code is wrong.
+**A project skill on the same topic wins** where the two disagree. Pinning the clock and the time zone belongs to `esq:dates-and-timezones`; how a migration is written to lose nothing to `esq:prisma-postgres`; which failure states a form must show to `esq:forms-and-failures`. This module owns whether a test deserves to exist, and whether it can fail when the code is wrong.
 
 A test that cannot fail costs as much to write as one that can, and buys false confidence instead. It never announces itself: it is green in CI and green the day production breaks. Each rule below says how to make it red once, on purpose.
 
 **These rules are general practice, not tied to one runner's release;** the Playwright specifics follow its documentation, checked on the date above.
+
+## A test must earn its place
+
+- **Write a test only when all three hold. Otherwise write none, and its absence is not a defect to report.**
+  1. It catches a plausible failure a user would live through, or it protects security, money, data or the isolation between customers.
+  2. No existing test already catches it.
+  3. It gives the same result on every machine: no tight stopwatch, no memory or CPU saturation, the smallest case that proves the point. A resource limit is proved by the refusal it returns on a small input, never by exhausting the machine.
+- **A test is red or flaky while the product is right: ask first whether it earns its place.** It does not → delete it. It does → repair it, by making it smaller and deterministic. *Never delete* a test that reveals a real bug (show the product is right before touching the test), nor the only proof of a protection.
 
 ## A test must be able to fail
 
@@ -44,7 +52,7 @@ A test that cannot fail costs as much to write as one that can, and buys false c
 ## End-to-end waits
 
 - **An end-to-end test waits for a state, never for a duration.** *Why:* `waitForTimeout(2000)` or `sleep` is too short on a loaded CI runner and too long everywhere else, so the suite is both slow and flaky. Playwright waits before each action for the element to be visible, stable, enabled and able to receive events, and its web-first assertions (`await expect(locator).toBeVisible()`) retry until the condition holds ([actionability](https://playwright.dev/docs/actionability), checked 2026-10-26). *Fix:* act through locators and assert with `expect(locator)`; wait for the response or the text that proves the step finished (`page.waitForResponse`, a heading). A `force: true` click skips the checks that would have found the real problem. *Check:* grep the end-to-end tests for `waitForTimeout`, `setTimeout` and `force: true`.
-- **A flaky test is a finding, not a retry setting.** *Why:* `retries: 3` turns an intermittent bug in the product (a race between two requests, a double submit) into a green build. *Fix:* keep retries for CI infrastructure noise, record every test that passed only on retry, and fix or quarantine it with a reason.
+- **A flaky test is a finding, not a retry setting.** *Why:* `retries: 3` turns an intermittent bug in the product (a race between two requests, a double submit) into a green build. *Fix:* keep retries for CI infrastructure noise, record every test that passed only on retry, and find the cause: a race in the product is fixed there; a test at fault is deleted or repaired by *A test must earn its place*.
 
 ## Snapshots
 

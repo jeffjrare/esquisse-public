@@ -34,7 +34,8 @@
   whole outcome.
 - `/esq:advance` takes the targets you name, in your order — backlog items (`B-NNN` names
   the item alone), roadmap entries by slug in any horizon, plans by slug or path, mixed
-  freely — or, with no argument, the roadmap's `Now` entries, then its `Next` ones; in a project esq has not set
+  freely, then any instruction in your own words (`/esq:advance B-211 only what is needed`),
+  which every agent of the run receives word for word — or, with no argument, the roadmap's `Now` entries, then its `Next` ones; in a project esq has not set
   up, it first adopts the imported specs or the brief you name and derives the roadmap
   (see *Starting a new project*). Items of one roadmap entry share one plan, and a target
   waiting on another target of the run goes after it. An entry covering an epic is worked
@@ -60,7 +61,7 @@
   entry waiting on the one just landed is taken next and one already shipped is skipped. The
   merge is local and nothing is pushed: publishing stays yours. Once the last unit is
   taken, one pass settles the defects the run filed on its way: a single worker fixes the
-  small ones, each in its own commit with its test, runs your project's checks once over
+  small ones, each in its own commit with a test when one earns its place, runs your project's checks once over
   them all, takes back a fix they turn red, and closes the rows whose fix holds. What needs
   a plan goes into the roadmap's `Next` with a reason, so the next bare `/esq:advance` takes
   it, and what needs your choice is asked at the end. After the deadline nothing more is

@@ -1,7 +1,7 @@
 ---
 description: The one entry point — sets up a new project from its brief, then takes the targets you name (backlog items, roadmap entries, plans; several at once, in your order) or the roadmap's `Now` then `Next` horizons, asks every question in one round up front, then plans, builds, reviews and lands each unit unattended, parking what needs you. Never pushes.
 name: advance
-argument-hint: "[B-NNN | entry | plan …] | docs/<brief>.md"
+argument-hint: "[B-NNN | entry | plan …] | docs/<brief>.md [instruction]"
 disable-model-invocation: true
 model: inherit
 allowed-tools: Bash(esq *)
@@ -50,17 +50,19 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
 ## Preflight
 
 1. **Read `docs/ROADMAP.md`, and run `esq state` in the same call** (`backlog.rows` — every row the roadmap covers —, `inFlight`, `branch` — the starting branch —, `plans` and `intake`). When the answer carries `file`, that file is the whole answer: Read it in the next turn, every range its `ranges` names in one batch.
-1b. **Set the project up when it is not, instead of naming the command that would.** Choosing between harvest, roadmap and grill is routing, never a decision the user owes. Only on empty arguments or a single `docs/<brief>.md` argument outside `docs/plans/`, in this order:
+1b. **Set the project up when it is not, instead of naming the command that would.** Choosing between harvest, roadmap and grill is routing, never a decision the user owes. Only on empty arguments or a `docs/<brief>.md` path outside `docs/plans/` as the only target, in this order:
    - **Adopt.** `intake.pending` is true, or `$0` is a Markdown path under `docs/` outside `docs/plans/` (a product owner's brief for a project with no code yet) → run step 6's clean-tree check first: a dirty tree, the uncommitted brief of a repository with no commit included, is that stop, naming the files for the user to commit. Then invoke `/esq:harvest` via the `Skill` tool, with `$0` when it is a path, **in this session** — this orchestrator, invoked by the user, delegates that intake, and its one question round is put to the user here. Follow it to its commit, then re-run `esq state`. It ends without its commit → STOP on its report. A hand-written `ROADMAP.md` with no `## Now` is one of the imports.
    - **Order.** No roadmap file, or one with no `## Now`, and `backlog.rows` holds an open row → spawn one synchronous subagent (`general-purpose`, description `esq:roadmap`, `model: opus`): `Invoke the /esq:roadmap slash command via the Skill tool with the argument plan — /esq:advance, invoked by the user, delegates it: derive the queue under the recorded lens, or record the default when none is. Follow its procedure exactly and report the Now entries in one line.` Then re-read `docs/ROADMAP.md`; still no `## Now` → STOP on its report.
    - **Nothing to work** — no roadmap, no open row, nothing to adopt → STOP: "Nothing to work yet — put the brief in `docs/` and run `/esq:advance docs/<brief>.md`, or capture items with `/esq:backlog <text>`."
    After either step, the run is a bare run. Never fall back to backlog priority.
-2. **Resolve the targets.** Empty arguments (or the brief of step 1b) make a **bare run**. Otherwise split `$ARGUMENTS` on whitespace, and resolve each token, first match winning:
+2. **Resolve the targets.** Empty arguments (or the brief of step 1b) make a **bare run**. Otherwise split `$ARGUMENTS` on whitespace, and resolve each token in order, first match winning:
    1. **`B-NNN`** names that item alone — never its whole entry: the entry's slug names the entry. It inherits the `needs:` of the entry whose `covers:` lists it. When `inFlight[].planned` lists it, or its `Source` cell carries ` · Planned by <slug>`, it names that plan instead. Run `esq state --rows <every B-NNN token>` once for rows the roadmap does not cover; an ID in `notOpen` that names no plan resolves to nothing.
    2. **A `### <slug>` heading** in the `Now`, `Next` or `Later` horizon names that roadmap entry.
    3. **A plan slug or a `docs/plans/*.md` path** names that plan: matched against `esq state`'s `plans` and `inFlight[].plans[].slug`, by dated basename or bare slug.
 
-   **Any token that resolves to nothing stops the run before spending**, naming every such token at once. A failed lookup never widens into a bare run and never guesses another entry.
+   **Free text after the targets is the user's instruction.** It starts at the first token that resolves to nothing and does not read as a target, and runs to the end, kept word for word; an ID or slug inside it is part of the text. It goes to every agent ("The user's instruction reaches every agent") and to the skills this session invokes.
+
+   **A mistyped target stops the run before spending**, naming every one at once: a token before the instruction that resolves to nothing and has the shape of an ID or a path, or is close to an existing slug. So does text with no target before it. A failed lookup never widens into a bare run and never guesses another entry.
 3. **Form the units, in order.** A unit is a roadmap entry, a one-item entry (a `B-NNN` alone), or a plan.
    - **Targets:** tokens resolving to the same unit merge into one. Items of one covering entry form one unit, so they share one plan; the unit holds only the items named. A unit takes the position of its first token.
    - **Bare run:** every `## Now` entry, in file order, then every `## Next` entry, in file order, snapshotted here and classified by the same rules below: in-flight plans covering their items or named in `covers:` are carried, and an entry covering an epic is a unit like any other. Entries **blocked by order** on another entry of the snapshot are units too: they wait, and are reconsidered after each land.
@@ -80,7 +82,7 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
 7. **Read whether the night will run alone:** `esq permissions check <every carried plan path>` (none carried: no argument), once. Keep its `verdict`, `summary` and `rules` for the announce and the question round; the reading never stops the run.
 8. **Announce the resolved target:**
    <!-- announce:start -->
-   > `Advance: <U> unit(s) <from your <T> target(s) | in Now <n> + Next <m>> — <N> item(s) to triage (<N> subagents), then one question round; unattended from there until <deadline clock time>: per unit at most one plan, then autopilot, converge and land per plan, plus one repair per plan; then one findings pass (one worker, at most two placements); I return to <branch> after each — local merges, never pushed; <summary>< — <P> plan(s) still to write: their checks are read when written>.`
+   > `Advance: <U> unit(s) <from your <T> target(s) | in Now <n> + Next <m>> — <N> item(s) to triage (<N> subagents), then one question round; unattended from there until <deadline clock time>: per unit at most one plan, then autopilot, converge and land per plan, plus one repair per plan; then one findings pass (one worker, at most two placements); I return to <branch> after each — local merges, never pushed; <summary>< — <P> plan(s) still to write: their checks are read when written>< — instruction: "<the user's instruction, word for word>">.`
    <!-- announce:end -->
 
    `<N>` counts open, unplanned items; the questions come after triage, so a user who wants to answer them stays until then. `<summary>` is step 7's, verbatim; the dash clause appears only when units have items to triage, `<P>` counting those units. Units held elsewhere, blocked or shipped are named after this line, one each.
@@ -123,6 +125,8 @@ Give it this task:
 
 <!-- orch-shared:unattended-flag:start -->
 Append to every spawn prompt, verbatim: `This run is unattended: you are a subagent and your task list renders to no one, so make no TaskCreate, TaskUpdate or TaskList call. Everything else in that command's procedure is unchanged.`
+
+**The user's instruction reaches every agent.** When this run was given one, append it too, to every spawn prompt without exception (a resume, a repair, an apply): `The user's instruction for this run, word for word: "<instruction>". Apply it to every choice this procedure leaves open; it never lifts a gate or a security control.` Never summarize it, and end with it every line you print that resumes this work on a named target (`/esq:land` aside).
 <!-- orch-shared:unattended-flag:end -->
 
 **The model a worker runs on.** Every `Agent` spawn carries `model: opus` explicitly; this run cannot see whether it was honored. **Never claim the effective model in either direction** — state only what you asked for and what this session is on. It is never a reason to stop, investigate, or send the user to an instrument.
@@ -316,8 +320,8 @@ For each unit:
 3. **Switch to the plan's branch** for each plan the unit carries, existing plans first: `git status --porcelain` empty → `git switch <its **Branch:**>`, and confirm it reads back. A dirty tree is the first halt. **A switch git refuses over a clean tree parks the unit**, quoting git's reason verbatim (a branch checked out in another worktree that `inFlight` did not list, among others), and the walk goes on.
    **A unit nested in this one goes first.** Before carrying this branch's plans, read `esq state`'s `inFlight` for units whose `origin` is this unit's `branch` and whose `heldBy` is null. Carry each through steps 3–8 as a unit of its own; its land merges it into this branch. Then return to this unit (the new merge stales its review, which step 4's coverage rule handles). A nested unit that parks or blocks parks this one too, with the nested unit's resume line (`D-a-plan-joining-an-unlanded-unit-nests-in-it`).
 4. **Carry the branch's plans in order.** Read `esq branch check <plan-path>` once: `unit.incomplete` lists every plan on that branch still unfinished, oldest first, and land requires every one complete. For each of those, then the selected plan, by its state:
-   - phases left → invoke `/esq:autopilot <plan-path> park` via the `Skill` tool, in this session — this orchestrator, invoked by the user, delegates that run — and follow it to its report;
-   - every phase `completed`, no `**Reviewed at:**` in the header → `/esq:converge <plan-path> park` the same way.
+   - phases left → invoke `/esq:autopilot <plan-path> park <instruction>` via the `Skill` tool, in this session — this orchestrator, invoked by the user, delegates that run — and follow it to its report;
+   - every phase `completed`, no `**Reviewed at:**` in the header → `/esq:converge <plan-path> park <instruction>` the same way (no instruction, nothing after `park`).
 
    Then, only once every plan of the branch is complete and reviewed, `/esq:land <selected plan-path>` the same way, **once per branch**: it re-checks every prerequisite itself, merges locally into the plan's `**Origin:**` or refuses with the command that clears it, and runs the rollout steps esq can run. **A land refusal on review coverage runs converge once more, then land** — not counted as the repair.
    Classify each stage from its artifact, never its narration: phases from `grep -n -E '^#{1,3} ' <plan-path>` (autopilot's `shared:log-skeleton` reading), review from the `**Reviewed at:**` field, the land from its merge commit.
@@ -340,8 +344,8 @@ Never re-run a command on a plan whose run ended short beyond that one repair, n
 
 > These backlog rows were filed by a run that is ending: `<B-a>, <B-b>, …`. Settle each in turn. Invoke the `/esq:work` slash command via the `Skill` tool **once**, with `<B-a>` as its argument, and follow its procedure exactly; for each next row, follow that same loaded procedure again instead of invoking it. Do not pass the `route` keyword, and do not invoke `/esq:plan`, `/esq:build`, `/esq:autopilot`, `/esq:grill`, `/esq:ui` or `/esq:epic`, whatever a verdict says. This pass differs from that procedure only here:
 >
-> - **An inline verdict** is fixed with a test that fails without the fix. Run that test, then commit the code and its test alone, naming the row. Do not close the row yet.
-> - **A fix whose test fails, or that grows past inline:** undo only your own edits for that row, by editing them back and deleting the files you added, so nothing is committed and the tree is clean, then take the next row.
+> - **An inline verdict** is fixed with a test that fails without the fix when that test earns its place (`esq expertise read esq:testing-pitfalls 1`), else with the check the verdict named. Run it, then commit the code and any test alone, naming the row. Do not close the row yet.
+> - **A fix whose test or check fails, or that grows past inline:** undo only your own edits for that row, by editing them back and deleting the files you added, so nothing is committed and the tree is clean, then take the next row.
 > - **Any other verdict** (plan, grill, ui, epic, or a gate) executes nothing. Keep one line for it: what the row needs, why, and the source files it would change.
 > - **Only when a row waits on an authority the user alone holds,** return an option set instead: a one-line decision, why it is the user's, two or three lettered options each with a one-line consequence and a `do:` that runs as written, and the leaning. Each `do:` also says how it leaves the row: `esq backlog set-status <B-NNN> Dropped --reason "<why>"` for a drop or an accepted state, `Done --resolution "<what changed>"` after a change, `Open` for work still to plan. Never name an `/esq:` command in a `do:`.
 > - **A row that names no failure for anyone** is `polish`: leave it untouched and say so.
