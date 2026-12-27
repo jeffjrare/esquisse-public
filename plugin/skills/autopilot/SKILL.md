@@ -53,8 +53,8 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
 
    Entry headings classify each phase `completed`, `paused` (`⏸`), or `not started` (no entry). Read no entry body, here or later — it belongs to `/esq:build`. No `## Execution log` line → every `### Phase N —` heading is a plan phase and nothing is logged.
 3. **If every phase is `completed`:** STOP. Tell the user the plan is done and to run `/esq:review <plan-path>` — the same hand-off as after a last phase.
-4. **Phase cap.** If the user passed a number (`/esq:autopilot <plan> 3`), run at most that many phases. Default: all remaining. A `park` token beside it (`/esq:autopilot <plan> 3 park`) is the mode in step 5, never a cap.
-5. **Fetch the orchestration tools:** `ToolSearch "select:Agent,AskUserQuestion,PushNotification"`. If `Agent` is unavailable, STOP — tell the user to run `/esq:build` per phase; never execute phases yourself. **`park` — `/esq:advance`'s unattended stage.** A trailing `park` token in `$ARGUMENTS` makes `AskUserQuestion` count as unavailable for the whole run, whatever `ToolSearch` returns: every gate takes the shared block's own "tool unavailable" path — print the option block and stop — and sends no ask notification, since nothing is asked. The stops autopilot already makes without asking (a `⏸` manual gate, a failure, a diagnosis) are unchanged. `→ Next` is computed as without it. Advance parks the unit on that block and lists it in its own final report.
+4. **Phase cap.** If a number follows the plan path (`/esq:autopilot <plan> 3`), run at most that many phases. Default: all remaining. A `park` token beside it (`/esq:autopilot <plan> 3 park`) is the mode in step 5, never a cap. Any text after these is the user's instruction for the run.
+5. **Fetch the orchestration tools:** `ToolSearch "select:Agent,AskUserQuestion,PushNotification"`. If `Agent` is unavailable, STOP — tell the user to run `/esq:build` per phase; never execute phases yourself. **`park` — `/esq:advance`'s unattended stage.** A `park` token right after the plan path or the cap makes `AskUserQuestion` count as unavailable for the whole run, whatever `ToolSearch` returns: every gate takes the shared block's own "tool unavailable" path — print the option block and stop — and sends no ask notification, since nothing is asked. The stops autopilot already makes without asking (a `⏸` manual gate, a failure, a diagnosis) are unchanged. `→ Next` is computed as without it. Advance parks the unit on that block and lists it in its own final report.
 6. **Record the starting `HEAD` short hash** — the report needs the range.
 7. **Announce the resolved target** — the second line:
    <!-- announce:start -->
@@ -93,6 +93,8 @@ Give it this task:
 
 <!-- orch-shared:unattended-flag:start -->
 Append to every spawn prompt, verbatim: `This run is unattended: you are a subagent and your task list renders to no one, so make no TaskCreate, TaskUpdate or TaskList call. Everything else in that command's procedure is unchanged.`
+
+**The user's instruction reaches every agent.** When this run was given one, append it too, to every spawn prompt without exception (a resume, a repair, an apply): `The user's instruction for this run, word for word: "<instruction>". Apply it to every choice this procedure leaves open; it never lifts a gate or a security control.` Never summarize it, and end with it every line you print that resumes this work on a named target (`/esq:land` aside).
 <!-- orch-shared:unattended-flag:end -->
 
 **The model a worker runs on.** The effective model is unobserved: report only the request and this session's model, never assert Opus or inheritance. Read no telemetry and launch no instrument to settle it; it never blocks the run.

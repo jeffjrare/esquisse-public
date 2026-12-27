@@ -26,7 +26,7 @@ Do NOT toggle plan mode. The discipline is enforced by this prompt: read the cod
 
 **Maximize useful, shipped product value.** Every phase should let a person do something new or better. Minimize overhead; for infrastructure-only work, state in `## Goal` what user-facing work it unblocks and when.
 
-Priorities: a usable feature (logic and interface together), security, architecture that fits the current problem, then supporting work that serves those three. Security is a non-negotiable floor: design data models, module boundaries and trust boundaries here. Test real regression risks; do not add abstraction, configuration, extension points or test matrices without a current requirement or evidence that one is due (*Right-size*).
+Priorities: a usable feature (logic and interface together), security, architecture that fits the current problem, then supporting work that serves those three. Security is a non-negotiable floor: design data models, module boundaries and trust boundaries here. Plan only tests that earn their place (*Right-size*); do not add abstraction, configuration or extension points without a current requirement or evidence that one is due (*Right-size*).
 
 **UI and UX are part of the feature.** A confusing flow or missing error state is unfinished work. Before writing any phase that renders UI or declares a `(manual)` step, load `${CLAUDE_SKILL_DIR}/references/screens-and-manual-steps.md`, including when investigation only later reveals that need. Right-sizing trims speculative generality and generalizes on evidence, never design.
 
@@ -361,7 +361,9 @@ this run read (a matched backlog row, the epic, a consumer the task or brief nam
 every addition (a dispatch chain, a block copied per variant); an independent case on
 an adequate dispatcher is not one. Take the smallest extraction serving the named
 copies or consumer, never a guessed third. Never cut a trust boundary, necessary data
-semantics or usable design to make the plan look small. For UI, states belong in the phase exposing the action.
+semantics or usable design to make the plan look small. **A test must earn its place:**
+before planning, hardening or repairing one, read `esq expertise read esq:testing-pitfalls 1`
+and apply it; a test that fails it gets no task, and an existing one gets a deletion. For UI, states belong in the phase exposing the action.
 
 Read the written plan once and correct these yourself:
 
@@ -379,7 +381,8 @@ Read the written plan once and correct these yourself:
    code or data, not just the defect it fixes. Trace the proposed rule through both;
    correct it if it rejects valid behavior or changes the meaning of a source field.
    Distinguish source facts, derived conclusions and unknowns. Put the useful
-   counterexample in the task's acceptance/test, not a separate review artifact.
+   counterexample in the task's acceptance, or in a test that earns its place, not a
+   separate review artifact.
    Cover relevant boundary/malformed inputs without inventing a test matrix.
 5. Resolve every auto command against its documented usage and property. For each
    required command, identify what it proves that the others do not; when the project's

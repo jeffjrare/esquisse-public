@@ -61,7 +61,7 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
 
 ## Preflight
 
-1. **Resolve the argument.**
+1. **Resolve the argument.** Text after the path and `park` is the user's instruction for the run.
    - A `*-fixes.brief.md` path → the run **enters at the fix step**, one subagent instead of two.
 
      Run `esq brief plan <brief-path>` once and retain `plan`, `range`, `finder` after the brief is deleted. Stop on any resolution refusal; never guess.
@@ -81,7 +81,7 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
 
 3. **Classify the phases from the headings:** `grep -n -E '^#{1,3} ' <plan-path>` (a subset of `/esq:autopilot`'s `shared:log-skeleton` grep, which stays the authority on its meaning; open no other command file). The `### Phase N —` headings above `## Execution log` are the phases; those inside the log span are their entries, each classified by its heading text: `completed`, `⏸ paused`, or no entry. Read no entry body.
 4. **Refuse an unfinished plan.** If any phase is `⏸` or has no log entry, STOP. → Next is `/esq:build <plan-path>` (a `⏸` pause) or `/esq:autopilot <plan-path>` (phases remaining).
-5. **Fetch tools:** `ToolSearch "select:Agent,AskUserQuestion,PushNotification"`. Without `AskUserQuestion` a 🔴 degrades to a printed block and a stop. If `Agent` is unavailable, STOP — say unattended orchestration isn't possible in this session and the user should run `/esq:check` themselves. Never run the steps yourself. **`park` — `/esq:advance`'s unattended stage.** A trailing `park` token in `$ARGUMENTS` makes `AskUserQuestion` count as unavailable for the whole run, whatever `ToolSearch` returns: every gate takes the shared block's own "tool unavailable" path — print the option block and stop — and sends no ask notification, since nothing is asked. The `refuse` stop, the unfinished-plan stop and every other stop converge already makes without asking are unchanged. `→ Next` is computed as without it. Advance parks the unit on that block and lists it in its own final report.
+5. **Fetch tools:** `ToolSearch "select:Agent,AskUserQuestion,PushNotification"`. Without `AskUserQuestion` a 🔴 degrades to a printed block and a stop. If `Agent` is unavailable, STOP — say unattended orchestration isn't possible in this session and the user should run `/esq:check` themselves. Never run the steps yourself. **`park` — `/esq:advance`'s unattended stage.** A `park` token right after the path makes `AskUserQuestion` count as unavailable for the whole run, whatever `ToolSearch` returns: every gate takes the shared block's own "tool unavailable" path — print the option block and stop — and sends no ask notification, since nothing is asked. The `refuse` stop, the unfinished-plan stop and every other stop converge already makes without asking are unchanged. `→ Next` is computed as without it. Advance parks the unit on that block and lists it in its own final report.
 6. **Record the starting `HEAD` short hash**, and snapshot the current set of `docs/plans/*-fixes.brief.md` paths.
 7. **Announce the resolved target:**
    <!-- announce:start -->
@@ -155,6 +155,8 @@ The task, with `<command>` and `<argument>` filled in:
 
 <!-- orch-shared:unattended-flag:start -->
 Append to every spawn prompt, verbatim: `This run is unattended: you are a subagent and your task list renders to no one, so make no TaskCreate, TaskUpdate or TaskList call. Everything else in that command's procedure is unchanged.`
+
+**The user's instruction reaches every agent.** When this run was given one, append it too, to every spawn prompt without exception (a resume, a repair, an apply): `The user's instruction for this run, word for word: "<instruction>". Apply it to every choice this procedure leaves open; it never lifts a gate or a security control.` Never summarize it, and end with it every line you print that resumes this work on a named target (`/esq:land` aside).
 <!-- orch-shared:unattended-flag:end -->
 
 **The model a worker runs on.** Every `Agent` spawn carries `model: opus` explicitly; this run cannot see whether it was honored. **Never claim the effective model in either direction** — state only what you asked for and what this session is on. It is never a reason to stop, investigate, or send the user to an instrument.

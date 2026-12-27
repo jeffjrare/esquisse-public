@@ -123,7 +123,7 @@ This loop is **resilient, not halt-on-first-failure**. For each 🟢 item, in or
 
 1. **Announce + start:** "Fixing: <description>". `TaskUpdate` → `in_progress`.
 2. **Read first, edit second.** View the lines before changing them.
-3. **Apply the fix.** Stay within CONVENTIONS.md. The smallest change that resolves the finding — no scope creep, no opportunistic refactors.
+3. **Apply the fix.** Stay within CONVENTIONS.md. The smallest change that resolves the finding — no scope creep, no opportunistic refactors. Before adding, deleting or repairing a test, here or on a red below, read `esq expertise read esq:testing-pitfalls 1` and apply it.
 4. **Pick the path before you verify, never after.** If the item's verification **is** one of the plan's current `(auto)` steps (the corrected step after a prospective amendment) — the same step, not a narrower command or a substitute — it is a **recording item**, with a fixed order: **stage → `git write-tree` → one verification run → judge the criterion → commit the fix → record and commit the proof**, per "Record the proof you earned". Otherwise it is ordinary: verify, then stage and commit.
 5. **Verify before committing — once.** Run the item's verification (or the project test command for the touched area). On a recording item that single run is step 3 of "Record the proof you earned"; nothing re-runs it.
    - **Passes** → commit atomically: `fix(scope): subject`, imperative, lowercase, ≤72 chars; body explains why if non-obvious. Stage only this fix's files (a recording item's are staged already; its commit heads that section's chained call). Report: "Fixed (<short-hash>): <one line>." `TaskUpdate` → `completed`.
