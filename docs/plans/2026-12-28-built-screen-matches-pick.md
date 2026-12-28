@@ -4,6 +4,8 @@
 
 **Origin:** main
 
+**Reviewed at:** 1ff862b32c20925af01a34a22845b53d95a9e5a0
+
 ## Context
 
 The owner picks a direction from `/esq:ui`, `/esq:build` translates that direction's section into the project's components (`plugin/skills/build/references/ui.md`), and nothing ever puts the two side by side: the walk judges the result against `esq:visual-craft` alone. The gap between the pick and what shipped is the cause the roadmap records for the redesign judged drab. `gate.mjs` already runs in the build walk (B-237's first half, landed as `662a878`), but `/esq:review`'s UX pass never runs it, and neither command can open a screen behind sign-in, which is most of an ordinary app. Covers B-234 and the rest of B-237.
