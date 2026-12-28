@@ -83,8 +83,16 @@ dialog { position: fixed; inset: 160px 24px auto; margin: 0; padding: 24px; bord
   <li>Berth 29 is free this week.</li>
   <li>Berth 30 is free this week.</li>
 </ul>
+<!-- Loaded by script once it is scrolled to. -->
+<img data-src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120'%3E%3Crect width='200' height='120' fill='%231f5f4a'/%3E%3C/svg%3E" alt="The south quay" width="200" height="120">
 <p class="scrolled">The harbour has kept boats since 1904.</p>
 <div class="bottom">Office open until six</div>
 <dialog open>The north quay closes at noon.</dialog>
+<script>
+const seen = new IntersectionObserver((entries) => {
+  for (const { isIntersecting, target } of entries) if (isIntersecting) { target.src = target.dataset.src; seen.unobserve(target); }
+});
+document.querySelectorAll('img[data-src]').forEach((img) => seen.observe(img));
+</script>
 </body>
 </html>

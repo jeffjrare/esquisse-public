@@ -760,12 +760,13 @@ function pageKit() {
     return [...out.values()]
   }
 
-  // Every rendered <img>: lazy ones are scrolled to first, then every scroll position is put back.
+  // Every rendered <img>: one not loaded yet is scrolled to first, since a lazy image or a script waiting for it to come
+  // into view gives it its source only then. Every scroll position is put back.
   async function images() {
     const imgs = [...document.images].filter((n) => n.checkVisibility())
     const scrolled = new Map()
     for (const n of imgs) {
-      if (n.complete || n.loading !== 'lazy') continue
+      if (n.complete && n.naturalWidth > 0) continue
       for (let p = n.parentElement; p; p = p.parentElement) if (!scrolled.has(p)) scrolled.set(p, [p.scrollLeft, p.scrollTop])
       n.scrollIntoView({ block: 'center', behavior: 'instant' })
       await wait(50)
