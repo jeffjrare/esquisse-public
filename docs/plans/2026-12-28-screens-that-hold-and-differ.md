@@ -85,3 +85,30 @@ None.
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-28
+
+**Plan committed at:** 06f9675
+
+**Commits:** 98aea36, 6e1311a, e33f5a3, f913627
+
+**Verified:** f913627ca1858967669088b74bc84cebb74efb1c
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/worst-case.html --themes light`
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/clean.html --themes light`
+- `node --test 'tests/cli/ui-gate.test.mjs'`
+
+**What got built:** The UI gate names text its own box cuts or lets out (`cut-text`, a sign). The build walk tries each screen that shows data with one plausible worst record, and first use is its own state in ui, build, plan, review and the forms-and-failures module, reachable from the comparison page.
+
+**Verification:**
+- (auto) gate.mjs on worst-case.html, light — exit 0, `failures` 0, exactly two signs, both `cut-text`: the email runs out by 82 px at the right of its card, the name is cut by 96 px with no ellipsis; the name with an ellipsis is not named
+- (auto) gate.mjs on clean.html, light — exit 0, `failures` 0, `signs` empty
+- (auto) node --test 'tests/cli/ui-gate.test.mjs' — 26 pass, 0 fail; the new test catches a real break going unnamed or a chosen cut being named, and was seen red with each guard tried removed
+- Extra: check-structure.sh and check-plugin.sh clean. Whole audit not run here: the change stays in the ui gate and skill prose, and Phase 2 runs it as the plan's last phase
+
+**Surprises / decisions made during execution:** - A line clamp excuses only the lines it drops: a word cut at the side of a clamped box shows no ellipsis, so it is still named. Likewise an ellipsis excuses only the box's own inline text, since a flex box never draws one.
+- Text wholly outside a clipping box (a carousel's next slide, a later paragraph) is reported `unresolved`, one entry per box, never passed in silence (L-bde8b079bc).
+- A line's height is read from its letters, not the font's full rectangle, so a tight heading in a clipping box is not named.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** 1. `gate.mjs` exports `openBrowser`, `openTab`, `hex`, `sleep`, `strayed`, `toUrl` and the page kit `__esqGate`, which now also has `lines()`; `oklch` is still private and apart.mjs's hue axis will need it exported. 2. `ui/SKILL.md` now says four layout reads and `?state=first-use`; the comparison page has a second link per direction. 3. Nothing brittle: the gate fixtures all kept their earlier failure counts.
