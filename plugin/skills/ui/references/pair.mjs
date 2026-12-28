@@ -69,7 +69,7 @@ async function readScreen(id) {
   const grounds = []
   const controls = []
   const radii = new Set()
-  const inks = new Set()
+  const inks = []
   const base = kit.ground(root)
   grounds.push(base || 'image or gradient')
   for (const n of [root, ...root.querySelectorAll('*')]) {
@@ -78,7 +78,7 @@ async function readScreen(id) {
     if ([...n.childNodes].some((c) => c.nodeType === 3 && c.nodeValue.trim())) {
       families.add(s.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, ''))
       sizes.add(Math.round(parseFloat(s.fontSize) * 2) / 2)
-      inks.add(s.color)
+      inks.push(kit.rgba(s.color))
     }
     const at = n.getBoundingClientRect()
     const fill = kit.fillOf(n)
@@ -97,15 +97,18 @@ async function readScreen(id) {
   const pageScroll = getComputedStyle(document.documentElement).overflowY === 'visible' ? document.body : null
   const panels = [root, ...root.querySelectorAll('*')].filter((n) => n !== pageScroll && /auto|scroll/.test(getComputedStyle(n).overflowY) && n.clientHeight >= innerHeight / 2 && n.scrollHeight > n.clientHeight + 1)
     .map((n) => `${kit.label(n)} scrolls inside itself: ${n.scrollHeight - n.clientHeight} px of it are not in the image`)
-  return { ...kit.arrived(root), box, families: [...families], sizes: [...sizes], grounds, controls, radii: [...radii], inks: [...inks], panels }
+  return { ...kit.arrived(root), box, families: [...families], sizes: [...sizes], grounds, controls, radii: [...radii], inks, panels }
 }
 
-const KINDS = ['fontFamilies', 'fontSizes', 'grounds', 'controls', 'radii']
+const KINDS = ['fontFamilies', 'fontSizes', 'inks', 'grounds', 'controls', 'radii']
 const distinct = (xs) => [...new Set(xs)]
-const colours = (xs) => distinct(xs.map((c) => (Array.isArray(c) ? hex(c) : c))).sort()
+// A translucent ink keeps its alpha: two strengths of one black are two colours to the eye.
+const named = (c) => hex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : '')
+const colours = (xs) => distinct(xs.map((c) => (Array.isArray(c) ? named(c) : c))).sort()
 const valuesOf = (r) => ({
   fontFamilies: r.families.sort(),
   fontSizes: r.sizes.sort((a, b) => a - b),
+  inks: colours(r.inks),
   grounds: colours(r.grounds),
   controls: colours(r.controls),
   radii: r.radii.sort((a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : typeof a === 'number' ? -1 : 1)),
@@ -121,7 +124,7 @@ async function readSide(cdp, url, id, theme, width, capture) {
     const r = await tab.evaluate(`(${readScreen.toString()})(${JSON.stringify(id)})`)
     if (r.missing) throw new Error(`no section with id "${id}" in ${url}`)
     if (!(r.box.width >= 1 && r.box.height >= 1)) throw new Error(`${id === null ? 'the built page' : `section "${id}"`} renders at zero size in ${url}`)
-    const side = { landed: r.landed, heading: r.heading, values: valuesOf(r), inks: r.inks, panels: r.panels, height: Math.ceil(r.box.height) }
+    const side = { landed: r.landed, heading: r.heading, values: valuesOf(r), panels: r.panels, height: Math.ceil(r.box.height) }
     if (capture) {
       side.shown = Math.min(side.height, MAX_HEIGHT)
       const { data } = await tab.s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: r.box.x, y: r.box.y, width, height: side.shown, scale: 1 } })
@@ -177,7 +180,7 @@ async function main() {
     // A side that ignores `prefers-color-scheme` shows one theme on both reads: never label it with the one asked for.
     const follows = { picked: true, built: true }
     if (opts.themes.length > 1) {
-      const changes = (side) => opts.themes.some((t) => !same([reads[t][side].values, reads[t][side].inks], [first[side].values, first[side].inks]))
+      const changes = (side) => opts.themes.some((t) => !same(reads[t][side].values, first[side].values))
       const changed = { picked: changes('picked'), built: changes('built') }
       for (const [side, other] of [['picked', 'built'], ['built', 'picked']]) {
         if (changed[side] || !changed[other]) continue
