@@ -814,6 +814,8 @@ function pageKit() {
     const start = window.scrollY
     scrollPage(0)
     const out = new Map()
+    const unreadPanel = (n) => out.set(n, { key: keyOf(n), label: label(n), unread: 'text scrolled out of this panel was not read' })
+    const panelOf = (n) => { for (; n && n !== document.body; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowX + getComputedStyle(n).overflowY)) return n; return null }
     const read = (l, r, atZero) => {
       const { p } = l
       const note = (x) => { const key = keyOf(p); const at = `${key} ${x.cover} ${x.unread}`; if (!out.has(at)) out.set(at, { key, label: label(p), lineHeight: r.height, atZero, ...x }) }
@@ -828,7 +830,7 @@ function pageKit() {
         if (x < 0 || x >= innerWidth) continue
         const cut = boxes.find((b) => x < b.r.left || x > b.r.right || y < b.r.top || y > b.r.bottom)
         if (cut) {
-          if (cut.scrolls) out.set(cut.n, { key: keyOf(cut.n), label: label(cut.n), unread: 'text scrolled out of this panel was not read' })
+          if (cut.scrolls) unreadPanel(cut.n)
           continue
         }
         const stack = document.elementsFromPoint(x, y)
@@ -864,6 +866,11 @@ function pageKit() {
       if (!inView(at())) scrollPage(l.y - innerHeight / 2)
       const r = at()
       if (inView(r)) read(l, r, false)
+      else if (r) {
+        // The page cannot scroll to it: an app shell scrolls inside its own panel.
+        const panel = panelOf(l.p)
+        if (panel) unreadPanel(panel)
+      }
     }
     scrollPage(start)
     hit.remove()
