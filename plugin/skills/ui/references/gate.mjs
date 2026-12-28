@@ -2,6 +2,7 @@
 // gate.mjs — the driver reads of /esq:ui's seven-item gate, written once so no run re-derives them.
 //
 //   node gate.mjs <file-or-url>... [--target 44|48] [--widths 390,768,1280] [--themes light,dark] [--chrome <path>]
+//                 [--lift <sign-id>=<reason>]...
 //
 // Reads, per URL and per theme (emulated `prefers-color-scheme`): body text contrast (item 1), a visible focus
 // state (2), target size at every width (3), horizontal scroll at 400 px (4), spatial motion left under
@@ -9,8 +10,12 @@
 // non-text contrast of control boundaries and icons (7b), and accessible names (7c). Item 5 (the empty, loading
 // and error states are rendered) is the caller's: pass each state as its own URL (`a.html?state=empty`).
 //
-// Prints one JSON object. Exit 0: every read passes. Exit 1: at least one failure. Exit 2: the gate could not run
-// (no Chrome found, a page that would not load) — the caller states those items unchecked, never passed.
+// Prints one JSON object. `failures` counts the floor's defects and alone decides the exit code. `signs` names what
+// makes a screen read as machine-made: reported by element, never failing the run. `--lift` moves one sign kept on
+// purpose to `lifted`, with its reason and its evidence.
+//
+// Exit 0: no failure. Exit 1: at least one failure. Exit 2: the gate could not run (no Chrome found, a page that
+// would not load, a lift it refuses) — the caller states those items unchecked, never passed.
 //
 // Dependency-free: Node built-ins plus the global WebSocket (Node ≥ 22), speaking the DevTools protocol to a
 // headless Chrome it launches itself. A fine pointer is forced at launch (`--blink-settings`), because headless
@@ -18,7 +23,7 @@
 // Chrome 143–151).
 
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -27,18 +32,76 @@ const LIST_CAP = 15
 const SIGNATURE_CAP = 80
 const SETTLE_MS = 300
 
-function parseArgs(argv) {
-  const opts = { urls: [], target: 44, widths: [390, 768, 1280], themes: ['light', 'dark'], chrome: null }
+// The tier of every finding is decided by its id, here and nowhere else.
+const FAILURES = ['text', 'focus', 'targets', 'hscroll400', 'reducedMotion', 'states', 'nonText', 'names']
+const SIGNS = {
+  'gradient-text': 'default',
+  'purple-blue-gradient': 'default',
+  'side-stripe': 'default',
+  'card-in-card': 'default',
+  'zero-chroma-neutrals': 'default',
+  'font-sizes': 'default',
+  'tracked-caps': 'default',
+  'emoji-icon': 'default',
+  'coloured-glow': 'default',
+  'identical-icon-cards': 'default',
+}
+
+function parseLift(arg = '') {
+  const cut = arg.indexOf('=')
+  const id = cut < 0 ? arg : arg.slice(0, cut)
+  const reason = cut < 0 ? '' : arg.slice(cut + 1).trim()
+  if (FAILURES.includes(id)) throw new Error(`--lift ${id}: a failure is fixed, never lifted`)
+  if (!Object.hasOwn(SIGNS, id)) throw new Error(`--lift ${id}: no such sign (${Object.keys(SIGNS).join(', ')})`)
+  if (!reason) throw new Error(`--lift ${id} needs a reason: --lift ${id}="<why it is kept>"`)
+  return [id, reason]
+}
+
+// Findings are { id, key, element, value, url, theme, width }. A sign is one entry per element, with every width and
+// theme it shows at; a finding its classifier could not decide carries `unresolved: true` and is never passed.
+export function reduce(findings, lifts = {}) {
+  const out = { failures: [], signs: [], lifted: [], unresolved: [] }
+  const merged = new Map()
+  for (const f of findings) {
+    if (FAILURES.includes(f.id) && !f.unresolved) { out.failures.push(f); continue }
+    const at = JSON.stringify([f.url, f.id, f.key ?? f.element, Boolean(f.unresolved)])
+    let entry = merged.get(at)
+    if (!entry) {
+      entry = { id: f.id, kind: SIGNS[f.id], element: f.element, value: f.value, url: f.url, widths: [], themes: [] }
+      merged.set(at, entry)
+      if (f.unresolved) out.unresolved.push(entry)
+      else if (Object.hasOwn(lifts, f.id)) out.lifted.push(Object.assign(entry, { reason: lifts[f.id] }))
+      else out.signs.push(entry)
+    }
+    if (!entry.widths.includes(f.width)) entry.widths.push(f.width)
+    if (!entry.themes.includes(f.theme)) entry.themes.push(f.theme)
+  }
+  return out
+}
+
+export const exitCode = (reduced) => (reduced.failures.length ? 1 : 0)
+
+// At most LIST_CAP entries per id, so one repeated sign cannot bury the others.
+function capById(entries) {
+  const counts = {}
+  const kept = entries.filter((e) => (counts[e.id] = (counts[e.id] || 0) + 1) <= LIST_CAP)
+  for (const [id, n] of Object.entries(counts)) if (n > LIST_CAP) kept.push({ id, element: `…and ${n - LIST_CAP} more` })
+  return kept
+}
+
+export function parseArgs(argv) {
+  const opts = { urls: [], target: 44, widths: [390, 768, 1280], themes: ['light', 'dark'], chrome: null, lifts: {} }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--target') opts.target = Number(argv[++i])
     else if (a === '--widths') opts.widths = argv[++i].split(',').map(Number)
     else if (a === '--themes') opts.themes = argv[++i].split(',')
     else if (a === '--chrome') opts.chrome = argv[++i]
+    else if (a === '--lift') { const [id, reason] = parseLift(argv[++i]); opts.lifts[id] = reason }
     else if (a.startsWith('--')) throw new Error(`unknown option ${a}`)
     else opts.urls.push(toUrl(a))
   }
-  if (!opts.urls.length) throw new Error('usage: gate.mjs <file-or-url>... [--target 44|48] [--widths 390,768,1280] [--themes light,dark] [--chrome <path>]')
+  if (!opts.urls.length) throw new Error('usage: gate.mjs <file-or-url>... [--target 44|48] [--widths 390,768,1280] [--themes light,dark] [--chrome <path>] [--lift <sign-id>=<reason>]...')
   if (![44, 48].includes(opts.target)) throw new Error('--target is 44 or 48')
   if (opts.widths.some((w) => !(w > 0))) throw new Error('--widths takes positive integers')
   if (opts.themes.some((t) => !['light', 'dark'].includes(t))) throw new Error('--themes takes light and/or dark')
@@ -377,19 +440,24 @@ async function main() {
   try {
     await cdp.open()
     const files = []
-    let total = 0
+    const findings = []
     for (const url of opts.urls) {
       const themes = {}
       for (const theme of opts.themes) {
         const r = await gateOne(cdp, url, theme, opts)
-        themes[theme] = r
-        total += r.failureCount
+        themes[theme] = r.result
+        findings.push(...r.findings)
       }
       files.push({ url, themes })
     }
+    const reduced = reduce(findings, opts.lifts)
+    const code = exitCode(reduced)
     const out = {
-      verdict: total ? 'fail' : 'pass',
-      failures: total,
+      verdict: code ? 'fail' : 'pass',
+      failures: reduced.failures.length,
+      signs: capById(reduced.signs),
+      lifted: capById(reduced.lifted),
+      unresolved: capById(reduced.unresolved),
       target: opts.target,
       widths: opts.widths,
       chrome,
@@ -397,7 +465,7 @@ async function main() {
       files,
     }
     process.stdout.write(JSON.stringify(out, null, 1) + '\n')
-    return total ? 1 : 0
+    return code
   } finally {
     cdp.close()
     cleanup()
@@ -533,18 +601,21 @@ async function gateOne(cdp, url, theme, opts) {
     result.reducedMotion = await evaluate('__esqGate.spatialMotion()')
     await media(false)
 
-    const keys = ['text', 'focus', 'targets', 'reducedMotion', 'states', 'nonText', 'names']
-    result.failureCount = keys.reduce((n, k) => n + result[k].length, 0) + (result.hscroll400 > 0 ? 1 : 0)
-    for (const k of [...keys, 'unresolved']) {
-      if (result[k].length > LIST_CAP) result[k] = [...result[k].slice(0, LIST_CAP), `…and ${result[k].length - LIST_CAP} more`]
+    const findings = FAILURES.flatMap((id) => (Array.isArray(result[id]) ? result[id] : result[id] > 0 ? [`${result[id]} px`] : [])
+      .map((element) => ({ id, element, url, theme })))
+    result.failureCount = findings.length
+    for (const k of [...FAILURES, 'unresolved']) {
+      if (Array.isArray(result[k]) && result[k].length > LIST_CAP) result[k] = [...result[k].slice(0, LIST_CAP), `…and ${result[k].length - LIST_CAP} more`]
     }
-    return result
+    return { result, findings }
   } finally {
     await cdp.send('Target.closeTarget', { targetId }).catch(() => {})
   }
 }
 
-main().then(
-  (code) => process.exit(code),
-  (err) => { process.stderr.write(JSON.stringify({ error: err.message }) + '\n'); process.exit(2) },
-)
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  main().then(
+    (code) => process.exit(code),
+    (err) => { process.stderr.write(JSON.stringify({ error: err.message }) + '\n'); process.exit(2) },
+  )
+}
