@@ -122,6 +122,13 @@ None.
 2. FAILURES findings carry no width field (the width is in the string); signs carry url, theme, width and key. A finding with `unresolved: true` lands in the verdict's top-level `unresolved`.
 3. pageKit is serialized into the page, so it can use nothing from module scope; thresholds stay on the Node side. A two-theme run at three widths took about 6 s per fixture.
 
+### Phase 1 — reverified 2026-12-28
+
+**Reverified by:** gate-reads-slop-and-layout-fixes item 1
+
+**Verified:** b8a92d7ee4381abb2103d109a246e0721cd3d657
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/clean.html`
+
 ### Phase 2 — completed 2026-12-28
 
 **Plan committed at:** ad8ed86
