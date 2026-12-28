@@ -115,3 +115,10 @@ splitCompound treated every bare `&` as a background separator, so an (auto) ste
 - **Confidence:** high <!-- L-6c3af98ddd -->
 - **Date:** 2026-12-25 <!-- L-6c3af98ddd -->
 The findings pass accepted any commit of the range naming the row as proof that it was fixed, so the worker's own 'backlog: close' commit satisfied the check and a row closed with no code change read as fixed. The log now excludes docs/BACKLOG.md by pathspec, so only a commit that changes something else counts. It recurs wherever a skill or script reads git log by ID to prove delivered work, since ledger commits carry the same IDs. <!-- L-6c3af98ddd -->
+
+## L-bde8b079bc · lesson — A read in the UI gate skips an element it cannot reach or decide: the run then passes with nothing said about it
+- **Paths:** `plugin/skills/ui/references/gate.mjs` <!-- L-bde8b079bc -->
+- **Evidence:** `docs/plans/2026-12-28-gate-reads-slop-and-layout-fixes.brief.md@f6ee988dc37e3f503695314d260b98902b17f44a:10` · fix `b8167bbe576ef7d04325d97348a046f29c28e33f` <!-- L-bde8b079bc -->
+- **Confidence:** high <!-- L-bde8b079bc -->
+- **Date:** 2026-12-28 <!-- L-bde8b079bc -->
+covers() dropped a line of text still out of view after the page scroll, so an app shell whose main scrolls by itself passed although its lower text was never read. It now records the scrolling panel as unresolved. The same trap returns with each new read in this file: a bare continue or return on an element out of reach looks like a clean pass to the caller. <!-- L-bde8b079bc -->
