@@ -112,3 +112,36 @@ None.
 **Backlog candidates:** None.
 
 **For Phase 2:** 1. `gate.mjs` exports `openBrowser`, `openTab`, `hex`, `sleep`, `strayed`, `toUrl` and the page kit `__esqGate`, which now also has `lines()`; `oklch` is still private and apart.mjs's hue axis will need it exported. 2. `ui/SKILL.md` now says four layout reads and `?state=first-use`; the comparison page has a second link per direction. 3. Nothing brittle: the gate fixtures all kept their earlier failure counts.
+
+### Phase 2 — completed 2026-12-28
+
+**Plan committed at:** 9a6b06a
+
+**Commits:** 01a34ed, ee40ace, e9c2b1a
+
+**Verified:** e9c2b1a94d915decac76c19281fa8fecee24e108
+- `node plugin/skills/ui/references/apart.mjs 'tests/fixtures/ui-gate/takes.html#kraft' 'tests/fixtures/ui-gate/takes.html#kraft-blue'`
+- `node plugin/skills/ui/references/apart.mjs 'tests/fixtures/ui-gate/takes.html#kraft' 'tests/fixtures/ui-gate/takes.html#board' --today 'tests/fixtures/ui-gate/takes.html#kraft-blue'`
+- `./scripts/audit.sh`
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/worst-case.html --themes light`
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/clean.html --themes light`
+- `node --test 'tests/cli/ui-gate.test.mjs'`
+
+**What got built:** apart.mjs reads the first screen of two directions, and of today's, on ground, hue, typeface and composition, and names a pair that differs on fewer than two. /esq:ui runs it on the two picked takes before building and on the two finished centre screens, and a pair still close reaches the owner with its reason.
+
+**Verification:**
+- (auto) apart.mjs kraft / kraft-blue — exit 0, `close` true, `hue` the only axis that differs
+- (auto) apart.mjs kraft / board --today kraft-blue — exit 0, `close` false, `typeface` and `composition` differ, `departs` true
+- (auto) ./scripts/audit.sh — exit 0, clean, 7 checks (product)
+- Phase 1's three steps re-proved at the same commit: worst-case.html exit 0, 0 failures, the two `cut-text` signs; clean.html exit 0, 0 failures, no sign; ui-gate.test.mjs 26 pass
+- ui-apart.test.mjs (5 tests, named by the plan) — each seen red with the rule it guards removed
+- Extra, by hand: a gradient ground, a dark wrapper inside its section, a card grid, and a whole page as `--today` read as expected; a missing section exits 2. The landing-on-another-path refusal and `--session` reuse the gate's functions and were not run through apart.mjs
+
+**Surprises / decisions made during execution:** The same rendered face counts as one class even when it is an installed font, not only a downloaded one: it is what the captures show. It errs towards calling a pair close.
+- One small line above the headline, the page's own header and its navigation do not count in the composition: otherwise an eyebrow label added to a recolour would pass for a second difference.
+- Hue is unread when an image or gradient covers more of the first screen than any colour family, and ground is unread on an image or gradient.
+- The second read runs before the seven-item gate, so a correction is gated once.
+
+**Backlog candidates:** None.
+
+**For Phase 3:** Last phase. The first two-direction /esq:ui run after release is the real observation; it gates nothing.
