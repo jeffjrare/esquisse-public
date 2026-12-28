@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { classifyFold, classifyLayout, classifySigns, exitCode, parseArgs, reduce } from '../../plugin/skills/ui/references/gate.mjs';
 
@@ -142,4 +145,31 @@ test('the fold names the headline and the first filled action of the page itself
   const skipLink = control({ link: true, box: { top: -60, bottom: -12, left: 0, right: 120 } });
   assert.deepEqual(classifyFold({ headline: null, controls: [skipLink, control(), control({ box: low })] }), []);
   assert.equal(classifyFold({ headline: null, controls: [skipLink, control({ box: low })] }).length, 1);
+});
+
+test('a session file is read per host and per origin, and a refusal never echoes the secret it holds', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'esq-session-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'session.json');
+  const read = (content) => {
+    writeFileSync(file, content);
+    return parseArgs([PAGE, '--session', file]).session;
+  };
+  const cookie = { name: 'sid', value: 's3cret', domain: 'example.test', path: '/', expires: -1, httpOnly: true, secure: true, sameSite: 'Lax' };
+  const { cookies, storage } = read(JSON.stringify({
+    cookies: [cookie, { ...cookie, domain: '.example.test' }],
+    origins: [{ origin: PAGE, localStorage: [{ name: 'token', value: 's3cret' }] }],
+  }));
+  assert.deepEqual(cookies.map((c) => [c.value, c.url, c.domain, c.expires]), [['s3cret', PAGE, undefined, undefined], ['s3cret', undefined, '.example.test', undefined]]);
+  assert.deepEqual(storage, [{ origin: 'https://example.test', entries: [['token', 's3cret']] }]);
+
+  const refused = [
+    ['s3cret', /not JSON/],
+    [JSON.stringify({ token: 's3cret' }), /neither/],
+    [JSON.stringify({ cookies: [{ ...cookie, domain: 's3cret/' }] }), /cookies\[0\]\.domain/],
+    [JSON.stringify({ origins: [{ origin: PAGE, localStorage: [{ name: 's3cret', value: 1 }] }] }), /origins\[0\]\.localStorage\[0\]\.value/],
+  ];
+  for (const [content, field] of refused) {
+    assert.throws(() => read(content), (err) => field.test(err.message) && !err.message.includes('s3cret'));
+  }
 });

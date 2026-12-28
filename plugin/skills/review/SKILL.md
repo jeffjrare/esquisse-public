@@ -27,7 +27,7 @@ Read-only on code: no code changes, no fixes applied inline, and no plan-file ed
 <!-- announce-open:start -->
 Print this line first, before any tool call, then continue with the first call in the same response:
 
-> `/esq:review — adversarial review of what shipped. Bound: no subagents, no code changes, at most one corrective brief.`
+> `/esq:review — adversarial review of what shipped. Bound: no subagents, no code changes, at most one corrective brief, at most one start of the app when a built screen has no current read.`
 
 Stop at the bound and report what remains uncovered. Announce the resolved target after preflight.
 <!-- announce-open:end -->
@@ -102,7 +102,7 @@ Exclude impossible-case guards, a missing test that would not earn its place (`e
 
 Evidence proves a condition only if its passing result is recorded (`**Verified:**` or `**Manual verification:** confirmed …` with evidence), it covers that condition, and changes since its `verified.at` or confirming phase have not invalidated it. Use the git history already read. A test's existence is not proof. Investigate missing proof: read the path and run its covering `(auto)` step once. A still-unproven, machine-observable condition earns a 🟡 for missing verification.
 
-For UI, also read observations in the execution log's `**Verification:**` list. Open the recorded artifact links relative to that log, matching route, viewport, theme, starting data/action and observed commit to the condition under review. Reuse valid evidence; no fresh screenshot by default. A crop or DOM excerpt proves only what it shows; a dated, state-specific `user confirmed` observation remains valid without an image. An absent, unreadable, wrong-state or stale reference is a missing-proof diagnosis — recover the existing evidence or observe only the uncovered condition — never a visual defect. Report a visual defect only from a result actually observed to be wrong.
+For UI, also read observations in the execution log's `**Verification:**` list. Open the recorded artifact links relative to that log, matching route, viewport, theme, starting data/action and observed commit to the condition under review. Reuse valid evidence; no fresh screenshot by default, beyond the reads the UX & design pass owes. A crop or DOM excerpt proves only what it shows; a dated, state-specific `user confirmed` observation remains valid without an image. An absent, unreadable, wrong-state or stale reference is a missing-proof diagnosis — recover the existing evidence or observe only the uncovered condition — never a visual defect. Report a visual defect only from a result actually observed to be wrong.
 
 - **Satisfied:** report `answers`, naming the condition and implementation.
 - **Partial/wrong outcome:** raise the unmet condition at its severity and state what would satisfy it. Correct code solving the wrong problem is a failed change.
@@ -140,7 +140,26 @@ Then read the code in the repo now, not the plan's word for it. The places below
 
 **UX & design** (skip only if the diff renders nothing a person looks at) — `TaskUpdate`: `"Security"` `completed`, `"UX & design"` `in_progress`.
 
-A screen that works and is unusable is a defect no test reports:
+**Open with the built screens' reads, reusing what the build recorded.** They cover the screens whose rendering the diff under review can change. Decide per screen and per kind, gate read and pair image apart: one the execution log's `**Verification:**` holds stands while no path that can change what that screen renders has moved since its entry's commits (`git log --oneline <the entry's last commit>..HEAD -- <paths>`, all screens in one call). Open each standing pair image and look at it yourself. A missing pair never sends a standing gate read back for another run, nor the reverse, and with everything standing nothing is started.
+
+Only what is missing or stale runs:
+
+- **Load `${CLAUDE_SKILL_DIR}/../build/references/ui.md` first**, for its "Then look at it", "Screens behind sign-in" and "Then put the pick beside it" paragraphs alone: how both scripts are called and when a read counts. Its fixing, its rounds and its log entries are the build's, never yours.
+- **Start the app once,** from the recipe in the log's `For Phase N+1` notes, else the project's run skill: one attempt, on the local or test environment. An instance already serving this checkout is used, and left running.
+- **The gate:** `node "${CLAUDE_SKILL_DIR}/../ui/references/gate.mjs" <url>… --target <44|48>`, once over those screens and states, with the `--lift` of each sign the log records as lifted.
+- **The pair:** `node "${CLAUDE_SKILL_DIR}/../ui/references/pair.mjs" '<a|b>.html#<screen>' <url> --out <scratchpad>/<screen>-pair.png --width <w>`, once per such screen with a `**Direction source:**`. The image goes to the scratchpad, never into the repository.
+- **A signed-in screen** gets a fresh session from the recorded recipe and its test account, never the owner's login, in `<git-dir>/esq/review.session.json`, under every rule of that paragraph: private to its owner, never printed, the landed path and heading checked before a read counts. Signed-in screens go in one gate run with `--session`, the others in one without.
+- **Before the report, whatever happened,** remove the session file and stop every process you started, and only those.
+
+No browser, no recipe, a failed start, a sign-in that did not land or an exit 2 is one zone-3 line naming the screens not read and why: never a finding, never a stop, never a pass.
+
+**What a read makes a finding**, whether the log holds it or you ran it:
+
+- **A gate failure** → 🟢 naming the element, width and theme, or 🟡 when its repair needs a design. Its `verify:` is the gate on that address, written to run from any shell, after what starts the app: `node "$(dirname "$(command -v esq)")/../skills/review/../ui/references/gate.mjs" <url> --target <44|48>`; behind sign-in, add `--session <file>` and name the log entry holding the recipe, never a secret. Write its pass criterion after the command: the named failure (its id, element, width and theme) is absent from that theme's lists in the verdict. Never exit 0, since another failure on the page keeps exit 1; an exit 2 or an address that landed elsewhere is not a pass.
+- **An unexplained gap from the picked direction** (hierarchy, composition, type, colour; "drift" as `ui.md` defines it) → 🟢 when a token or a style closes it, 🟡 when the composition changes. It is not taste: the owner chose that direction. A gap the log keeps with a reason is answered; one it lists as left is a finding.
+- **A sign neither fixed nor lifted** → one zone-3 fact line, never a finding (`D-ui-gate-signs-never-fail`). An `unresolved` read is stated unverified there too.
+
+Then read the code of those screens. A screen that works and is unusable is a defect no test reports:
 
 - **A state that renders nothing or crashes** — empty, loading, error, partial: `return null` while loading, an unhandled rejection, a list with no empty state.
 - **An action with no feedback** — async or destructive with nothing changing on screen (double-submit, assumed failure); destructive with no confirmation and no undo is worse.
@@ -148,7 +167,7 @@ A screen that works and is unusable is a defect no test reports:
 - **Off the system** — a hardcoded color, spacing, radius or font size where the codebase has a token or component for it.
 - **Unreachable** — not keyboard-operable, lost or missing focus, a control with no accessible name, contrast under WCAG AA (text 4.5:1, large text and every control boundary, icon and focus indicator 3:1, in every theme; 2.1 and 2.2 share these floors), computed from the colours and never judged by eye, a touch target too small.
 
-Taste is not a finding — "the user cannot tell what happened" is.
+Taste is not a finding — "the user cannot tell what happened" is, and so is a gap from the direction the owner picked.
 
 **Quality, conventions & maintenance** — `TaskUpdate`: `"UX & design"` `completed`, `"Quality & conventions"` `in_progress`.
 
@@ -236,6 +255,7 @@ No introductory or restating paragraph between these lines. If you cannot name d
   ✖ security    1                     `file:line` — <untrusted input, mishandled how>
   ⚠ spec        2 features behind     `SPEC.md › <feature> › <rule>` → /esq:spec
   ✔ removals    4 modules             each accounted for in the inventory
+  ○ screens     3 read from the log · 1 read now · /billing not read — no test account
   ○ clean       edge cases · UX · quality — nothing that clears the bar
   ✔ strong      <one clause, omit unless genuinely remarkable>
   ○ decided for you
@@ -342,6 +362,6 @@ Specific ("`validateUser` in `src/auth.ts:42` doesn't handle an empty `email`", 
 
 - **No subagents** — one reader carrying the whole diff catches coupling that split readers each see half of; `/esq:converge` spawns this review, never the reverse.
 - No code changes, no code commits, no inline fixes — triage only; `/esq:fix` applies the 🟢.
-- Reuse recorded test results. Run code only for the covering `(auto)` verification needed to investigate missing outcome proof; no general test campaign.
+- Reuse recorded test results. Run code only for the covering `(auto)` verification needed to investigate missing outcome proof, and for the built screens' missing or stale reads (UX & design); no general test campaign.
 - Leave task-by-task plan adherence to `/esq:check`.
 - Output the review in chat; the corrective brief is a condensed, actionable subset of it, not a replacement.
