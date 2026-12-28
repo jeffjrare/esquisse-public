@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Built: the orders screen, drifted</title>
+<style>
+:root { color-scheme: light; --ground: #e4ecf4; --panel: #fffdf7; --ink: #26231b; --quiet: #575143; --line: #857c68; --accent: #1f5f4a; --on: #fffdf7; }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --ground: #131b26; --panel: #28251e; --ink: #f0ebde; --quiet: #c3bba8; --line: #8f8672; --accent: #8fd3b8; --on: #14211c; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 Georgia, serif; }
+main { padding: 24px; }
+h1 { margin: 0 0 16px; font-size: 22px; line-height: 1.2; }
+ul { margin: 24px 0 0; padding: 0; list-style: none; }
+li { margin: 0 0 12px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.quiet { display: block; color: var(--quiet); }
+button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on); font: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Today’s orders</h1>
+  <ul>
+    <li>Rye, 12 loaves<span class="quiet">Ready at seven</span></li>
+    <li>Brioche, 40 pieces<span class="quiet">Ready at eight</span></li>
+    <li>Seeded, 6 loaves<span class="quiet">Ready at nine</span></li>
+  </ul>
+  <button type="button">Add an order</button>
+</main>
+</body>
+</html>

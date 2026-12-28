@@ -110,7 +110,7 @@ function oklch([r, g, b]) {
   const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
   return { c: Math.hypot(a, bb), h: ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360 }
 }
-const hex = (c) => '#' + c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')
+export const hex = (c) => '#' + c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')
 const coloured = (c, alpha) => c[3] >= alpha && oklch(c).c >= COLOURED
 
 const EMOJI = '(?:(?![©®™])\\p{Extended_Pictographic}[\\uFE0F\\p{Emoji_Modifier}]*(?:\\u200D\\p{Extended_Pictographic}[\\uFE0F\\p{Emoji_Modifier}]*)*)'
@@ -958,11 +958,11 @@ function pageKit() {
 
   const finePointer = () => matchMedia('(hover: hover)').matches && matchMedia('(pointer: fine)').matches
 
-  window.__esqGate = { tag, snap, markAncestors, targets, hscroll, textContrast, nonText, marks, controls, fold, hidden, images, covers, spatialMotion, finePointer }
+  window.__esqGate = { rgba, visible, label, ground, fillOf, gradientsOf, tag, snap, markAncestors, targets, hscroll, textContrast, nonText, marks, controls, fold, hidden, images, covers, spatialMotion, finePointer }
   return true
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2))
