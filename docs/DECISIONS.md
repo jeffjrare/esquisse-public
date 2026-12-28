@@ -5,6 +5,7 @@
 
 | # | Date | Scope | Topic | Décision | Statut |
 |---|------|-------|-------|----------|--------|
+| D-directions-are-set-apart-by-a-sign | 2026-12-28 | arch | ui | apart.mjs, beside gate.mjs and sharing its browser code, reads four axes of two first screens (ground, hue, typeface class, composition), names a pair differing on fewer than two, answers null when an unread axis decides, and with --today says whether at least one direction departs from the current screen. | Active |
 | D-a-built-screen-is-paired-with-its-pick | 2026-12-28 | arch | ui | pair.mjs, beside gate.mjs and sharing its browser code, writes one side-by-side image of the picked section and the built screen and prints their values without a verdict on likeness; the model fixes drift in at most two rounds that spend no repair edit and never fail the phase, and both scripts reach signed-in screens through a --session file in Playwright's storage-state shape, from a test account, kept under the git dir and removed after the walk. | Active |
 | D-ui-gate-signs-never-fail | 2026-12-28 | arch | ui | gate.mjs returns measurements from the page, classifies them in pure Node functions, and one reducer puts each finding in failures (exit 1: the floor, broken images, covered text, horizontal scroll at 320–1920 px) or in signs (never the exit code: ten generic defaults, fold, wrapped label, hidden at rest), a sign being lifted for a run by --lift <id>=<reason> and kept visible under lifted. | Active |
 | D-advance-settles-findings-once | 2026-12-25 | arch | skills | Between the last unit and the closing round, one worker fixes the small rows the run filed, one `/esq:roadmap place` run enters the rest in `Next`, and a choice is asked in the closing round; a defect the pass files is placed, never worked | Active |
@@ -6354,3 +6355,18 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** Gained: the owner sees the pick beside the result, and kept gaps reach them at landing with an undo. Accepted: the model can keep a gap for a weak reason; the reason is written and review reads it again.
 **Conséquences:** A caller never turns the pair into a gate. A new read that cannot open its screen names itself unread, a login page included.
 **Alternatives rejetées:** Pixel difference (font rendering alone differs by 2–3%); prose only (re-derived on every run); attaching to the walk's own browser (common drivers expose no DevTools address, and the gate's resizing and reloads would disturb the page).
+
+## D-directions-are-set-apart-by-a-sign — Two directions are read for likeness by a script, as a sign and against committed sources
+
+**Scope:** arch
+**Topic:** ui
+**Date:** 2026-12-28
+**Statut:** Active
+**Fondement:** mandate — CLAUDE.md § What esq is for, 1 (never block) and 3 (deterministic where it can be); B-256
+
+**Contexte:** The rule that two directions must differ was judged only by the model that drew them, and nothing compared them with today's screen.
+**Décision:** apart.mjs, beside gate.mjs and sharing its browser code, reads four axes of two first screens (ground, hue, typeface class, composition), names a pair differing on fewer than two, answers null when an unread axis decides, and with --today says whether at least one direction departs from the current screen.
+**Raison:** Likeness on measured axes is settled by a script; whether the difference is worth choosing between stays judgment. Only one direction owes a departure, because requiring it of both would push a second slice of an app away from its own look.
+**Tradeoff:** Gained: a recoloured twin is caught before it is built. Accepted: coarse axes, and a close pair can be kept with a written reason.
+**Conséquences:** No caller turns the result into a stop. Past directions are read from their committed .ui/ sources; no fingerprint log is kept.
+**Alternatives rejetées:** A per-project fingerprint log (a second copy of the committed sources); a mode of gate.mjs (it judges each address alone); fingerprints declared by the author (they can misdescribe what rendered).
