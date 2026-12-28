@@ -2,7 +2,7 @@
 // gate.mjs — the driver reads of /esq:ui's seven-item gate, written once so no run re-derives them.
 //
 //   node gate.mjs <file-or-url>... [--target 44|48] [--widths 320,390,768,1280,1920] [--themes light,dark] [--chrome <path>]
-//                 [--lift <sign-id>=<reason>]...
+//                 [--session <file>] [--lift <sign-id>=<reason>]...
 //
 // Reads, per URL and per theme (emulated `prefers-color-scheme`): body text contrast (item 1), a visible focus
 // state (2), target size at every width (3), the layout (4: horizontal scroll at 400 px and at every width, images
@@ -16,8 +16,12 @@
 // makes a screen read as machine-made or buries its content: reported by element, never failing the run. `--lift` moves one sign kept on
 // purpose to `lifted`, with its reason and its evidence.
 //
+// `--session` opens the pages signed in: Playwright's storage-state shape (`cookies`, `origins[].localStorage`;
+// playwright.dev/docs/auth). Its values are credentials and are never printed. Every page's `heading` is printed, and
+// an address that settled on another path is `unresolved`: what was read is then that other page.
+//
 // Exit 0: no failure. Exit 1: at least one failure. Exit 2: the gate could not run (no Chrome found, a page that
-// would not load, a lift it refuses) — the caller states those items unchecked, never passed.
+// would not load, a lift or a session file it refuses) — the caller states those items unchecked, never passed.
 //
 // Dependency-free: Node built-ins plus the global WebSocket (Node ≥ 22), speaking the DevTools protocol to a
 // headless Chrome it launches itself. A fine pointer is forced at launch (`--blink-settings`), because headless
@@ -25,7 +29,7 @@
 // Chrome 143–151).
 
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -272,18 +276,19 @@ function capById(entries) {
 }
 
 export function parseArgs(argv) {
-  const opts = { urls: [], target: 44, widths: [320, 390, 768, 1280, 1920], themes: ['light', 'dark'], chrome: null, lifts: {} }
+  const opts = { urls: [], target: 44, widths: [320, 390, 768, 1280, 1920], themes: ['light', 'dark'], chrome: null, session: null, lifts: {} }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--target') opts.target = Number(argv[++i])
     else if (a === '--widths') opts.widths = argv[++i].split(',').map(Number)
     else if (a === '--themes') opts.themes = argv[++i].split(',')
     else if (a === '--chrome') opts.chrome = argv[++i]
+    else if (a === '--session') opts.session = readSession(argv[++i])
     else if (a === '--lift') { const [id, reason] = parseLift(argv[++i]); opts.lifts[id] = reason }
     else if (a.startsWith('--')) throw new Error(`unknown option ${a}`)
     else opts.urls.push(toUrl(a))
   }
-  if (!opts.urls.length) throw new Error('usage: gate.mjs <file-or-url>... [--target 44|48] [--widths 320,390,768,1280,1920] [--themes light,dark] [--chrome <path>] [--lift <sign-id>=<reason>]...')
+  if (!opts.urls.length) throw new Error('usage: gate.mjs <file-or-url>... [--target 44|48] [--widths 320,390,768,1280,1920] [--themes light,dark] [--chrome <path>] [--session <file>] [--lift <sign-id>=<reason>]...')
   if (![44, 48].includes(opts.target)) throw new Error('--target is 44 or 48')
   if (opts.widths.some((w) => !(w > 0))) throw new Error('--widths takes positive integers')
   if (opts.themes.some((t) => !['light', 'dark'].includes(t))) throw new Error('--themes takes light and/or dark')
@@ -298,6 +303,67 @@ export function toUrl(arg) {
   const abs = isAbsolute(path) ? path : resolve(process.cwd(), path)
   if (!existsSync(abs)) throw new Error(`no such file: ${abs}`)
   return pathToFileURL(abs).href + rest
+}
+
+// A storage-state file → the cookies as DevTools takes them, and the localStorage entries per origin. A refusal names
+// the field, never what it holds: the parser's own message would quote the file.
+export function readSession(file) {
+  const refuse = (why) => { throw new Error(`--session: ${why}`) }
+  let raw
+  try { raw = readFileSync(file, 'utf8') } catch (err) { refuse(`the file cannot be read (${err.code})`) }
+  let state
+  try { state = JSON.parse(raw) } catch { refuse('the file is not JSON') }
+  if (!state?.cookies && !state?.origins) refuse('the file has neither `cookies` nor `origins`')
+  const list = (value, field) => (value === undefined ? [] : Array.isArray(value) ? value : refuse(`${field} is not a list`))
+  const need = (ok, field, what) => { if (!ok) refuse(`${field} is not ${what}`) }
+  const text = (value, field) => need(typeof value === 'string', field, 'a string')
+
+  const cookies = list(state.cookies, 'cookies').map((c, i) => {
+    const at = `cookies[${i}]`
+    text(c?.name, `${at}.name`)
+    text(c.value, `${at}.value`)
+    need(typeof c.domain === 'string' && /^(\.?[^\s/:?#@\\]+|\[[0-9a-f:]+\])$/i.test(c.domain), `${at}.domain`, 'a host name')
+    const path = c.path ?? '/'
+    need(typeof path === 'string' && path.startsWith('/'), `${at}.path`, 'a path')
+    need(c.expires === undefined || typeof c.expires === 'number', `${at}.expires`, 'a number')
+    need(c.sameSite === undefined || ['Strict', 'Lax', 'None'].includes(c.sameSite), `${at}.sameSite`, 'Strict, Lax or None')
+    return {
+      name: c.name, value: c.value, path, secure: c.secure === true, httpOnly: c.httpOnly === true,
+      // Without a leading dot the cookie is its host's alone; DevTools would widen a `domain` to the subdomains.
+      ...(c.domain.startsWith('.') ? { domain: c.domain } : { url: `${c.secure === true ? 'https' : 'http'}://${c.domain}${path}` }),
+      ...(c.expires > 0 && { expires: c.expires }),
+      ...(c.sameSite && { sameSite: c.sameSite }),
+      // A Secure cookie is also sent to http://localhost, whatever scheme it is set from here.
+      sourceScheme: 'Unset', sourcePort: -1,
+    }
+  })
+  const storage = list(state.origins, 'origins').map((o, i) => {
+    const at = `origins[${i}]`
+    need(typeof o?.origin === 'string' && /^https?:/.test(o.origin) && URL.canParse(o.origin), `${at}.origin`, 'an http(s) origin')
+    const entries = list(o.localStorage, `${at}.localStorage`).map((e, j) => {
+      text(e?.name, `${at}.localStorage[${j}].name`)
+      text(e.value, `${at}.localStorage[${j}].value`)
+      return [e.name, e.value]
+    })
+    return { origin: new URL(o.origin).origin, entries }
+  })
+  return { cookies, storage }
+}
+
+// Which screen an address names: its path, and the route a hash router keeps after `#/`.
+function routeOf(address) {
+  const { pathname, hash } = new URL(address)
+  const route = /^#!?\//.test(hash) ? hash.split('?')[0].replace(/\/+$/, '') : ''
+  return (pathname.replace(/\/+$/, '') || '/') + (/^#!?$/.test(route) ? '' : route)
+}
+
+// Null when the page is the one asked for, else the two addresses, with their origins only when those differ.
+export function strayed(asked, landed) {
+  const from = routeOf(asked)
+  const to = routeOf(landed)
+  const [a, b] = [new URL(asked), new URL(landed)]
+  if (a.protocol !== b.protocol || a.host !== b.host) return { asked: `${a.protocol}//${a.host}${from}`, landed: `${b.protocol}//${b.host}${to}` }
+  return from === to ? null : { asked: from, landed: to }
 }
 
 function findChrome(flag) {
@@ -407,14 +473,22 @@ class Cdp {
   close() { try { this.ws.close() } catch {} }
 }
 
-// One headless Chrome with its DevTools client. `close` leaves no process and no profile behind.
-export async function openBrowser(flag) {
+// One headless Chrome with its DevTools client, signed in when a session is given. `close` leaves no process and no
+// profile behind.
+export async function openBrowser(flag, session = null) {
   const chrome = findChrome(flag)
   if (!chrome) throw new Error('no Chrome or Chromium found (set CHROME_PATH or pass --chrome)')
   const { ws, cleanup } = await launch(chrome)
   const cdp = new Cdp(ws)
   const close = () => { cdp.close(); return cleanup() }
-  try { await cdp.open() } catch (err) { await close(); throw err }
+  try {
+    await cdp.open()
+    // Once per browser and not per page: a token the app renews on the way must not be put back to the old one.
+    for (const [i, cookie] of (session?.cookies || []).entries()) {
+      await cdp.send('Storage.setCookies', { cookies: [cookie] }).catch(() => { throw new Error(`--session: Chrome refused cookies[${i}]`) })
+    }
+    cdp.storage = session?.storage || []
+  } catch (err) { await close(); throw err }
   return { cdp, chrome, close }
 }
 
@@ -444,6 +518,11 @@ export async function openTab(cdp, url, theme) {
   }
   const close = () => cdp.send('Target.closeTarget', { targetId }).catch(() => {})
   await Promise.all([s('Page.enable'), s('Runtime.enable')])
+  for (const { origin, entries } of cdp.storage) {
+    // In a world of its own, so no page can read the entries of another origin. A key the app has written since stays.
+    const source = `if (location.origin === ${JSON.stringify(origin)}) try { for (const [k, v] of ${JSON.stringify(entries)}) if (localStorage.getItem(k) === null) localStorage.setItem(k, v) } catch {}`
+    await s('Page.addScriptToEvaluateOnNewDocument', { source, worldName: 'esq-session' })
+  }
   return { s, evaluate, media, viewport, load, close }
 }
 
@@ -748,6 +827,8 @@ function pageKit() {
   }
 
   const boxOf = (n) => { const r = n.getBoundingClientRect(); return { top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), left: Math.round(r.left) } }
+  // Where the page is now and what it calls itself: a login form can answer at the address asked.
+  const arrived = (root = document) => ({ landed: location.href, heading: [...root.querySelectorAll(HEADING)].find(visible)?.textContent.trim().replace(/\s+/g, ' ').slice(0, 80) ?? null })
   const headline = () => { const n = [...document.querySelectorAll('h1')].find(visible); return n ? { key: keyOf(n), label: label(n), box: boxOf(n) } : null }
   // Buttons, tabs and links, in document order.
   function controls() {
@@ -958,7 +1039,7 @@ function pageKit() {
 
   const finePointer = () => matchMedia('(hover: hover)').matches && matchMedia('(pointer: fine)').matches
 
-  window.__esqGate = { rgba, visible, label, ground, fillOf, gradientsOf, tag, snap, markAncestors, targets, hscroll, textContrast, nonText, marks, controls, fold, hidden, images, covers, spatialMotion, finePointer }
+  window.__esqGate = { rgba, visible, label, ground, fillOf, gradientsOf, tag, snap, markAncestors, targets, hscroll, textContrast, nonText, marks, controls, fold, hidden, images, covers, spatialMotion, finePointer, arrived }
   return true
 }
 
@@ -966,7 +1047,7 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2))
-  const { cdp, chrome, close } = await openBrowser(opts.chrome)
+  const { cdp, chrome, close } = await openBrowser(opts.chrome, opts.session)
   try {
     const files = []
     const findings = []
@@ -1010,6 +1091,7 @@ async function gateOne(cdp, url, theme, opts) {
     await load()
 
     const result = {
+      heading: null,
       finePointer: await evaluate('__esqGate.finePointer()'),
       checked: { controls: 0, textRuns: 0 },
       text: [], focus: [], targets: [], hscroll400: 0, hscroll: [], 'broken-image': [], 'covered-text': [], reducedMotion: [], states: [], nonText: [], names: [], unresolved: [],
@@ -1025,6 +1107,13 @@ async function gateOne(cdp, url, theme, opts) {
         if (!layoutFails.has(at)) layoutFails.set(at, { ...f, widths: [] })
         layoutFails.get(at).widths.push(width)
       }
+    }
+    // Asked after the reads, so a page that redirects late is caught too.
+    const arrive = async (width) => {
+      const { landed, heading } = await evaluate('__esqGate.arrived()')
+      const other = strayed(url, landed)
+      if (other) signs.push({ id: 'address', element: other.asked, value: `landed on ${other.landed}`, unresolved: true, url, theme, width })
+      return heading
     }
     const checkedSigs = new Set()
     const nonTextSeen = new Set()
@@ -1115,6 +1204,7 @@ async function gateOne(cdp, url, theme, opts) {
       // Last at this width, because both scroll the page, and a scroll can start what the reads above must see at rest.
       const images = await evaluate('__esqGate.images()')
       file(classifyLayout({ images, covers: await evaluate('__esqGate.covers()') }), width)
+      result.heading = await arrive(width)
     }
     for (const f of layoutFails.values()) result[f.id].push(`${f.element}: ${f.value} @${f.widths.join(',')}`)
 
@@ -1131,6 +1221,7 @@ async function gateOne(cdp, url, theme, opts) {
     await load()
     await sleep(600)
     result.reducedMotion = (await evaluate('__esqGate.spatialMotion()')).map((m) => `${m} @${opts.widths[0]}`)
+    await arrive(opts.widths[0])
     await media(false)
 
     const findings = FAILURES.flatMap((id) => (Array.isArray(result[id]) ? result[id] : result[id] > 0 ? [`${result[id]} px`] : [])

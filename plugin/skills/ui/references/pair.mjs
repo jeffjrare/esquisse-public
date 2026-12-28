@@ -2,12 +2,13 @@
 // pair.mjs — the picked direction beside the built screen, in one image.
 //
 //   node pair.mjs <direction.html>#<screen> <built file-or-url> --out <image.png>
-//                 [--width 390] [--themes light,dark] [--chrome <path>]
+//                 [--width 390] [--themes light,dark] [--chrome <path>] [--session <file>]
 //
 // Left, the direction's `<section id="<screen>">` alone, whether its file stacks the sections or shows the one its hash
 // names; right, the built page. Same width, first theme given, each side cut at MAX_HEIGHT with the cut named.
 //
-// Prints one JSON object: the image, the address each side landed on, and per theme the values an eye misreads in a
+// `--session` opens the built page signed in, as gate.mjs does, and a built page that settled on another path than the
+// one asked is `unresolved`. Prints one JSON object: the image, the address and first heading of each side, and per theme the values an eye misreads in a
 // picture, with `differs` naming the kinds that do not match. It never judges likeness: different data and the
 // project's own tokens differ too, and the reader decides which difference is drift.
 //
@@ -16,13 +17,13 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { hex, openBrowser, openTab, sleep, toUrl } from './gate.mjs'
+import { hex, openBrowser, openTab, readSession, sleep, strayed, toUrl } from './gate.mjs'
 
 const MAX_HEIGHT = 2700
-const USAGE = 'usage: pair.mjs <direction.html>#<screen> <built file-or-url> --out <image.png> [--width 390] [--themes light,dark] [--chrome <path>]'
+const USAGE = 'usage: pair.mjs <direction.html>#<screen> <built file-or-url> --out <image.png> [--width 390] [--themes light,dark] [--chrome <path>] [--session <file>]'
 
 function parseArgs(argv) {
-  const opts = { width: 390, themes: ['light', 'dark'], out: null, chrome: null }
+  const opts = { width: 390, themes: ['light', 'dark'], out: null, chrome: null, session: null }
   const urls = []
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -30,6 +31,7 @@ function parseArgs(argv) {
     else if (a === '--width') opts.width = Number(argv[++i])
     else if (a === '--themes') opts.themes = (argv[++i] || '').split(',')
     else if (a === '--chrome') opts.chrome = argv[++i]
+    else if (a === '--session') opts.session = readSession(argv[++i])
     else if (a.startsWith('--')) throw new Error(`unknown option ${a}`)
     else urls.push(toUrl(a))
   }
@@ -93,7 +95,7 @@ async function readScreen(id) {
   // An app shell scrolls inside its own panel, so the picture stops where the panel does.
   const panels = [...root.querySelectorAll('*')].filter((n) => /auto|scroll/.test(getComputedStyle(n).overflowY) && n.clientHeight >= innerHeight / 2 && n.scrollHeight > n.clientHeight + 1)
     .map((n) => `${kit.label(n)} scrolls inside itself: ${n.scrollHeight - n.clientHeight} px of it are not in the image`)
-  return { landed: location.href, box, families: [...families], sizes: [...sizes], grounds, controls, radii: [...radii], inks: [...inks], panels }
+  return { ...kit.arrived(root), box, families: [...families], sizes: [...sizes], grounds, controls, radii: [...radii], inks: [...inks], panels }
 }
 
 const KINDS = ['fontFamilies', 'fontSizes', 'grounds', 'controls', 'radii']
@@ -117,7 +119,7 @@ async function readSide(cdp, url, id, theme, width, capture) {
     const r = await tab.evaluate(`(${readScreen.toString()})(${JSON.stringify(id)})`)
     if (r.missing) throw new Error(`no section with id "${id}" in ${url}`)
     if (!(r.box.width >= 1 && r.box.height >= 1)) throw new Error(`${id === null ? 'the built page' : `section "${id}"`} renders at zero size in ${url}`)
-    const side = { landed: r.landed, values: valuesOf(r), inks: r.inks, panels: r.panels, height: Math.ceil(r.box.height) }
+    const side = { landed: r.landed, heading: r.heading, values: valuesOf(r), inks: r.inks, panels: r.panels, height: Math.ceil(r.box.height) }
     if (capture) {
       side.shown = Math.min(side.height, MAX_HEIGHT)
       const { data } = await tab.s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: r.box.x, y: r.box.y, width, height: side.shown, scale: 1 } })
@@ -156,7 +158,7 @@ async function compose(sides, width) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2))
-  const { cdp, chrome, close } = await openBrowser(opts.chrome)
+  const { cdp, chrome, close } = await openBrowser(opts.chrome, opts.session)
   try {
     const reads = {}
     for (const theme of opts.themes) {
@@ -180,6 +182,10 @@ async function main() {
         follows[side] = false
         unresolved.push(`${side}: renders the same in ${opts.themes.join(' and ')}, so it does not follow prefers-color-scheme; find the theme it shows and pass that one alone to --themes`)
       }
+    }
+    for (const t of opts.themes) {
+      const other = strayed(opts.built, reads[t].built.landed)
+      if (other) unresolved.push(`built, ${t}: ${other.asked} landed on ${other.landed}`)
     }
     const cut = {}
     for (const side of ['picked', 'built']) {
@@ -207,6 +213,7 @@ async function main() {
       theme,
       cut,
       landed: { picked: first.picked.landed, built: first.built.landed },
+      headings: { picked: first.picked.heading, built: first.built.heading },
       unresolved,
       themes: Object.fromEntries(opts.themes.map((t) => {
         const { picked, built } = reads[t]
