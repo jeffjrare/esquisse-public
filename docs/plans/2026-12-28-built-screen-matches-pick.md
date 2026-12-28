@@ -106,3 +106,34 @@ None.
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-28
+
+**Plan committed at:** 793f2ad
+
+**Commits:** 5d14f40, 921806d, f7cda68
+
+**Verified:** f7cda686a8e5b32e314f16c88f970c36a08d2115
+- `node plugin/skills/ui/references/pair.mjs 'tests/fixtures/ui-gate/direction.html#orders' tests/fixtures/ui-gate/built.html --out "${TMPDIR:-/tmp}/esq-pair-orders.png"`
+- `node plugin/skills/ui/references/pair.mjs 'tests/fixtures/ui-gate/direction.html#no-such-screen' tests/fixtures/ui-gate/built.html --out "${TMPDIR:-/tmp}/esq-pair-none.png"`
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/clean.html --themes light`
+
+**What got built:** pair.mjs writes one image of a picked direction's section beside the built page and prints the values that differ; the build walk now runs it on public screens, corrects unexplained drift in two rounds at most and records what it kept. gate.mjs shares its browser code and leaves no Chrome profile behind.
+
+**Verification:**
+- (auto) pair.mjs on direction.html#orders and built.html — PASS: exit 0, image named, `differs` lists fontSizes and grounds in light and in dark
+- (auto) pair.mjs on #no-such-screen — PASS: exit 2, names the missing section, no image written
+- (auto) gate.mjs clean.html --themes light — PASS: exit 0, "failures": 0
+- (manual) [repository checkout, right after the first pair command] PASS, observed 2026-12-28 at f7cda68 by opening the image with the file reader: the `orders` section alone on the left, the built page on the right, both labelled 390 px and light, same scale, the action moved under the list and the ground changed from cream to blue. [Pair image](2026-12-28-built-screen-matches-pick.assets/orders-pair.png)
+- Beyond the plan's steps: tests/cli/ui-gate.test.mjs 24 pass; the gate's output on its five fixtures is byte-identical before and after the refactor (none of them has a non-text or reduced-motion failure; a scratch page showed both now name their width); seven gate and pair runs left no esq-gate-* directory. scripts/audit.sh was not run: it is the last phase's step.
+
+**Surprises / decisions made during execution:** - pair.mjs also names, in `unresolved`, a panel that scrolls inside itself (an app shell), because the image stops where the panel does (L-bde8b079bc).
+- A side that does not follow prefers-color-scheme is labelled `theme unknown` in the image, not with the theme asked for.
+- A Chrome that cannot be spawned now exits 2 with its cause; it used to crash the gate with an uncaught error.
+- The README row for /esq:build still holds and was not changed.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** 1. Both scripts open pages through `openBrowser` and `openTab` in gate.mjs: `openTab`'s `load` is the one place to set cookies and localStorage before navigation.
+2. The guide's `Did it build what you picked?` paragraph (docs/guide/commands.md) says a screen behind sign-in is not compared yet, and build/references/ui.md limits the pair to screens reached without signing in: Phase 2 rewrites both.
+3. pair.mjs runs main() on import, unlike gate.mjs: put anything a unit test must import in gate.mjs.
