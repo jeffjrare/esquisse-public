@@ -138,4 +138,5 @@ test('the fold names the headline and the first filled action of the page itself
   assert.deepEqual(classifyFold({ headline, controls: [control({ inChrome: true }), control({ filled: false }), control({ box: low })] }).map((f) => f.element), [headline.label, 'button "Start"']);
   const skipLink = control({ link: true, box: { top: -60, bottom: -12, left: 0, right: 120 } });
   assert.deepEqual(classifyFold({ headline: null, controls: [skipLink, control(), control({ box: low })] }), []);
+  assert.equal(classifyFold({ headline: null, controls: [skipLink, control({ box: low })] }).length, 1);
 });
