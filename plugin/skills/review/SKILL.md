@@ -161,7 +161,7 @@ No browser, no recipe, a failed start, a sign-in that did not land or an exit 2 
 
 Then read the code of those screens. A screen that works and is unusable is a defect no test reports:
 
-- **A state that renders nothing or crashes** — empty, loading, error, partial: `return null` while loading, an unhandled rejection, a list with no empty state.
+- **A state that renders nothing or crashes** — first use, empty, loading, error, partial: `return null` while loading, an unhandled rejection, a list with no empty state, a screen a new account reaches before it holds anything that neither says what will appear there nor offers the action that starts it. One empty state serving both is no finding when the log says the app cannot tell a new account apart.
 - **An action with no feedback** — async or destructive with nothing changing on screen (double-submit, assumed failure); destructive with no confirmation and no undo is worse.
 - **An error the user can't act on** — swallowed, console-only, or a raw exception; what went wrong and what to do next must be on screen.
 - **Off the system** — a hardcoded color, spacing, radius or font size where the codebase has a token or component for it.

@@ -10,8 +10,8 @@
 // non-text contrast of control boundaries and icons (7b), and accessible names (7c); then, at every width, the
 // signs (`SIGNS` below): the ten of esq:visual-craft § The generic defaults a script can settle, a label on two lines,
 // text hidden at rest, and text its own box cuts or lets out, plus the headline and primary action below the fold at
-// 1280 × 800. Item 5 (the empty, loading
-// and error states are rendered) is the caller's: pass each state as its own URL (`a.html?state=empty`).
+// 1280 × 800. Item 5 (the first-use, empty, loading and error states are rendered) is the caller's: pass each state as
+// its own URL (`a.html?state=empty`).
 //
 // Prints one JSON object. `failures` counts the floor's defects and alone decides the exit code. `signs` names what
 // makes a screen read as machine-made or buries its content: reported by element, never failing the run. `--lift` moves one sign kept on
@@ -1178,7 +1178,7 @@ async function main() {
       target: opts.target,
       widths: opts.widths,
       chrome,
-      notRead: 'item 5 (empty, loading and error states rendered): pass each state as its own URL',
+      notRead: 'item 5 (first-use, empty, loading and error states rendered): pass each state as its own URL',
       files,
     }
     process.stdout.write(JSON.stringify(out, null, 1) + '\n')

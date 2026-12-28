@@ -7,7 +7,9 @@ Applies to any task that renders something a person looks at. The plan named the
 
 **Reuse before you invent.** Before writing a component, find what this codebase already has — the design tokens or theme file, the component library, the closest existing screen. Match its spacing scale, its type scale, its color roles, its interaction patterns. A hardcoded hex, px, or radius where a token exists is a defect, not a shortcut; it's how a design system dies one component at a time. If nothing fits and you must introduce a value, say so in the execution log's Surprises.
 
-**Ship every state the plan named** — empty, loading, error, success — in the same commit as the happy path. They are not follow-up work. A screen that renders `null` while loading and throws on error is not the task done.
+**Ship every state the plan named** — first use, empty, loading, error, success — in the same commit as the happy path. They are not follow-up work. A screen that renders `null` while loading and throws on error is not the task done.
+
+**First use is its own state, and a screen whose plan forgot it still gets it** when a new account can reach that screen before it holds anything. It says what will appear here and what that does for the person, in the product's own words, and offers the one action that starts it. It is not the filtered-to-nothing state, not the state after the last item is deleted, and not a tour. Tell it from the others by a fact the app holds (nothing was ever created here), never by an empty list alone; an app that holds no such fact shows one empty state that serves both, and the log says so. A screen a new account cannot reach empty (settings, a landing page) owes none, said in one line.
 
 **Nothing silent.** Every async or destructive action gets immediate feedback and a way back: disabled-with-reason rather than dead, an error the user can act on rather than a console log, a confirmation or an undo before anything is destroyed.
 
