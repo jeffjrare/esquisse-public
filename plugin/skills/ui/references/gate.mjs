@@ -96,7 +96,7 @@ export function reduce(findings, lifts = {}) {
 const MAX_FONT_SIZES = 6
 const CAPS_MAX_PX = 15
 const CAPS_TRACKING_EM = 0.03
-const COLOURED = 0.05 // oklch chroma below which a paint reads as a neutral
+export const COLOURED = 0.05 // oklch chroma below which a paint reads as a neutral
 const FAINT = 0.2 // alpha below which a stop or a stripe is a tint, not a colour
 const GLOW_ALPHA = 0.1
 const GLOW_BLUR_PX = 6
@@ -107,14 +107,15 @@ const STRIPE_PX = 2
 const CARD_MIN = { w: 120, h: 64 } // smaller is a chip, a field or a button
 const CARD_ROW = 3
 
-function oklch([r, g, b]) {
+export function oklch([r, g, b]) {
   const [R, G, B] = [r, g, b].map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 })
   const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B)
   const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B)
   const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B)
   const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
   const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
-  return { c: Math.hypot(a, bb), h: ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360 }
+  const lightness = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
+  return { l: lightness, c: Math.hypot(a, bb), h: ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360 }
 }
 export const hex = (c) => '#' + c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')
 const coloured = (c, alpha) => c[3] >= alpha && oklch(c).c >= COLOURED

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Takes: one, the same recoloured, and one that is another idea</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 Georgia, serif; }
+section { min-height: 700px; padding: 24px; background: var(--ground); color: var(--ink); }
+h1 { margin: 0 0 16px; font-size: 36px; line-height: 1.2; }
+ul { margin: 24px 0 0; padding: 0; list-style: none; }
+li { margin: 0 0 12px; padding: 16px; border: 1px solid var(--accent); background: var(--panel); }
+button { min-height: 48px; padding: 0 24px; border: 0; background: var(--accent); color: #fff; font: inherit; }
+#kraft { --ground: #f3ead9; --panel: #fbf6ec; --ink: #33271a; --accent: #8a4b1c; }
+#kraft-blue { --ground: #e4ecf5; --panel: #f3f7fb; --ink: #1a2533; --accent: #1c5a8a; }
+#board { --ground: #f3ead9; --panel: #fbf6ec; --ink: #33271a; --accent: #8a4b1c; font-family: Arial, sans-serif; text-align: center; }
+#board ul { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 24px; }
+#board li { margin: 0; min-height: 120px; }
+</style>
+</head>
+<body>
+<section id="kraft">
+  <h1>Today’s orders</h1>
+  <p>Three to bake before nine.</p>
+  <button type="button">Add an order</button>
+  <ul><li>Rye, 12 loaves</li><li>Brioche, 40 pieces</li><li>Seeded, 6 loaves</li></ul>
+</section>
+<!-- The same take in another colour. -->
+<section id="kraft-blue">
+  <h1>Today’s orders</h1>
+  <p>Three to bake before nine.</p>
+  <button type="button">Add an order</button>
+  <ul><li>Rye, 12 loaves</li><li>Brioche, 40 pieces</li><li>Seeded, 6 loaves</li></ul>
+</section>
+<!-- The orders lead, two across, and the headline follows in another face. -->
+<section id="board">
+  <ul><li>Rye, 12 loaves</li><li>Brioche, 40 pieces</li><li>Seeded, 6 loaves</li><li>Focaccia, 8 trays</li></ul>
+  <h1>Today’s orders</h1>
+  <p>Four to bake before nine.</p>
+  <button type="button">Add an order</button>
+</section>
+</body>
+</html>
