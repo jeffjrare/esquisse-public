@@ -763,7 +763,9 @@ function pageKit() {
   // Every rendered <img>: one not loaded yet is scrolled to first, since a lazy image or a script waiting for it to come
   // into view gives it its source only then. Every scroll position is put back.
   async function images() {
-    const imgs = [...document.images].filter((n) => n.checkVisibility())
+    // An upload preview waits hidden, with no source, until a file is picked: nobody sees it.
+    const waiting = (n) => !n.currentSrc && !n.getAttribute('src') && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+    const imgs = [...document.images].filter((n) => n.checkVisibility() && !waiting(n))
     const scrolled = new Map()
     for (const n of imgs) {
       if (n.complete && n.naturalWidth > 0) continue
