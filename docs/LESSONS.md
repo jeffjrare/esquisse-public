@@ -128,3 +128,10 @@ covers() dropped a line of text still out of view after the page scroll, so an a
 - **Evidence:** commit `4e3c1f3421be2f88df3b36e5b83a08baf14e7949` <!-- L-7f85677a32 -->
 - **Date:** 2026-12-28 <!-- L-7f85677a32 -->
 A path such as <bin>/../skills/ui/references/gate.mjs in a SKILL.md is read as references/gate.mjs of that same skill, and the audit fails with "names references/gate.mjs, which does not exist". Spelling it <bin>/../skills/review/../ui/references/gate.mjs names the same file and passed. <!-- L-7f85677a32 -->
+
+## L-a7c3b19b8f · lesson — Writing a verify command for one finding with a tool that exits non-zero on any finding: a correct single fix is judged failed
+- **Paths:** `plugin/skills/review/SKILL.md` <!-- L-a7c3b19b8f -->
+- **Evidence:** `docs/plans/2026-12-28-built-screen-matches-pick-fixes.brief.md@8fa71648b39a11e3d12c898d5d1ea967d37549c2:8` · fix `116af6afbb08a6f57f8c4313a18c8b20bb4dbb97` <!-- L-a7c3b19b8f -->
+- **Confidence:** high <!-- L-a7c3b19b8f -->
+- **Date:** 2026-12-28 <!-- L-a7c3b19b8f -->
+Review wrote each gate finding's verify as the bare gate command, which exits 1 while any other failure stands on the same page, so /esq:fix, verifying one item at a time, would have discarded a correct fix. The criterion now names the one failure that must be absent from the verdict. It recurs wherever a per-item verification runs a page-wide or file-wide checker. <!-- L-a7c3b19b8f -->
