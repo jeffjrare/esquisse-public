@@ -4,6 +4,8 @@
 
 **Origin:** main
 
+**Reviewed at:** 831ff207d7b3087b13219740c905bd85d1f5069b
+
 ## Context
 
 `plugin/skills/ui/references/gate.mjs` reads the accessibility floor of a rendered screen (contrast, focus, targets, horizontal scroll at 400 px, reduced motion, states, names) at 390, 768 and 1280 px, for `/esq:ui`'s directions and for `/esq:build`'s UI walk. The signs that make a screen read as machine-made (`esq:visual-craft` § The generic defaults) and the layout defects a visitor meets are still judged by the model from a capture, on every run, and missed often enough that a homepage was called "AI slop" on 2026-12-14. Three public design skills read 2026-12-28 settle the same signs by script. Covers B-253 and B-254; B-237's review half stays its own row.
