@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worst case: an email out of its card, a name cut, and a cut somebody chose</title>
+<style>
+:root { color-scheme: light; --ground: #f6f4ee; --panel: #fffdf7; --ink: #26231b; --line: #857c68; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0 24px 48px; background: var(--ground); color: var(--ink); font: 16px/1.5 Georgia, serif; }
+h1 { font-size: 32px; line-height: 1.2; }
+.card { width: 180px; margin-bottom: 24px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.card p { margin: 0; }
+.name { overflow: hidden; white-space: nowrap; }
+.short { text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<h1>Crew</h1>
+<!-- Named: runs out of the card. -->
+<div class="card"><p>maximilien.vanden@harbour.example</p></div>
+<!-- Named: cut with nothing to say so. -->
+<div class="card"><p class="name">Maximilien Vandenberghe-Desrosiers</p></div>
+<!-- Not named: the ellipsis says there is more. -->
+<div class="card"><p class="name short">Alexandrine Beauchemin-Lafontaine</p></div>
+</body>
+</html>

@@ -138,6 +138,37 @@ test('text hidden at rest is named, a tooltip, a scroll-driven reveal and a shut
   assert.deepEqual(classifyLayout({ hidden: [text({ outOfFlow: true }), text({ inert: true }), text({ animated: true }), text({ collapsed: true })] }), []);
 });
 
+test('text its box cuts or lets out is named, a chosen cut and a label off its box are not', () => {
+  const edges = (right, bottom = 100) => ({ left: 0, right, top: 0, bottom });
+  const around = (over = {}) => ({
+    key: '0/5', label: 'div.card', outer: edges(200), inner: edges(200), clip: { x: null, y: null }, paints: {}, chosen: {},
+    moving: false, shut: false, outOfFlow: false, ...over,
+  });
+  const paints = { left: true, right: true, top: true, bottom: true };
+  const clip = { x: 'cut', y: 'cut' };
+  const line = (boxes, at = { left: 10, right: 240, top: 10, bottom: 30 }) => ({ key: '0/5/0', label: 'p "Email"', at, boxes });
+  const read = (...args) => classifyLayout({ lines: [line(...args)] });
+
+  assert.deepEqual(read([around({ paints })]).map((f) => [f.id, f.value]), [['cut-text', 'runs out by 40 px at the right of div.card']]);
+  assert.deepEqual(read([around({ clip })]).map((f) => [f.id, f.value]), [['cut-text', 'cut by 40 px at the right of div.card']]);
+  // An ellipsis that is itself cut further out no longer shows.
+  assert.equal(read([around({ clip, chosen: { x: true } }), around({ clip, inner: edges(120) })]).length, 1);
+
+  const quiet = [
+    [around({ clip, chosen: { x: true }, paints })],
+    [around({ clip: { x: 'scroll', y: 'scroll' } }), around({ paints })],
+    [around({ clip, shut: true })],
+    [around({ outOfFlow: true }), around({ paints })],
+    [around({ moving: true }), around({ clip })],
+    [around({ paints: { left: true } })],
+  ];
+  for (const boxes of quiet) assert.deepEqual(read(boxes), []);
+  const tall = { left: 10, right: 90, top: 10, bottom: 160 };
+  assert.deepEqual(read([around({ clip, chosen: { y: true } })], tall), []);
+  assert.deepEqual(read([around({ paints })], { left: 10, right: 200.8, top: 10, bottom: 30 }), []);
+  assert.deepEqual(read([around({ clip })], { left: 220, right: 300, top: 10, bottom: 30 }).map((f) => f.unresolved), [true]);
+});
+
 test('the fold names the headline and the first filled action of the page itself', () => {
   const low = { top: 780, bottom: 828, left: 24, right: 200 };
   const headline = { key: '0/1', label: 'h1 "Berths"', box: low };
