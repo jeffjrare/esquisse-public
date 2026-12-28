@@ -137,3 +137,32 @@ None.
 **For Phase 2:** 1. Both scripts open pages through `openBrowser` and `openTab` in gate.mjs: `openTab`'s `load` is the one place to set cookies and localStorage before navigation.
 2. The guide's `Did it build what you picked?` paragraph (docs/guide/commands.md) says a screen behind sign-in is not compared yet, and build/references/ui.md limits the pair to screens reached without signing in: Phase 2 rewrites both.
 3. pair.mjs runs main() on import, unlike gate.mjs: put anything a unit test must import in gate.mjs.
+
+### Phase 2 — completed 2026-12-28
+
+**Plan committed at:** d588984
+
+**Commits:** 91685bc, 5524d9b
+
+**Verified:** 5524d9b34c781e8e22f0d54217d4c8dde7ceaa85
+- `node --test 'tests/cli/ui-gate.test.mjs'`
+- `node tests/fixtures/ui-gate/signed-in.mjs`
+
+**What got built:** gate.mjs and pair.mjs open screens behind sign-in with --session, a Playwright storage state, print each page's first heading and mark an address that settled on another path as unresolved. The build walk now sends signed-in screens through both, with a test account's session kept under <git-dir>/esq/ and removed when the walk ends.
+
+**Verification:**
+- (auto) node --test 'tests/cli/ui-gate.test.mjs' — PASS: 25 pass, 0 fail
+- (auto) node tests/fixtures/ui-gate/signed-in.mjs — PASS: exit 0; with the session the gate names the button boundary 1.37:1 @768 and the heading of /orders; without it, unresolved says /orders landed on /login; the pair's built side landed on /orders; neither secret appears in any output
+- Beyond the plan's steps: the new session test (catches a refusal that quotes the credential) was seen red with the parser's own message let through; a scratch probe on local hosts showed a host-only cookie stays off subdomains, a Secure cookie reaches http://localhost, and localStorage is set before page scripts on its own origin alone; the gate's output on four fixtures differs from before only by the heading line; check-structure.sh and check-plugin.sh clean. scripts/audit.sh was not run: it is the last phase's step.
+
+**Surprises / decisions made during execution:** - The other-path check also compares the route after #/ (a hash-router app shows its login at /#/login) and the host, and ignores a trailing slash.
+- Cookies are set once per browser and a localStorage key the app already wrote is kept, so a token the app renews during the run is not put back to the old one.
+- A sign-in kept in sessionStorage is not carried by a session file either; build/references/ui.md names it beside IndexedDB.
+- The fixture's page also needs its localStorage entry to show its heading, so both halves of the session are proved.
+- The README row for /esq:build still holds and was not changed; the guide's build row neither, only its two paragraphs.
+
+**Backlog candidates:** None.
+
+**For Phase 3:** 1. The rules review must follow for a signed-in screen are in build/references/ui.md, § "Screens behind sign-in go through both scripts": where the file goes, its removal, and the check of the landed path and heading before a read counts.
+2. In the verdicts, a wrong landing is an `unresolved` entry (gate: id `address`, element the asked path, value `landed on …`; pair: a string `built, <theme>: … landed on …`); the heading is `files[].themes.<theme>.heading` in the gate and `headings.built` in the pair.
+3. A gate run on a login page can exit 0: exit 0 alone never proves the asked screen was read.
