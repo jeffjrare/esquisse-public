@@ -5,6 +5,7 @@
 
 | # | Date | Scope | Topic | Décision | Statut |
 |---|------|-------|-------|----------|--------|
+| D-a-built-screen-is-paired-with-its-pick | 2026-12-28 | arch | ui | pair.mjs, beside gate.mjs and sharing its browser code, writes one side-by-side image of the picked section and the built screen and prints their values without a verdict on likeness; the model fixes drift in at most two rounds that spend no repair edit and never fail the phase, and both scripts reach signed-in screens through a --session file in Playwright's storage-state shape, from a test account, kept under the git dir and removed after the walk. | Active |
 | D-ui-gate-signs-never-fail | 2026-12-28 | arch | ui | gate.mjs returns measurements from the page, classifies them in pure Node functions, and one reducer puts each finding in failures (exit 1: the floor, broken images, covered text, horizontal scroll at 320–1920 px) or in signs (never the exit code: ten generic defaults, fold, wrapped label, hidden at rest), a sign being lifted for a run by --lift <id>=<reason> and kept visible under lifted. | Active |
 | D-advance-settles-findings-once | 2026-12-25 | arch | skills | Between the last unit and the closing round, one worker fixes the small rows the run filed, one `/esq:roadmap place` run enters the rest in `Next`, and a choice is asked in the closing round; a defect the pass files is placed, never worked | Active |
 | D-advance-settles-the-findings-its-run-filed | 2026-12-25 | arch | skills | After the last unit and before the closing round, one findings pass per run reads the rows filed since the starting HEAD from `esq backlog added`: one worker fixes the small ones on the starting branch, a choice only the user can make joins the closing round, and /esq:roadmap places the rest in `## Next`. What appears during or after the pass is placed, never worked. | Active |
@@ -6338,3 +6339,18 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** Gained: signs read once by script, provable without a browser. Accepted: a sign can be lifted with a weak reason; the reason stays visible beside the direction.
 **Conséquences:** A new read is added as a classifier plus its near-miss test, and is a sign unless it is unambiguous. No caller treats a sign as a stop.
 **Alternatives rejetées:** A second script for signs (a second Chrome launch and verdict per run); every layout read as a failure (false positives block); prose only (paid and missed on every run).
+
+## D-a-built-screen-is-paired-with-its-pick — A built screen is shown beside the picked direction, and the model judges the drift
+
+**Scope:** arch
+**Topic:** ui
+**Date:** 2026-12-28
+**Statut:** Active
+**Fondement:** mandate — CLAUDE.md § What esq is for, 1 (never block), 3 (deterministic where it can be) and 4 (design quality is part of the feature); B-234 and B-237
+
+**Contexte:** Nothing compared the screen /esq:build shipped with the direction the owner picked, and the gate could not open a screen behind sign-in.
+**Décision:** pair.mjs, beside gate.mjs and sharing its browser code, writes one side-by-side image of the picked section and the built screen and prints their values without a verdict on likeness; the model fixes drift in at most two rounds that spend no repair edit and never fail the phase, and both scripts reach signed-in screens through a --session file in Playwright's storage-state shape, from a test account, kept under the git dir and removed after the walk.
+**Raison:** A direction is translated into the project's components with real data, so likeness is judgment and a pixel score would only produce noise. The image and the values are the part a script settles once instead of every run re-deriving them.
+**Tradeoff:** Gained: the owner sees the pick beside the result, and kept gaps reach them at landing with an undo. Accepted: the model can keep a gap for a weak reason; the reason is written and review reads it again.
+**Conséquences:** A caller never turns the pair into a gate. A new read that cannot open its screen names itself unread, a login page included.
+**Alternatives rejetées:** Pixel difference (font rendering alone differs by 2–3%); prose only (re-derived on every run); attaching to the walk's own browser (common drivers expose no DevTools address, and the gate's resizing and reloads would disturb the page).
