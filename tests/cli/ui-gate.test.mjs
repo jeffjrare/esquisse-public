@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { classifyLayout, classifySigns, exitCode, parseArgs, reduce } from '../../plugin/skills/ui/references/gate.mjs';
+import { classifyFold, classifyLayout, classifySigns, exitCode, parseArgs, reduce } from '../../plugin/skills/ui/references/gate.mjs';
 
 const PAGE = 'https://example.test/';
 const at = (finding, width = 390, theme = 'light') => ({ url: PAGE, theme, width, ...finding });
@@ -114,4 +114,28 @@ test('an image that did not load or has no source fails; one still loading is un
   const image = (state, src = 'a.jpg') => ({ key: '0/2', label: 'img', src, state });
   const out = reduce(classifyLayout({ images: [image('broken'), image('broken', ''), image('pending')] }).map((f) => at(f)));
   assert.deepEqual([out.failures.length, out.unresolved.length], [2, 1]);
+});
+
+const control = (over = {}) => ({
+  key: '0/3', label: 'button "Start"', link: false, filled: true, inChrome: false, lines: 1, blockChild: false,
+  box: { top: 300, bottom: 348, left: 24, right: 200 }, ...over,
+});
+
+test('a label on two lines is named, a composed card or a plain link is not', () => {
+  assert.deepEqual(classifyLayout({ controls: [control({ lines: 2 }), control({ lines: 2, link: true })] }).map((f) => f.id), ['wrapped-label', 'wrapped-label']);
+  assert.deepEqual(classifyLayout({ controls: [control(), control({ lines: 2, blockChild: true }), control({ lines: 2, link: true, filled: false })] }), []);
+});
+
+test('text hidden at rest is named, a tooltip, a scroll-driven reveal and a shut panel are not', () => {
+  const text = (over = {}) => ({ key: '0/4', label: 'p "Later"', by: 'opacity 0', animated: false, inert: false, outOfFlow: false, collapsed: false, ...over });
+  assert.deepEqual(classifyLayout({ hidden: [text()] }).map((f) => f.id), ['hidden-at-rest']);
+  assert.deepEqual(classifyLayout({ hidden: [text({ outOfFlow: true }), text({ inert: true }), text({ animated: true }), text({ collapsed: true })] }), []);
+});
+
+test('the fold names the headline and the first filled action of the page itself', () => {
+  const low = { top: 780, bottom: 828, left: 24, right: 200 };
+  const headline = { key: '0/1', label: 'h1 "Berths"', box: low };
+  assert.deepEqual(classifyFold({ headline, controls: [control({ inChrome: true }), control({ filled: false }), control({ box: low })] }).map((f) => f.element), [headline.label, 'button "Start"']);
+  const skipLink = control({ link: true, box: { top: -60, bottom: -12, left: 0, right: 120 } });
+  assert.deepEqual(classifyFold({ headline: null, controls: [skipLink, control(), control({ box: low })] }), []);
 });

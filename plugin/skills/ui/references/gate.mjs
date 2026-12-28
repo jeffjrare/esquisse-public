@@ -7,12 +7,13 @@
 // Reads, per URL and per theme (emulated `prefers-color-scheme`): body text contrast (item 1), a visible focus
 // state (2), target size at every width (3), the layout (4: horizontal scroll at 400 px and at every width, images
 // that did not load, text painted under another element), spatial motion left under `prefers-reduced-motion: reduce` (6), the hover / press / focus-visible matrix under a fine pointer (7a),
-// non-text contrast of control boundaries and icons (7b), and accessible names (7c); then, at every width, the ten
-// signs of esq:visual-craft § The generic defaults a script can settle (`SIGNS` below). Item 5 (the empty, loading
+// non-text contrast of control boundaries and icons (7b), and accessible names (7c); then, at every width, the
+// signs (`SIGNS` below): the ten of esq:visual-craft § The generic defaults a script can settle, a label on two lines
+// and text hidden at rest, plus the headline and primary action below the fold at 1280 × 800. Item 5 (the empty, loading
 // and error states are rendered) is the caller's: pass each state as its own URL (`a.html?state=empty`).
 //
 // Prints one JSON object. `failures` counts the floor's defects and alone decides the exit code. `signs` names what
-// makes a screen read as machine-made: reported by element, never failing the run. `--lift` moves one sign kept on
+// makes a screen read as machine-made or buries its content: reported by element, never failing the run. `--lift` moves one sign kept on
 // purpose to `lifted`, with its reason and its evidence.
 //
 // Exit 0: no failure. Exit 1: at least one failure. Exit 2: the gate could not run (no Chrome found, a page that
@@ -46,6 +47,9 @@ const SIGNS = {
   'emoji-icon': 'default',
   'coloured-glow': 'default',
   'identical-icon-cards': 'default',
+  'below-fold': 'layout',
+  'wrapped-label': 'layout',
+  'hidden-at-rest': 'layout',
 }
 
 function parseLift(arg = '') {
@@ -210,13 +214,22 @@ export function classifySigns(marks) {
 
 // --- The layout. Same split: `images` and `covers` below measure, this judges.
 const OPAQUE = 0.99
+const FOLD = { width: 1280, height: 800 }
 
 // Can no scroll bring the line out from under a fixed or sticky cover? Only when the cover already holds it at scroll
 // zero and leaves less than the line's own height above itself; any other pinned cover is one the reader scrolls past.
 const neverCleared = (c) => c.atZero && c.gapAbove < c.lineHeight
 
-export function classifyLayout({ images = [], covers = [] }) {
+export function classifyLayout({ images = [], covers = [], controls = [], hidden = [] }) {
   const out = []
+  for (const c of controls) {
+    if (c.lines < 2 || c.blockChild || (c.link && !c.filled)) continue
+    out.push({ id: 'wrapped-label', key: c.key, element: c.label, value: `label on ${c.lines} lines` })
+  }
+  for (const m of hidden) {
+    if (m.animated || m.outOfFlow || m.inert || m.collapsed) continue
+    out.push({ id: 'hidden-at-rest', key: m.key, element: m.label, value: `${m.by} once the page has settled` })
+  }
   for (const m of images) {
     if (m.state === 'broken') out.push({ id: 'broken-image', key: m.key, element: m.label, value: m.src ? `did not load: ${m.src}` : 'has no source' })
     if (m.state === 'pending') out.push({ id: 'broken-image', key: m.key, element: m.label, value: `still loading when read: ${m.src}`, unresolved: true })
@@ -231,6 +244,16 @@ export function classifyLayout({ images = [], covers = [] }) {
     byText.set(c.key, { id: 'covered-text', key: c.key, element: c.label, value, ...(unresolved && { unresolved: true }) })
   }
   return [...out, ...byText.values()]
+}
+
+// The first headline and the first filled action outside the page's own header and navigation, at FOLD and scroll zero.
+export function classifyFold({ headline, controls = [] }) {
+  // A skip link waits off the page until it is focused.
+  const onPage = (m) => m.box.right > 0 && m.box.bottom > 0
+  const action = controls.find((c) => c.filled && !c.inChrome && onPage(c))
+  return [[headline, 'headline'], [action, 'primary action']]
+    .filter(([m]) => m && onPage(m) && (m.box.bottom > FOLD.height + 1 || m.box.right > FOLD.width + 1 || m.box.top < -1 || m.box.left < -1))
+    .map(([m, what]) => ({ id: 'below-fold', key: m.key, element: m.label, value: `${what} spans ${m.box.top} to ${m.box.bottom} px of a ${FOLD.height} px screen` }))
 }
 
 export const exitCode = (reduced) => (reduced.failures.length ? 1 : 0)
@@ -544,6 +567,8 @@ function pageKit() {
       }
       let worst = null
       for (const shape of [...n.querySelectorAll(SHAPES)].slice(0, 4)) {
+        // An <svg> root paints nothing itself: its computed fill is black whatever its shapes are painted.
+        if (shape.matches('svg') && shape.querySelector(SHAPES)) continue
         const c = getComputedStyle(shape)
         for (const paintValue of [c.stroke, c.fill]) {
           const ic = rgba(paintValue)
@@ -582,6 +607,15 @@ function pageKit() {
     }).filter(Boolean)
   }
   const ownText = (n) => [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.nodeValue).join(' ').trim().replace(/\s+/g, ' ')
+
+  // The painted fill when it can be told from what is behind it, null when the box shows no surface.
+  function fillOf(n) {
+    const background = rgba(getComputedStyle(n).backgroundColor)
+    if (background[3] === 0) return null
+    const behind = n.parentElement ? ground(n.parentElement) : null
+    const painted = behind ? over(background, behind) : background
+    return !behind || painted.some((v, i) => Math.abs(v - behind[i]) >= 2) ? painted : null
+  }
 
   const NOT_A_BOX = 'html,body,main,button,input,select,textarea,summary,label,pre,code,table,td,th,img,picture,video,canvas,iframe,svg,[role=tab],[role=option]'
   const HEADING = 'h1,h2,h3,h4,h5,h6,[role=heading]'
@@ -623,8 +657,6 @@ function pageKit() {
           if (p.position === 'absolute' && side && w <= 8 && parseFloat(p.height) >= r.height * 0.8) rail = { side, w, c: rgba(p.backgroundColor) }
         }
         const background = rgba(s.backgroundColor)
-        const behind = background[3] > 0 && n.parentElement ? ground(n.parentElement) : null
-        const painted = behind ? over(background, behind) : background
         const side = (name) => ({ w: parseFloat(s[`border${name}Width`]), c: rgba(s[`border${name}Color`]) })
         const border = { top: side('Top'), right: side('Right'), bottom: side('Bottom'), left: side('Left') }
         const card = iconCard(n)
@@ -638,8 +670,7 @@ function pageKit() {
             midSentence: Boolean(parent && ownText(parent) && !parent.textContent.trim().startsWith(n.textContent.trim())),
             labels: n.matches(`${INTERACTIVE},${HEADING},li`),
             gradients, clipsText, shadows, background, border, rail,
-            // The painted fill when it can be told from what is behind it, null when the box shows no surface.
-            fill: background[3] > 0 && (!behind || painted.some((v, i) => Math.abs(v - behind[i]) >= 2)) ? painted : null,
+            fill: fillOf(n),
             radius: Math.max(...['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map((c) => parseFloat(s[`border${c}Radius`]))),
             boxable: !n.matches(NOT_A_BOX), hasText: Boolean(n.textContent.trim()), iconCard: card,
           })
@@ -664,6 +695,69 @@ function pageKit() {
     const out = []
     while (walker.nextNode()) out.push(walker.currentNode)
     return out
+  }
+
+  const boxOf = (n) => { const r = n.getBoundingClientRect(); return { top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), left: Math.round(r.left) } }
+  const headline = () => { const n = [...document.querySelectorAll('h1')].find(visible); return n ? { key: keyOf(n), label: label(n), box: boxOf(n) } : null }
+  // Buttons, tabs and links, in document order.
+  function controls() {
+    const INLINE = 'a,abbr,b,code,em,i,kbd,label,mark,small,span,strong,sub,sup,u'
+    return [...document.querySelectorAll('button,[role=button],[role=tab],a[href]')].filter(visible).map((n) => {
+      const floats = (x) => { for (; x !== n; x = x.parentElement) if (/absolute|fixed/.test(getComputedStyle(x).position)) return true; return false }
+      const texts = textNodes(n).filter((t) => visible(t.parentElement) && !floats(t.parentElement))
+      const rects = texts.flatMap((t) => { const g = document.createRange(); g.selectNodeContents(t); return [...g.getClientRects()] }).filter((x) => x.width > 0).sort((a, b) => a.top - b.top)
+      let lines = 0
+      let bottom = -Infinity
+      for (const x of rects) {
+        if ((x.top + x.bottom) / 2 > bottom) { lines++; bottom = x.bottom }
+      }
+      // A flex button computes `display: block` on its inline children, so one such child is still the label itself;
+      // two that hold text are a composed card.
+      const blocks = [...n.querySelectorAll('*')].filter((c) => !/^(inline|none|contents)/.test(getComputedStyle(c).display) && texts.some((t) => c.contains(t)))
+      const byParent = (c) => c.matches(INLINE) && /flex|grid/.test(getComputedStyle(c.parentElement).display)
+      const leaves = blocks.filter((c) => !blocks.some((d) => d !== c && c.contains(d)))
+      const chrome = n.closest('header,nav,[role=banner],[role=navigation]')
+      return {
+        key: keyOf(n), label: label(n), link: n.matches('a:not([role=button],[role=tab])'), box: boxOf(n), lines,
+        blockChild: blocks.some((c) => !byParent(c)) || leaves.length > 1,
+        filled: fillOf(n) !== null || gradientsOf(getComputedStyle(n)).length > 0,
+        // A <header> that holds the headline is the hero, not the page's bar.
+        inChrome: Boolean(chrome && !chrome.querySelector('h1')),
+      }
+    })
+  }
+  const fold = () => { scrollPage(0); return { headline: headline(), controls: controls() } }
+
+  // Text that takes its room on the page and paints nothing, with what hides it.
+  function hidden() {
+    const fading = new Set()
+    for (const a of document.getAnimations()) {
+      if (a.playState === 'finished' || !a.effect?.target || a.effect.pseudoElement) continue
+      if (a.effect.getKeyframes().some((k) => 'opacity' in k || 'visibility' in k)) fading.add(a.effect.target)
+    }
+    const out = new Map()
+    for (const t of textNodes(document.body)) {
+      const p = t.parentElement
+      if (!p.checkVisibility()) continue
+      const chain = []
+      for (let n = p; n; n = n.parentElement) chain.push([n, getComputedStyle(n)])
+      const unseen = chain[0][1].visibility !== 'visible'
+      let last = chain.findLastIndex(([, s]) => Number(s.opacity) === 0)
+      const by = last >= 0 ? 'opacity 0' : 'visibility hidden'
+      if (last < 0) {
+        if (!unseen) continue
+        while (last + 1 < chain.length && chain[last + 1][1].visibility !== 'visible') last++
+      }
+      const own = chain.slice(0, last + 1)
+      const n = own[last][0]
+      if (out.has(n)) continue
+      const shut = ([x, s]) => { const r = x.getBoundingClientRect(); return (s.overflowX !== 'visible' || s.overflowY !== 'visible') && (r.width <= 1 || r.height <= 1) }
+      out.set(n, {
+        key: keyOf(n), label: label(n), by, animated: own.some(([x]) => fading.has(x)), inert: own[0][1].pointerEvents === 'none',
+        outOfFlow: own.some(([, s]) => /absolute|fixed/.test(s.position)), collapsed: chain.some(shut),
+      })
+    }
+    return [...out.values()]
   }
 
   // Every rendered <img>: lazy ones are scrolled to first, then every scroll position is put back.
@@ -774,7 +868,8 @@ function pageKit() {
   }
 
   function spatialMotion() {
-    const SPATIAL = /^(transform|translate|scale|rotate|top|left|right|bottom|inset|width|height|margin|padding|offset)/i
+    // A bare `offset` is every keyframe's own position in time; offsetPath and offsetDistance are the motion.
+    const SPATIAL = /^(transform|translate|scale|rotate|top|left|right|bottom|inset|width|height|margin|padding|offset[a-z])/i
     const out = []
     for (const a of document.getAnimations()) {
       if (a.playState !== 'running') continue
@@ -795,7 +890,7 @@ function pageKit() {
 
   const finePointer = () => matchMedia('(hover: hover)').matches && matchMedia('(pointer: fine)').matches
 
-  window.__esqGate = { tag, snap, markAncestors, targets, hscroll, textContrast, nonText, marks, images, covers, spatialMotion, finePointer }
+  window.__esqGate = { tag, snap, markAncestors, targets, hscroll, textContrast, nonText, marks, controls, fold, hidden, images, covers, spatialMotion, finePointer }
   return true
 }
 
@@ -855,7 +950,7 @@ async function gateOne(cdp, url, theme, opts) {
     { name: 'prefers-color-scheme', value: theme },
     { name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' },
   ] })
-  const viewport = (width) => s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false })
+  const viewport = (width, height = 900) => s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
   const load = async () => {
     const loaded = cdp.once('Page.loadEventFired', sessionId)
     const nav = await s('Page.navigate', { url })
@@ -901,6 +996,9 @@ async function gateOne(cdp, url, theme, opts) {
       await viewport(width)
       await sleep(SETTLE_MS)
       const controls = await evaluate('__esqGate.tag()')
+      // First, before images() and covers() scroll: a reveal that waits for a scroll is exactly what this names. At the
+      // widths after the first, only what stays hidden once scrolled past is still found.
+      file(classifyLayout({ hidden: await evaluate('__esqGate.hidden()'), controls: await evaluate('__esqGate.controls()') }), width)
       const where = ` @${width}`
       add('targets', await evaluate(`__esqGate.targets(${opts.target})`), where)
       const tc = await evaluate('__esqGate.textContrast()')
@@ -978,6 +1076,10 @@ async function gateOne(cdp, url, theme, opts) {
       file(classifyLayout({ images, covers: await evaluate('__esqGate.covers()') }), width)
     }
     for (const f of layoutFails.values()) result[f.id].push(`${f.element}: ${f.value} @${f.widths.join(',')}`)
+
+    await viewport(FOLD.width, FOLD.height)
+    await sleep(SETTLE_MS)
+    file(classifyFold(await evaluate('__esqGate.fold()')), FOLD.width)
 
     await viewport(400)
     await sleep(SETTLE_MS)

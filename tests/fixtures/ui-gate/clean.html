@@ -28,6 +28,12 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .top { position: sticky; top: 0; z-index: 1; margin: 0 -24px; padding: 8px 24px; background: var(--panel); }
 .bottom { position: fixed; inset: auto 0 0; padding: 12px 24px; background: var(--panel); border-top: 1px solid var(--line); }
 dialog { position: fixed; inset: 160px 24px auto; margin: 0; padding: 24px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.pick { display: block; width: 160px; padding: 12px; text-align: left; }
+.pick span { display: block; }
+.icon-label { display: inline-flex; align-items: center; gap: 8px; }
+.tip { position: absolute; opacity: 0; }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+.scrolled { animation: appear linear both; animation-timeline: view(); }
 </style>
 </head>
 <body>
@@ -39,7 +45,9 @@ dialog { position: fixed; inset: 160px 24px auto; margin: 0; padding: 24px; bord
   <div><div class="card halo"><h2>South quay</h2><p class="quiet">Full until Thursday.</p></div></div>
 </div>
 <div class="band"></div>
-<p><button type="button">Book a berth</button></p>
+<p><button type="button" class="icon-label"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor"/></svg><span>Book a berth</span></button></p>
+<button type="button" class="pick"><span>North quay</span><span>Two berths free</span></button>
+<p>Tides <span class="tip">High water at noon</span></p>
 <p>Berths are held for one hour after the time you booked.</p>
 <p>Call the harbour office when you are running late.</p>
 <!-- Long enough for the bottom bar to sit over some of these lines before the page is scrolled. -->
@@ -75,6 +83,7 @@ dialog { position: fixed; inset: 160px 24px auto; margin: 0; padding: 24px; bord
   <li>Berth 29 is free this week.</li>
   <li>Berth 30 is free this week.</li>
 </ul>
+<p class="scrolled">The harbour has kept boats since 1904.</p>
 <div class="bottom">Office open until six</div>
 <dialog open>The north quay closes at noon.</dialog>
 </body>
