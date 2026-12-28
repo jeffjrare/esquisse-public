@@ -145,3 +145,31 @@ None.
 **Backlog candidates:** 🐛 gate.test.mjs and gate.mjs leave their temporary directories behind on every run (same on main) — filed as B-258.
 
 **For Phase 3:** 1. The new failure ids are `hscroll`, `broken-image` and `covered-text` (under files[].themes[], widths after the @); the new signs are `below-fold`, `wrapped-label` and `hidden-at-rest`, kind `layout`, lifted like the others. 2. `unresolved` can now hold covered-text entries: a translucent, clipped or image cover, and text scrolled out of an inner panel, which the gate does not read; the documentation should not claim that text is checked. 3. The fold read always runs at 1280 x 800, even when --widths narrows the run.
+
+### Phase 3 — completed 2026-12-28
+
+**Plan committed at:** 7b24d31
+
+**Commits:** 28edb86
+
+**Verified:** 28edb8669330fa8ce72990122d83444463e81943
+- `./scripts/audit.sh`
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/signs.html --themes light --lift gradient-text="fixture: kept on purpose"`
+- `node --test 'tests/cli/ui-gate.test.mjs'`
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/signs.html --themes light`
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/clean.html`
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/layout-fail.html --themes light`
+
+**What got built:** /esq:ui and the build walk fix or lift each sign the gate script names, carry the lift's reason into the brief, the page or the phase log, and no longer re-read those signs from captures; the visual-craft module marks the ten ids the script reads, and the guide documents the signs, the layout failures and the five widths.
+
+**Verification:**
+- (auto) ./scripts/audit.sh — exit 0, 7 product checks clean, 29 s
+- (auto) gate.mjs signs.html --themes light --lift gradient-text=… — exit 0, gradient-text only under lifted with the reason 'fixture: kept on purpose', the 12 other signs still under signs; run just before the commit on the content it committed
+- Earlier phases re-proved at 28edb86: ui-gate.test.mjs 24 pass, 0 fail; signs.html exit 0, 0 failures, 13 ids; clean.html exit 0, 0 failures, 0 signs in both themes; layout-fail.html exit 1 with broken-image, covered-text and hscroll 36 px at 320
+- README.md's /esq:ui row re-read: its wording still holds, unchanged
+
+**Surprises / decisions made during execution:** --lift covers every file of its run, so /esq:ui is told to run a direction on its own when only that one keeps the sign; otherwise the other direction's unchosen sign would be lifted with it. The brief template gains a **Signs kept:** line, so the build walk can tell a chosen sign from one nobody chose. The font-size sign had no line in the module's generic defaults (it lived under Typography only); one was added so all ten ids sit in one list.
+
+**Backlog candidates:** None.
+
+**For Phase 4:** No phase remains. The first real run named in the Risks, the 2026-12-14 homepage counted before and after, is still to be done in that project.
