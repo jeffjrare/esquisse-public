@@ -290,7 +290,7 @@ export function parseArgs(argv) {
   return opts
 }
 
-function toUrl(arg) {
+export function toUrl(arg) {
   if (/^(https?|file):\/\//.test(arg)) return arg
   const q = arg.search(/[?#]/)
   const path = q < 0 ? arg : arg.slice(0, q)
@@ -343,19 +343,24 @@ function launch(chromePath) {
     'about:blank',
   ]
   const proc = spawn(chromePath, args, { stdio: ['ignore', 'ignore', 'pipe'] })
-  const cleanup = () => {
-    try { proc.kill('SIGKILL') } catch {}
-    try { rmSync(profile, { recursive: true, force: true }) } catch {}
+  // `close` and not `exit`: Chrome's child processes hold the same stderr and still write to the profile until they end.
+  const gone = new Promise((ok) => { proc.once('close', ok); proc.once('error', ok) })
+  const cleanup = async () => {
+    proc.kill('SIGKILL')
+    await Promise.race([gone, sleep(5000)])
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }) } catch {}
   }
-  return new Promise((ok, fail) => {
+  return new Promise((ok, reject) => {
     let buf = ''
-    const timer = setTimeout(() => { cleanup(); fail(new Error('Chrome did not open its DevTools endpoint within 20 s')) }, 20000)
+    const fail = (err) => { clearTimeout(timer); cleanup().then(() => reject(err)) }
+    const timer = setTimeout(() => fail(new Error('Chrome did not open its DevTools endpoint within 20 s')), 20000)
     proc.stderr.on('data', (d) => {
       buf += d
       const m = buf.match(/DevTools listening on (ws:\/\/\S+)/)
       if (m) { clearTimeout(timer); ok({ ws: m[1], cleanup }) }
     })
-    proc.on('exit', (code) => { clearTimeout(timer); fail(new Error(`Chrome exited (${code}) before opening DevTools`)) })
+    proc.on('error', (err) => fail(new Error(`Chrome could not start: ${err.message}`)))
+    proc.on('exit', (code) => fail(new Error(`Chrome exited (${code}) before opening DevTools`)))
   })
 }
 
@@ -400,6 +405,46 @@ class Cdp {
     })
   }
   close() { try { this.ws.close() } catch {} }
+}
+
+// One headless Chrome with its DevTools client. `close` leaves no process and no profile behind.
+export async function openBrowser(flag) {
+  const chrome = findChrome(flag)
+  if (!chrome) throw new Error('no Chrome or Chromium found (set CHROME_PATH or pass --chrome)')
+  const { ws, cleanup } = await launch(chrome)
+  const cdp = new Cdp(ws)
+  const close = () => { cdp.close(); return cleanup() }
+  try { await cdp.open() } catch (err) { await close(); throw err }
+  return { cdp, chrome, close }
+}
+
+// One tab on one address. `load` navigates, waits for the fonts and installs the page kit.
+export async function openTab(cdp, url, theme) {
+  const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' })
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true })
+  const s = (m, p) => cdp.send(m, p, sessionId)
+  const evaluate = async (expression) => {
+    const r = await s('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+    if (r.exceptionDetails) throw new Error(`page script failed on ${url}: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`)
+    return r.result.value
+  }
+  const media = (reduce) => s('Emulation.setEmulatedMedia', { features: [
+    { name: 'prefers-color-scheme', value: theme },
+    { name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' },
+  ] })
+  const viewport = (width, height = 900) => s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
+  const load = async () => {
+    const loaded = cdp.once('Page.loadEventFired', sessionId)
+    const nav = await s('Page.navigate', { url })
+    if (nav.errorText) throw new Error(`could not load ${url}: ${nav.errorText}`)
+    await loaded
+    await evaluate('document.fonts ? document.fonts.ready.then(() => true) : true')
+    await sleep(SETTLE_MS)
+    await evaluate(`(${pageKit.toString()})()`)
+  }
+  const close = () => cdp.send('Target.closeTarget', { targetId }).catch(() => {})
+  await Promise.all([s('Page.enable'), s('Runtime.enable')])
+  return { s, evaluate, media, viewport, load, close }
 }
 
 // Everything below runs inside the page. It is serialized once per load and installed as window.__esqGate.
@@ -921,12 +966,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2))
-  const chrome = findChrome(opts.chrome)
-  if (!chrome) throw new Error('no Chrome or Chromium found (set CHROME_PATH or pass --chrome)')
-  const { ws, cleanup } = await launch(chrome)
-  const cdp = new Cdp(ws)
+  const { cdp, chrome, close } = await openBrowser(opts.chrome)
   try {
-    await cdp.open()
     const files = []
     const findings = []
     for (const url of opts.urls) {
@@ -955,37 +996,14 @@ async function main() {
     process.stdout.write(JSON.stringify(out, null, 1) + '\n')
     return code
   } finally {
-    cdp.close()
-    cleanup()
+    await close()
   }
 }
 
 async function gateOne(cdp, url, theme, opts) {
-  const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' })
-  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true })
-  const s = (m, p) => cdp.send(m, p, sessionId)
-  const evaluate = async (expression) => {
-    const r = await s('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
-    if (r.exceptionDetails) throw new Error(`page script failed on ${url}: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`)
-    return r.result.value
-  }
-  const media = (reduce) => s('Emulation.setEmulatedMedia', { features: [
-    { name: 'prefers-color-scheme', value: theme },
-    { name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' },
-  ] })
-  const viewport = (width, height = 900) => s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
-  const load = async () => {
-    const loaded = cdp.once('Page.loadEventFired', sessionId)
-    const nav = await s('Page.navigate', { url })
-    if (nav.errorText) throw new Error(`could not load ${url}: ${nav.errorText}`)
-    await loaded
-    await evaluate('document.fonts ? document.fonts.ready.then(() => true) : true')
-    await sleep(SETTLE_MS)
-    await evaluate(`(${pageKit.toString()})()`)
-  }
-
+  const { s, evaluate, media, viewport, load, close } = await openTab(cdp, url, theme)
   try {
-    await Promise.all([s('Page.enable'), s('Runtime.enable'), s('DOM.enable')])
+    await s('DOM.enable')
     await s('CSS.enable')
     await media(false)
     await viewport(opts.widths[0])
@@ -1029,7 +1047,7 @@ async function gateOne(cdp, url, theme, opts) {
       add('text', tc.fails, where)
       add('unresolved', tc.unresolved, '')
       const nt = await evaluate('__esqGate.nonText()')
-      for (const f of nt.fails) if (!nonTextSeen.has(f)) { nonTextSeen.add(f); result.nonText.push(f) }
+      for (const f of nt.fails) if (!nonTextSeen.has(f)) { nonTextSeen.add(f); result.nonText.push(`${f}${where}`) }
       add('unresolved', nt.unresolved, '')
       file(classifySigns(await evaluate('__esqGate.marks()')), width)
       const sideways = await evaluate('__esqGate.hscroll()')
@@ -1112,7 +1130,7 @@ async function gateOne(cdp, url, theme, opts) {
     await viewport(opts.widths[0])
     await load()
     await sleep(600)
-    result.reducedMotion = await evaluate('__esqGate.spatialMotion()')
+    result.reducedMotion = (await evaluate('__esqGate.spatialMotion()')).map((m) => `${m} @${opts.widths[0]}`)
     await media(false)
 
     const findings = FAILURES.flatMap((id) => (Array.isArray(result[id]) ? result[id] : result[id] > 0 ? [`${result[id]} px`] : [])
@@ -1123,7 +1141,7 @@ async function gateOne(cdp, url, theme, opts) {
     }
     return { result, findings: [...findings, ...signs] }
   } finally {
-    await cdp.send('Target.closeTarget', { targetId }).catch(() => {})
+    await close()
   }
 }
 
