@@ -122,3 +122,9 @@ The findings pass accepted any commit of the range naming the row as proof that 
 - **Confidence:** high <!-- L-bde8b079bc -->
 - **Date:** 2026-12-28 <!-- L-bde8b079bc -->
 covers() dropped a line of text still out of view after the page scroll, so an app shell whose main scrolls by itself passed although its lower text was never read. It now records the scrolling panel as unresolved. The same trap returns with each new read in this file: a bare continue or return on an element out of reach looks like a clean pass to the caller. <!-- L-bde8b079bc -->
+
+## L-7f85677a32 · fact — In this repo, check-structure.sh resolves a sibling reference only when it is written ../<skill>/references/<file>
+- **Paths:** `scripts/check-structure.sh`, `plugin/skills/review/SKILL.md` <!-- L-7f85677a32 -->
+- **Evidence:** commit `4e3c1f3421be2f88df3b36e5b83a08baf14e7949` <!-- L-7f85677a32 -->
+- **Date:** 2026-12-28 <!-- L-7f85677a32 -->
+A path such as <bin>/../skills/ui/references/gate.mjs in a SKILL.md is read as references/gate.mjs of that same skill, and the audit fails with "names references/gate.mjs, which does not exist". Spelling it <bin>/../skills/review/../ui/references/gate.mjs names the same file and passed. <!-- L-7f85677a32 -->

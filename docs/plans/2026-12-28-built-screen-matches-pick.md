@@ -166,3 +166,34 @@ None.
 **For Phase 3:** 1. The rules review must follow for a signed-in screen are in build/references/ui.md, § "Screens behind sign-in go through both scripts": where the file goes, its removal, and the check of the landed path and heading before a read counts.
 2. In the verdicts, a wrong landing is an `unresolved` entry (gate: id `address`, element the asked path, value `landed on …`; pair: a string `built, <theme>: … landed on …`); the heading is `files[].themes.<theme>.heading` in the gate and `headings.built` in the pair.
 3. A gate run on a login page can exit 0: exit 0 alone never proves the asked screen was read.
+
+### Phase 3 — completed 2026-12-28
+
+**Plan committed at:** 5a8eb58
+
+**Commits:** 1fecf31, 4e3c1f3
+
+**Verified:** 4e3c1f3421be2f88df3b36e5b83a08baf14e7949
+- `./scripts/audit.sh`
+- `node plugin/skills/ui/references/pair.mjs 'tests/fixtures/ui-gate/direction.html#orders' tests/fixtures/ui-gate/built.html --out "${TMPDIR:-/tmp}/esq-pair-orders.png"`
+- `node plugin/skills/ui/references/pair.mjs 'tests/fixtures/ui-gate/direction.html#no-such-screen' tests/fixtures/ui-gate/built.html --out "${TMPDIR:-/tmp}/esq-pair-none.png"`
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/clean.html --themes light`
+- `node --test 'tests/cli/ui-gate.test.mjs'`
+- `node tests/fixtures/ui-gate/signed-in.mjs`
+
+**What got built:** /esq:review's UX & design pass opens with the gate reads and pair images the build recorded, runs only the missing or stale ones after one start of the app, and reports a floor failure by element, width and theme and an unexplained gap from the picked direction as findings. The guide says so.
+
+**Verification:**
+- (auto) ./scripts/audit.sh — PASS: exit 0, clean, 7 checks, 28 s
+- Earlier phases' steps re-proved at the same commit: the orders pair exits 0 with fontSizes and grounds in differs in both themes; the missing section exits 2, is named and writes no image; the gate on clean.html has 0 failures; node --test tests/cli/ui-gate.test.mjs 25 pass; signed-in.mjs verdict pass
+- Not observed: the new review pass itself was not run on a product screen, since this repository renders none (see Risks)
+
+**Surprises / decisions made during execution:** - Review loads build/references/ui.md for how the scripts are called and when a signed-in read counts, only when a read is owed, rather than carrying a second copy of those rules.
+- The screens read are those the diff under review can change, so a delta review does not read the whole unit again.
+- The bound review announces now names the one possible start of the app.
+- A finding's verify command reaches gate.mjs through the esq on PATH, because a brief is run outside the skill's own directory; the structure check refused its first spelling before the commit, and it was respelled.
+- The README row for /esq:review still holds and was not changed.
+
+**Backlog candidates:** None.
+
+**For Phase 4:** Last phase. The first UI build and review after release are the observation: gaps named, corrected and kept, and what the rounds cost.
