@@ -160,6 +160,13 @@ None.
 
 **For Phase 3:** 1. The new failure ids are `hscroll`, `broken-image` and `covered-text` (under files[].themes[], widths after the @); the new signs are `below-fold`, `wrapped-label` and `hidden-at-rest`, kind `layout`, lifted like the others. 2. `unresolved` can now hold covered-text entries: a translucent, clipped or image cover, and text scrolled out of an inner panel, which the gate does not read; the documentation should not claim that text is checked. 3. The fold read always runs at 1280 x 800, even when --widths narrows the run.
 
+### Phase 2 — reverified 2026-12-28
+
+**Reverified by:** gate-reads-slop-and-layout-fixes item 4
+
+**Verified:** 43709e96287cf8b8cfd1a40939812cb824d1cb3a
+- `node --test 'tests/cli/ui-gate.test.mjs'`
+
 ### Phase 3 — completed 2026-12-28
 
 **Plan committed at:** 7b24d31
