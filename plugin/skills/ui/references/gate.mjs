@@ -217,8 +217,11 @@ const OPAQUE = 0.99
 const FOLD = { width: 1280, height: 800 }
 
 // Can no scroll bring the line out from under a fixed or sticky cover? Only when the cover already holds it at scroll
-// zero and leaves less than the line's own height above itself; any other pinned cover is one the reader scrolls past.
+// zero and leaves less than the line's own height above itself. At the other end of the scroll the same holds below the
+// cover, but a bottom bar may be a notice the visitor dismisses, so that one is unresolved, never a failure. Any other
+// pinned cover is one the reader scrolls past.
 const neverCleared = (c) => c.atZero && c.gapAbove < c.lineHeight
+const heldAtEnd = (c) => c.atEnd && c.gapBelow < c.lineHeight
 
 export function classifyLayout({ images = [], covers = [], controls = [], hidden = [] }) {
   const out = []
@@ -236,11 +239,13 @@ export function classifyLayout({ images = [], covers = [], controls = [], hidden
   }
   const byText = new Map()
   for (const c of covers) {
-    if (c.overlay || (c.pinned && !neverCleared(c))) continue
-    const unresolved = c.unread || c.image || c.clipped || c.alpha < OPAQUE
+    const atEnd = c.pinned && !neverCleared(c)
+    if (c.overlay || (atEnd && !heldAtEnd(c))) continue
+    const unsure = c.image || c.clipped || c.alpha < OPAQUE
+    const unresolved = c.unread || unsure || atEnd
     const was = byText.get(c.key)
     if (was && (!was.unresolved || unresolved)) continue
-    const value = c.unread ? c.unread : unresolved ? `may be hidden by ${c.cover} (translucent, clipped or an image)` : `under ${c.cover}`
+    const value = c.unread ? c.unread : unsure ? `may be hidden by ${c.cover} (translucent, clipped or an image)` : `under ${c.cover}${atEnd ? ' at the end of the scroll' : ''}`
     byText.set(c.key, { id: 'covered-text', key: c.key, element: c.label, value, ...(unresolved && { unresolved: true }) })
   }
   return [...out, ...byText.values()]
@@ -801,7 +806,7 @@ function pageKit() {
     }
     if (opacity === 0 || (!alpha && !image)) return null
     const overlay = c.closest(OVERLAY)
-    return { cover: label(c), alpha: alpha * opacity, image: image && alpha < 1, clipped, overlay: Boolean(overlay && !overlay.contains(p)), pinned: Boolean(pinned), gapAbove: pinned ? pinned.getBoundingClientRect().top : 0 }
+    return { cover: label(c), alpha: alpha * opacity, image: image && alpha < 1, clipped, overlay: Boolean(overlay && !overlay.contains(p)), pinned: Boolean(pinned), gapAbove: pinned ? pinned.getBoundingClientRect().top : 0, gapBelow: pinned ? innerHeight - pinned.getBoundingClientRect().bottom : 0 }
   }
 
   // Three points on every line of text, each hit-tested for what is painted above it. Scrolls the page, then goes back.
@@ -816,9 +821,9 @@ function pageKit() {
     const out = new Map()
     const unreadPanel = (n) => out.set(n, { key: keyOf(n), label: label(n), unread: 'text scrolled out of this panel was not read' })
     const panelOf = (n) => { for (; n && n !== document.body; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowX + getComputedStyle(n).overflowY)) return n; return null }
-    const read = (l, r, atZero) => {
+    const read = (l, r, { atZero = false, atEnd = false } = {}) => {
       const { p } = l
-      const note = (x) => { const key = keyOf(p); const at = `${key} ${x.cover} ${x.unread}`; if (!out.has(at)) out.set(at, { key, label: label(p), lineHeight: r.height, atZero, ...x }) }
+      const note = (x) => { const key = keyOf(p); const at = `${key} ${x.cover} ${x.unread} ${atEnd}`; if (!out.has(at)) out.set(at, { key, label: label(p), lineHeight: r.height, atZero, atEnd, ...x }) }
       const y = (r.top + r.bottom) / 2
       const boxes = []
       for (let n = p; n && n !== document.body; n = n.parentElement) {
@@ -844,6 +849,7 @@ function pageKit() {
       }
     }
     const later = []
+    const unpinned = []
     for (const t of textNodes(document.body)) {
       const p = t.parentElement
       if (!visible(p) || p.closest('[inert]') || (modal && !modal.contains(p))) continue
@@ -856,21 +862,28 @@ function pageKit() {
         if (r.width < 4 || r.height < 4) return
         const l = { p, range, i }
         const y = (r.top + r.bottom) / 2
-        if (y >= 0 && y < innerHeight) read(l, r, true)
+        if (!pinned) unpinned.push(l)
+        if (y >= 0 && y < innerHeight) read(l, r, { atZero: true })
         else if (!pinned && y > 0) later.push({ ...l, y })
       })
     }
+    const at = (l) => l.range.getClientRects()[l.i]
+    const inView = (r) => r && r.top >= 0 && r.bottom <= innerHeight
     for (const l of later.sort((a, b) => a.y - b.y)) {
-      const at = () => l.range.getClientRects()[l.i]
-      const inView = (r) => r && r.top >= 0 && r.bottom <= innerHeight
-      if (!inView(at())) scrollPage(l.y - innerHeight / 2)
-      const r = at()
-      if (inView(r)) read(l, r, false)
+      if (!inView(at(l))) scrollPage(l.y - innerHeight / 2)
+      const r = at(l)
+      if (inView(r)) read(l, r)
       else if (r) {
         // The page cannot scroll to it: an app shell scrolls inside its own panel.
         const panel = panelOf(l.p)
         if (panel) unreadPanel(panel)
       }
+    }
+    // No further scroll brings out a line still under a bottom bar here.
+    scrollPage(document.documentElement.scrollHeight)
+    for (const l of unpinned) {
+      const r = at(l)
+      if (inView(r)) read(l, r, { atEnd: true })
     }
     scrollPage(start)
     hit.remove()

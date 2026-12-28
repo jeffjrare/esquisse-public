@@ -86,7 +86,7 @@ for (const [id, sign, nearMiss] of PAIRS) {
 
 const text = (over = {}) => ({
   key: '0/1', label: 'p "Berths"', lineHeight: 24, atZero: true, cover: 'div.card', alpha: 1, image: false, clipped: false,
-  overlay: false, pinned: false, gapAbove: 0, ...over,
+  overlay: false, pinned: false, gapAbove: 0, gapBelow: 840, ...over,
 });
 
 test('text under an opaque element fails, and an undecidable cover is unresolved', () => {
@@ -108,6 +108,9 @@ test('a pinned cover fails only where no scroll can clear it, and a dialog never
   assert.equal(classifyLayout({ covers: [text({ pinned: true })] }).length, 1);
   const cleared = [text({ pinned: true, atZero: false }), text({ pinned: true, gapAbove: 840 }), text({ overlay: true })];
   assert.deepEqual(classifyLayout({ covers: cleared }), []);
+  const bottomBar = { pinned: true, atZero: false, atEnd: true, gapAbove: 840 };
+  assert.deepEqual(classifyLayout({ covers: [text({ ...bottomBar, gapBelow: 0 })] }).map((f) => f.unresolved), [true]);
+  assert.deepEqual(classifyLayout({ covers: [text(bottomBar)] }), []);
 });
 
 test('an image that did not load or has no source fails; one still loading is unresolved', () => {
