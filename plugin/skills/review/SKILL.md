@@ -155,7 +155,7 @@ No browser, no recipe, a failed start, a sign-in that did not land or an exit 2 
 
 **What a read makes a finding**, whether the log holds it or you ran it:
 
-- **A gate failure** → 🟢 naming the element, width and theme, or 🟡 when its repair needs a design. Its `verify:` is the gate on that address, written to run from any shell, after what starts the app: `node "$(dirname "$(command -v esq)")/../skills/review/../ui/references/gate.mjs" <url> --target <44|48>`; behind sign-in, add `--session <file>` and name the log entry holding the recipe, never a secret.
+- **A gate failure** → 🟢 naming the element, width and theme, or 🟡 when its repair needs a design. Its `verify:` is the gate on that address, written to run from any shell, after what starts the app: `node "$(dirname "$(command -v esq)")/../skills/review/../ui/references/gate.mjs" <url> --target <44|48>`; behind sign-in, add `--session <file>` and name the log entry holding the recipe, never a secret. Write its pass criterion after the command: the named failure (its id, element, width and theme) is absent from that theme's lists in the verdict. Never exit 0, since another failure on the page keeps exit 1; an exit 2 or an address that landed elsewhere is not a pass.
 - **An unexplained gap from the picked direction** (hierarchy, composition, type, colour; "drift" as `ui.md` defines it) → 🟢 when a token or a style closes it, 🟡 when the composition changes. It is not taste: the owner chose that direction. A gap the log keeps with a reason is answered; one it lists as left is a finding.
 - **A sign neither fixed nor lifted** → one zone-3 fact line, never a finding (`D-ui-gate-signs-never-fail`). An `unresolved` read is stated unverified there too.
 
