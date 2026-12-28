@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { classifySigns, exitCode, parseArgs, reduce } from '../../plugin/skills/ui/references/gate.mjs';
+import { classifyLayout, classifySigns, exitCode, parseArgs, reduce } from '../../plugin/skills/ui/references/gate.mjs';
 
 const PAGE = 'https://example.test/';
 const at = (finding, width = 390, theme = 'light') => ({ url: PAGE, theme, width, ...finding });
@@ -83,3 +83,35 @@ for (const [id, sign, nearMiss] of PAIRS) {
     assert.deepEqual(classifySigns(nearMiss).filter((f) => f.id === id), []);
   });
 }
+
+const text = (over = {}) => ({
+  key: '0/1', label: 'p "Berths"', lineHeight: 24, atZero: true, cover: 'div.card', alpha: 1, image: false, clipped: false,
+  overlay: false, pinned: false, gapAbove: 0, ...over,
+});
+
+test('text under an opaque element fails, and an undecidable cover is unresolved', () => {
+  const failed = reduce(classifyLayout({ covers: [text()] }).map((f) => at(f)));
+  assert.equal(exitCode(failed), 1);
+  for (const unsure of [{ alpha: 0.6 }, { clipped: true }, { image: true }]) {
+    const out = reduce(classifyLayout({ covers: [text(unsure)] }).map((f) => at(f)));
+    assert.deepEqual([out.failures.length, out.unresolved.length], [0, 1]);
+  }
+});
+
+test('an opaque cover is reported over a translucent one on the same text, in either order', () => {
+  for (const covers of [[text({ alpha: 0.5 }), text()], [text(), text({ alpha: 0.5 })]]) {
+    assert.deepEqual(classifyLayout({ covers }).map((f) => Boolean(f.unresolved)), [false]);
+  }
+});
+
+test('a pinned cover fails only where no scroll can clear it, and a dialog never does', () => {
+  assert.equal(classifyLayout({ covers: [text({ pinned: true })] }).length, 1);
+  const cleared = [text({ pinned: true, atZero: false }), text({ pinned: true, gapAbove: 840 }), text({ overlay: true })];
+  assert.deepEqual(classifyLayout({ covers: cleared }), []);
+});
+
+test('an image that did not load or has no source fails; one still loading is unresolved', () => {
+  const image = (state, src = 'a.jpg') => ({ key: '0/2', label: 'img', src, state });
+  const out = reduce(classifyLayout({ images: [image('broken'), image('broken', ''), image('pending')] }).map((f) => at(f)));
+  assert.deepEqual([out.failures.length, out.unresolved.length], [2, 1]);
+});

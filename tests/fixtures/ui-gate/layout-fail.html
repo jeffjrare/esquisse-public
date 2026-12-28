@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout failures: a heading under the fixed header, a broken image, covered text, sideways scroll at 320</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0 16px 24px; background: #f6f4ee; color: #26231b; font: 16px/1.5 Georgia, serif; }
+.top { position: fixed; inset: 0 0 auto; height: 72px; padding: 24px 16px; background: #fffdf7; }
+h1 { margin: 0; padding-top: 16px; font-size: 32px; line-height: 1.2; }
+.wide { width: 340px; }
+.over { position: relative; margin-top: -48px; height: 48px; background: #e3dcc8; }
+</style>
+</head>
+<body>
+<div class="top">Harbour</div>
+<h1>Today’s berths</h1>
+<p class="wide">This line is wider than the smallest phone.</p>
+<img src="no-such-photo.jpg" alt="The north quay" width="200" height="120">
+<p class="under">This sentence is painted over.</p>
+<div class="over"></div>
+</body>
+</html>

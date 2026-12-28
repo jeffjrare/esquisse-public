@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // gate.mjs — the driver reads of /esq:ui's seven-item gate, written once so no run re-derives them.
 //
-//   node gate.mjs <file-or-url>... [--target 44|48] [--widths 390,768,1280] [--themes light,dark] [--chrome <path>]
+//   node gate.mjs <file-or-url>... [--target 44|48] [--widths 320,390,768,1280,1920] [--themes light,dark] [--chrome <path>]
 //                 [--lift <sign-id>=<reason>]...
 //
 // Reads, per URL and per theme (emulated `prefers-color-scheme`): body text contrast (item 1), a visible focus
-// state (2), target size at every width (3), horizontal scroll at 400 px (4), spatial motion left under
-// `prefers-reduced-motion: reduce` (6), the hover / press / focus-visible matrix under a fine pointer (7a),
+// state (2), target size at every width (3), the layout (4: horizontal scroll at 400 px and at every width, images
+// that did not load, text painted under another element), spatial motion left under `prefers-reduced-motion: reduce` (6), the hover / press / focus-visible matrix under a fine pointer (7a),
 // non-text contrast of control boundaries and icons (7b), and accessible names (7c); then, at every width, the ten
 // signs of esq:visual-craft § The generic defaults a script can settle (`SIGNS` below). Item 5 (the empty, loading
 // and error states are rendered) is the caller's: pass each state as its own URL (`a.html?state=empty`).
@@ -34,7 +34,7 @@ const SIGNATURE_CAP = 80
 const SETTLE_MS = 300
 
 // The tier of every finding is decided by its id, here and nowhere else.
-const FAILURES = ['text', 'focus', 'targets', 'hscroll400', 'reducedMotion', 'states', 'nonText', 'names']
+const FAILURES = ['text', 'focus', 'targets', 'hscroll400', 'hscroll', 'broken-image', 'covered-text', 'reducedMotion', 'states', 'nonText', 'names']
 const SIGNS = {
   'gradient-text': 'default',
   'purple-blue-gradient': 'default',
@@ -208,6 +208,31 @@ export function classifySigns(marks) {
   return out
 }
 
+// --- The layout. Same split: `images` and `covers` below measure, this judges.
+const OPAQUE = 0.99
+
+// Can no scroll bring the line out from under a fixed or sticky cover? Only when the cover already holds it at scroll
+// zero and leaves less than the line's own height above itself; any other pinned cover is one the reader scrolls past.
+const neverCleared = (c) => c.atZero && c.gapAbove < c.lineHeight
+
+export function classifyLayout({ images = [], covers = [] }) {
+  const out = []
+  for (const m of images) {
+    if (m.state === 'broken') out.push({ id: 'broken-image', key: m.key, element: m.label, value: m.src ? `did not load: ${m.src}` : 'has no source' })
+    if (m.state === 'pending') out.push({ id: 'broken-image', key: m.key, element: m.label, value: `still loading when read: ${m.src}`, unresolved: true })
+  }
+  const byText = new Map()
+  for (const c of covers) {
+    if (c.overlay || (c.pinned && !neverCleared(c))) continue
+    const unresolved = c.unread || c.image || c.clipped || c.alpha < OPAQUE
+    const was = byText.get(c.key)
+    if (was && (!was.unresolved || unresolved)) continue
+    const value = c.unread ? c.unread : unresolved ? `may be hidden by ${c.cover} (translucent, clipped or an image)` : `under ${c.cover}`
+    byText.set(c.key, { id: 'covered-text', key: c.key, element: c.label, value, ...(unresolved && { unresolved: true }) })
+  }
+  return [...out, ...byText.values()]
+}
+
 export const exitCode = (reduced) => (reduced.failures.length ? 1 : 0)
 
 // At most LIST_CAP entries per id, so one repeated sign cannot bury the others.
@@ -219,7 +244,7 @@ function capById(entries) {
 }
 
 export function parseArgs(argv) {
-  const opts = { urls: [], target: 44, widths: [390, 768, 1280], themes: ['light', 'dark'], chrome: null, lifts: {} }
+  const opts = { urls: [], target: 44, widths: [320, 390, 768, 1280, 1920], themes: ['light', 'dark'], chrome: null, lifts: {} }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--target') opts.target = Number(argv[++i])
@@ -230,7 +255,7 @@ export function parseArgs(argv) {
     else if (a.startsWith('--')) throw new Error(`unknown option ${a}`)
     else opts.urls.push(toUrl(a))
   }
-  if (!opts.urls.length) throw new Error('usage: gate.mjs <file-or-url>... [--target 44|48] [--widths 390,768,1280] [--themes light,dark] [--chrome <path>] [--lift <sign-id>=<reason>]...')
+  if (!opts.urls.length) throw new Error('usage: gate.mjs <file-or-url>... [--target 44|48] [--widths 320,390,768,1280,1920] [--themes light,dark] [--chrome <path>] [--lift <sign-id>=<reason>]...')
   if (![44, 48].includes(opts.target)) throw new Error('--target is 44 or 48')
   if (opts.widths.some((w) => !(w > 0))) throw new Error('--widths takes positive integers')
   if (opts.themes.some((t) => !['light', 'dark'].includes(t))) throw new Error('--themes takes light and/or dark')
@@ -626,6 +651,128 @@ function pageKit() {
     return out
   }
 
+  // The same path marks() walks: body is 0, then each child's index.
+  function keyOf(n) {
+    const path = []
+    for (; n !== document.body && n.parentElement; n = n.parentElement) path.unshift([...n.parentElement.children].indexOf(n))
+    return ['0', ...path].join('/')
+  }
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms))
+  const scrollPage = (top) => window.scrollTo({ top, left: 0, behavior: 'instant' })
+  const textNodes = (root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, (t) => (t.nodeValue.trim() && !t.parentElement.closest('script,style,noscript,template,svg,select,textarea') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP))
+    const out = []
+    while (walker.nextNode()) out.push(walker.currentNode)
+    return out
+  }
+
+  // Every rendered <img>: lazy ones are scrolled to first, then every scroll position is put back.
+  async function images() {
+    const imgs = [...document.images].filter((n) => n.checkVisibility())
+    const scrolled = new Map()
+    for (const n of imgs) {
+      if (n.complete || n.loading !== 'lazy') continue
+      for (let p = n.parentElement; p; p = p.parentElement) if (!scrolled.has(p)) scrolled.set(p, [p.scrollLeft, p.scrollTop])
+      n.scrollIntoView({ block: 'center', behavior: 'instant' })
+      await wait(50)
+    }
+    const out = await Promise.all(imgs.map(async (n) => {
+      // decode() and not naturalWidth alone: an SVG with no intrinsic size loads with a natural width of 0.
+      const loaded = await Promise.race([n.decode().then(() => 'ok', () => (n.naturalWidth > 0 ? 'ok' : 'broken')), wait(5000).then(() => 'pending')])
+      return { key: keyOf(n), label: label(n), src: (n.currentSrc || n.getAttribute('src') || '').slice(0, 120), state: loaded }
+    }))
+    for (const [n, [left, top]] of scrolled) n.scrollTo({ left, top, behavior: 'instant' })
+    return out.filter((x) => x.state !== 'ok')
+  }
+
+  const OVERLAY = 'dialog,[popover],[aria-modal=true],[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[role=tooltip]'
+  // What `c`, hit above the text of `p`, paints there. Read up to their common ancestor: what is shared fades both.
+  function cover(c, p) {
+    const s = getComputedStyle(c)
+    const stops = gradientsOf(s).flat()
+    let alpha = Math.max(rgba(s.backgroundColor)[3], stops.length ? Math.min(...stops.map((x) => x[3])) : 0)
+    let image = c.matches('img,video,canvas,iframe,object,embed,svg,svg *') || /url\(/.test(s.backgroundImage) || (stops.length > 0 && alpha === 0)
+    if (!alpha && !image) image = ['::before', '::after'].some((pseudo) => { const q = getComputedStyle(c, pseudo); return q.content !== 'none' && q.content !== 'normal' && (rgba(q.backgroundColor)[3] > 0 || q.backgroundImage !== 'none') })
+    let pinned = null
+    let clipped = false
+    let opacity = 1
+    for (let n = c; n && !n.contains(p); n = n.parentElement) {
+      const t = getComputedStyle(n)
+      opacity *= Number(t.opacity)
+      if (t.clipPath !== 'none' || (t.maskImage || 'none') !== 'none' || t.mixBlendMode !== 'normal') clipped = true
+      if (/fixed|sticky/.test(t.position)) pinned = n
+    }
+    if (opacity === 0 || (!alpha && !image)) return null
+    const overlay = c.closest(OVERLAY)
+    return { cover: label(c), alpha: alpha * opacity, image: image && alpha < 1, clipped, overlay: Boolean(overlay && !overlay.contains(p)), pinned: Boolean(pinned), gapAbove: pinned ? pinned.getBoundingClientRect().top : 0 }
+  }
+
+  // Three points on every line of text, each hit-tested for what is painted above it. Scrolls the page, then goes back.
+  function covers() {
+    const modal = document.querySelector('dialog:modal')
+    // Hit testing skips `pointer-events: none`, and such an element still paints.
+    const hit = document.createElement('style')
+    hit.textContent = '*,*::before,*::after{pointer-events:auto!important}'
+    document.head.appendChild(hit)
+    const start = window.scrollY
+    scrollPage(0)
+    const out = new Map()
+    const read = (l, r, atZero) => {
+      const { p } = l
+      const note = (x) => { const key = keyOf(p); const at = `${key} ${x.cover} ${x.unread}`; if (!out.has(at)) out.set(at, { key, label: label(p), lineHeight: r.height, atZero, ...x }) }
+      const y = (r.top + r.bottom) / 2
+      const boxes = []
+      for (let n = p; n && n !== document.body; n = n.parentElement) {
+        const s = getComputedStyle(n)
+        if (s.clipPath !== 'none') return
+        if (s.overflowX !== 'visible' || s.overflowY !== 'visible') boxes.push({ n, r: n.getBoundingClientRect(), scrolls: /auto|scroll/.test(s.overflowX + s.overflowY) })
+      }
+      for (const x of [r.left + 2, (r.left + r.right) / 2, r.right - 2]) {
+        if (x < 0 || x >= innerWidth) continue
+        const cut = boxes.find((b) => x < b.r.left || x > b.r.right || y < b.r.top || y > b.r.bottom)
+        if (cut) {
+          if (cut.scrolls) out.set(cut.n, { key: keyOf(cut.n), label: label(cut.n), unread: 'text scrolled out of this panel was not read' })
+          continue
+        }
+        const stack = document.elementsFromPoint(x, y)
+        const own = stack.indexOf(p)
+        if (own < 0) { note({ unread: 'could not be found at its own position' }); continue }
+        for (const c of stack.slice(0, own)) {
+          if (c.contains(p) || p.contains(c)) continue
+          const painted = cover(c, p)
+          if (painted) note(painted)
+        }
+      }
+    }
+    const later = []
+    for (const t of textNodes(document.body)) {
+      const p = t.parentElement
+      if (!visible(p) || p.closest('[inert]') || (modal && !modal.contains(p))) continue
+      const range = document.createRange()
+      range.selectNodeContents(t)
+      const rects = [...range.getClientRects()]
+      let pinned = false
+      for (let n = p; n; n = n.parentElement) if (/fixed|sticky/.test(getComputedStyle(n).position)) pinned = true
+      rects.forEach((r, i) => {
+        if (r.width < 4 || r.height < 4) return
+        const l = { p, range, i }
+        const y = (r.top + r.bottom) / 2
+        if (y >= 0 && y < innerHeight) read(l, r, true)
+        else if (!pinned && y > 0) later.push({ ...l, y })
+      })
+    }
+    for (const l of later.sort((a, b) => a.y - b.y)) {
+      const at = () => l.range.getClientRects()[l.i]
+      const inView = (r) => r && r.top >= 0 && r.bottom <= innerHeight
+      if (!inView(at())) scrollPage(l.y - innerHeight / 2)
+      const r = at()
+      if (inView(r)) read(l, r, false)
+    }
+    scrollPage(start)
+    hit.remove()
+    return [...out.values()]
+  }
+
   function spatialMotion() {
     const SPATIAL = /^(transform|translate|scale|rotate|top|left|right|bottom|inset|width|height|margin|padding|offset)/i
     const out = []
@@ -648,7 +795,7 @@ function pageKit() {
 
   const finePointer = () => matchMedia('(hover: hover)').matches && matchMedia('(pointer: fine)').matches
 
-  window.__esqGate = { tag, snap, markAncestors, targets, hscroll, textContrast, nonText, marks, spatialMotion, finePointer }
+  window.__esqGate = { tag, snap, markAncestors, targets, hscroll, textContrast, nonText, marks, images, covers, spatialMotion, finePointer }
   return true
 }
 
@@ -729,10 +876,20 @@ async function gateOne(cdp, url, theme, opts) {
     const result = {
       finePointer: await evaluate('__esqGate.finePointer()'),
       checked: { controls: 0, textRuns: 0 },
-      text: [], focus: [], targets: [], hscroll400: 0, reducedMotion: [], states: [], nonText: [], names: [], unresolved: [],
+      text: [], focus: [], targets: [], hscroll400: 0, hscroll: [], 'broken-image': [], 'covered-text': [], reducedMotion: [], states: [], nonText: [], names: [], unresolved: [],
     }
     const add = (key, items, where) => { for (const it of items) if (!result[key].includes(`${it}${where}`)) result[key].push(`${it}${where}`) }
     const signs = []
+    // One layout failure per element, with every width it shows at.
+    const layoutFails = new Map()
+    const file = (found, width) => {
+      for (const f of found) {
+        if (!FAILURES.includes(f.id) || f.unresolved) { signs.push({ ...f, url, theme, width }); continue }
+        const at = `${f.id} ${f.key}`
+        if (!layoutFails.has(at)) layoutFails.set(at, { ...f, widths: [] })
+        layoutFails.get(at).widths.push(width)
+      }
+    }
     const checkedSigs = new Set()
     const nonTextSeen = new Set()
 
@@ -753,7 +910,9 @@ async function gateOne(cdp, url, theme, opts) {
       const nt = await evaluate('__esqGate.nonText()')
       for (const f of nt.fails) if (!nonTextSeen.has(f)) { nonTextSeen.add(f); result.nonText.push(f) }
       add('unresolved', nt.unresolved, '')
-      for (const f of classifySigns(await evaluate('__esqGate.marks()'))) signs.push({ ...f, url, theme, width })
+      file(classifySigns(await evaluate('__esqGate.marks()')), width)
+      const sideways = await evaluate('__esqGate.hscroll()')
+      if (sideways > 0) result.hscroll.push(`${sideways} px${where}`)
 
       await evaluate(noTransition)
       const { root } = await s('DOM.getDocument', { depth: 0 })
@@ -813,7 +972,12 @@ async function gateOne(cdp, url, theme, opts) {
           result.names.push(`${n.role.value} ${hint}`.trim())
         }
       }
+
+      // Last at this width, because both scroll the page, and a scroll can start what the reads above must see at rest.
+      const images = await evaluate('__esqGate.images()')
+      file(classifyLayout({ images, covers: await evaluate('__esqGate.covers()') }), width)
     }
+    for (const f of layoutFails.values()) result[f.id].push(`${f.element}: ${f.value} @${f.widths.join(',')}`)
 
     await viewport(400)
     await sleep(SETTLE_MS)
