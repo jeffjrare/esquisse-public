@@ -92,8 +92,10 @@ async function readScreen(id) {
       radii.add(px * 2 >= Math.min(at.width, at.height) ? 'fully round' : px)
     }
   }
-  // An app shell scrolls inside its own panel, so the picture stops where the panel does.
-  const panels = [...root.querySelectorAll('*')].filter((n) => /auto|scroll/.test(getComputedStyle(n).overflowY) && n.clientHeight >= innerHeight / 2 && n.scrollHeight > n.clientHeight + 1)
+  // An app shell scrolls inside its own panel, the root included, so the picture stops where the panel does. A body whose
+  // html leaves overflow visible hands its scroll to the page, which is captured whole.
+  const pageScroll = getComputedStyle(document.documentElement).overflowY === 'visible' ? document.body : null
+  const panels = [root, ...root.querySelectorAll('*')].filter((n) => n !== pageScroll && /auto|scroll/.test(getComputedStyle(n).overflowY) && n.clientHeight >= innerHeight / 2 && n.scrollHeight > n.clientHeight + 1)
     .map((n) => `${kit.label(n)} scrolls inside itself: ${n.scrollHeight - n.clientHeight} px of it are not in the image`)
   return { ...kit.arrived(root), box, families: [...families], sizes: [...sizes], grounds, controls, radii: [...radii], inks: [...inks], panels }
 }
