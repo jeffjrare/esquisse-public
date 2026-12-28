@@ -7,7 +7,8 @@
 // Reads, per URL and per theme (emulated `prefers-color-scheme`): body text contrast (item 1), a visible focus
 // state (2), target size at every width (3), horizontal scroll at 400 px (4), spatial motion left under
 // `prefers-reduced-motion: reduce` (6), the hover / press / focus-visible matrix under a fine pointer (7a),
-// non-text contrast of control boundaries and icons (7b), and accessible names (7c). Item 5 (the empty, loading
+// non-text contrast of control boundaries and icons (7b), and accessible names (7c); then, at every width, the ten
+// signs of esq:visual-craft § The generic defaults a script can settle (`SIGNS` below). Item 5 (the empty, loading
 // and error states are rendered) is the caller's: pass each state as its own URL (`a.html?state=empty`).
 //
 // Prints one JSON object. `failures` counts the floor's defects and alone decides the exit code. `signs` names what
@@ -75,6 +76,134 @@ export function reduce(findings, lifts = {}) {
     }
     if (!entry.widths.includes(f.width)) entry.widths.push(f.width)
     if (!entry.themes.includes(f.theme)) entry.themes.push(f.theme)
+  }
+  return out
+}
+
+// --- The signs. The page returns measurements (`marks` below); everything that judges them is here, provable without a
+// browser. Thresholds: esq:visual-craft where it states one (font sizes, chroma of exactly zero), else hallmark's
+// gates 2a, 3, 4, 22, 29 and 67 (github.com/Nutlope/hallmark, checked 2026-12-28), else this file's own.
+const MAX_FONT_SIZES = 6
+const CAPS_MAX_PX = 15
+const CAPS_TRACKING_EM = 0.03
+const COLOURED = 0.05 // oklch chroma below which a paint reads as a neutral
+const FAINT = 0.2 // alpha below which a stop or a stripe is a tint, not a colour
+const GLOW_ALPHA = 0.1
+const GLOW_BLUR_PX = 6
+const BLUE = [225, 285] // oklch hues: sky and indigo sit inside it
+const PURPLE = [285, 330] // violet to fuchsia
+const HUE_APART = 15 // two stops closer than this are one hue
+const STRIPE_PX = 2
+const CARD_MIN = { w: 120, h: 64 } // smaller is a chip, a field or a button
+const CARD_ROW = 3
+
+function oklch([r, g, b]) {
+  const [R, G, B] = [r, g, b].map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 })
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B)
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B)
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B)
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+  return { c: Math.hypot(a, bb), h: ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360 }
+}
+const hex = (c) => '#' + c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')
+const coloured = (c, alpha) => c[3] >= alpha && oklch(c).c >= COLOURED
+
+const EMOJI = '(?:(?![©®™])\\p{Extended_Pictographic}[\\uFE0F\\p{Emoji_Modifier}]*(?:\\u200D\\p{Extended_Pictographic}[\\uFE0F\\p{Emoji_Modifier}]*)*)'
+const EMOJI_ONLY = new RegExp(`^(?:${EMOJI}\\s*)+$`, 'u')
+const EMOJI_FIRST = new RegExp(`^${EMOJI}`, 'u')
+
+function purpleToBlue(stops) {
+  const hues = stops.filter((c) => coloured(c, FAINT)).map((c) => ({ c, h: oklch(c).h }))
+  const within = (h, [from, to]) => h >= from && h < to
+  for (const p of hues) for (const b of hues) {
+    if (within(p.h, PURPLE) && within(b.h, BLUE) && p.h - b.h >= HUE_APART) return `${hex(p.c)} with ${hex(b.c)}`
+  }
+  return null
+}
+
+function stripe(m) {
+  if (!(m.radius > 0) || m.h < 24) return null
+  const { top, right, bottom, left } = m.border
+  const sides = [['left', left, right], ['right', right, left]]
+    .filter(([, own, other]) => Math.max(other.w, top.w, bottom.w) <= 1 && own.w >= STRIPE_PX)
+    .map(([side, own]) => ({ side, ...own }))
+  if (m.rail && m.rail.w >= STRIPE_PX) sides.push(m.rail)
+  return sides.find((x) => coloured(x.c, FAINT)) || null
+}
+
+function isCard(m) {
+  if (!m.boxable || !m.hasText || m.w < CARD_MIN.w || m.h < CARD_MIN.h) return false
+  const framed = Object.values(m.border).every((b) => b.w > 0 && b.c[3] > 0)
+  const raised = m.shadows.some((x) => !x.inset && x.c[3] > 0)
+  const filled = m.radius > 0 && m.fill !== null
+  return framed || raised || filled
+}
+
+// One width of one page: the measurements in, the signs out.
+export function classifySigns(marks) {
+  const out = []
+  const sign = (id, m, value) => out.push({ id, key: m.key, element: m.label, value })
+
+  const cards = new Map(marks.filter(isCard).map((m) => [m.key, m]))
+  const sizes = new Map()
+  const greys = new Map()
+  let greyest = null
+  const rows = new Map()
+
+  for (const m of marks) {
+    if (m.clipsText) sign('gradient-text', m, `text painted by a gradient (${m.gradients.flat().map(hex).join(', ')})`)
+    for (const stops of m.gradients) {
+      const pair = purpleToBlue(stops)
+      if (pair) { sign('purple-blue-gradient', m, pair); break }
+    }
+    const bar = stripe(m)
+    if (bar) sign('side-stripe', m, `${bar.w}px ${hex(bar.c)} on the ${bar.side}, radius ${m.radius}px`)
+
+    if (cards.has(m.key)) {
+      for (let k = m.key; k.includes('/');) {
+        k = k.slice(0, k.lastIndexOf('/'))
+        if (cards.has(k)) { sign('card-in-card', m, `inside ${cards.get(k).label}`); break }
+      }
+    }
+
+    const glow = m.shadows.find((x) => !x.inset && x.x === 0 && x.y === 0 && x.blur >= GLOW_BLUR_PX && coloured(x.c, GLOW_ALPHA))
+    if (glow) sign('coloured-glow', m, `0 0 ${glow.blur}px ${hex(glow.c)}`)
+
+    const paints = [m.text ? m.ink : null, m.background, ...Object.values(m.border).map((b) => (b.w > 0 ? b.c : null))]
+    for (const c of paints) {
+      // Pure black and pure white have no room for a tint, so only a grey between them is a choice left unmade.
+      if (!c || c[3] < 0.5 || c[0] !== c[1] || c[1] !== c[2] || c[0] === 0 || c[0] === 255) continue
+      greys.set(hex(c), (greys.get(hex(c)) || 0) + 1)
+      if (!greyest || m.w * m.h > greyest.w * greyest.h) greyest = m
+    }
+
+    if (m.text) {
+      const px = Math.round(m.size * 2) / 2
+      const at = sizes.get(px) || { n: 0, m }
+      at.n++
+      sizes.set(px, at)
+
+      const caps = m.uppercase || (/\p{L}{2}/u.test(m.text) && m.text === m.text.toUpperCase() && m.text !== m.text.toLowerCase())
+      if (caps && m.size <= CAPS_MAX_PX && m.tracking > CAPS_TRACKING_EM) sign('tracked-caps', m, `${m.size}px, tracked ${m.tracking.toFixed(2)}em`)
+
+      if (EMOJI_ONLY.test(m.text) ? !m.midSentence : m.labels && EMOJI_FIRST.test(m.text)) sign('emoji-icon', m, m.text.slice(0, 20))
+    }
+
+    if (m.iconCard) {
+      const at = JSON.stringify([m.key.slice(0, m.key.lastIndexOf('/')), m.iconCard.shape])
+      rows.set(at, [...(rows.get(at) || []), m])
+    }
+  }
+
+  if (greyest) sign('zero-chroma-neutrals', { key: 'page', label: greyest.label }, `untinted greys: ${[...greys].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c, n]) => `${c} ×${n}`).join(', ')}`)
+  if (sizes.size > MAX_FONT_SIZES) {
+    const rarest = [...sizes.values()].sort((a, b) => a.n - b.n)[0].m
+    sign('font-sizes', { key: 'page', label: rarest.label }, `${sizes.size} sizes: ${[...sizes.keys()].sort((a, b) => a - b).join(', ')}px; the least used is on this element`)
+  }
+  for (const row of rows.values()) {
+    const same = row.filter((m) => Math.abs(m.w - row[0].w) <= 2)
+    if (same.length >= CARD_ROW) sign('identical-icon-cards', { key: same[0].key, label: same[0].iconCard.parent }, `${same.length} alike, the first ${same[0].label}`)
   }
   return out
 }
@@ -403,6 +532,100 @@ function pageKit() {
     return { fails, unresolved }
   }
 
+  // Top-level comma split: `rgb(1, 2, 3) 0px 0px, …` keeps its colour whole.
+  function layers(value) {
+    const out = ['']
+    let depth = 0
+    for (const ch of value) {
+      if (ch === '(') depth++
+      if (ch === ')') depth--
+      if (ch === ',' && depth === 0) out.push('')
+      else out[out.length - 1] += ch
+    }
+    return out.map((x) => x.trim())
+  }
+  function gradientsOf(s) {
+    return layers(s.backgroundImage).filter((l) => /^[a-z-]*gradient\(/.test(l)).map((l) => layers(l.slice(l.indexOf('(') + 1, -1))
+      .map((stop) => stop.replace(/(\s+-?[\d.]+(%|px|deg))+$/, ''))
+      .filter((stop) => CSS.supports('color', stop))
+      .map(rgba))
+  }
+  function shadowsOf(s) {
+    return [s.boxShadow, s.textShadow].filter((v) => v && v !== 'none').flatMap(layers).map((l) => {
+      const m = l.match(/^(.*?)\s(-?[\d.]+)px\s(-?[\d.]+)px\s([\d.]+)px(?:\s-?[\d.]+px)?(\sinset)?$/)
+      return m && { c: rgba(m[1]), x: Number(m[2]), y: Number(m[3]), blur: Number(m[4]), inset: Boolean(m[5]) }
+    }).filter(Boolean)
+  }
+  const ownText = (n) => [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.nodeValue).join(' ').trim().replace(/\s+/g, ' ')
+
+  const NOT_A_BOX = 'html,body,main,button,input,select,textarea,summary,label,pre,code,table,td,th,img,picture,video,canvas,iframe,svg,[role=tab],[role=option]'
+  const HEADING = 'h1,h2,h3,h4,h5,h6,[role=heading]'
+
+  // A box holding one heading with a small icon above it, and the structure its siblings would share.
+  function iconCard(n) {
+    if (!n.parentElement || n.querySelectorAll(HEADING).length !== 1) return null
+    const top = n.querySelector(HEADING).getBoundingClientRect().top
+    const icon = [...n.querySelectorAll('svg,img,i,span,div')].find((x) => {
+      const r = x.getBoundingClientRect()
+      if (r.width < 8 || r.width > 64 || r.height < 8 || r.height > 64 || r.bottom > top + 2) return false
+      if (x.matches('svg,img')) return true
+      const t = x.textContent.trim()
+      return t ? !/[\p{L}\p{N}]/u.test(t) : x.matches('i')
+    })
+    return icon ? { shape: `${signature(n)}>${[...n.children].map((c) => c.tagName).join()}`, parent: label(n.parentElement) } : null
+  }
+
+  // What the signs are read from: one record per visible element that paints something. No judgment here.
+  function marks() {
+    const out = []
+    const walk = (n, key) => {
+      if (n.matches('script,style,noscript,template')) return
+      if (visible(n)) {
+        const s = getComputedStyle(n)
+        const text = ownText(n)
+        const r = n.getBoundingClientRect()
+        const gradients = gradientsOf(s)
+        const shadows = shadowsOf(s)
+        const clipsText = gradients.length > 0 && s.backgroundClip.includes('text') && rgba(s.webkitTextFillColor)[3] < 0.5 && Boolean(n.textContent.trim())
+        let rail = null
+        for (const pseudo of ['::before', '::after']) {
+          const p = getComputedStyle(n, pseudo)
+          if (p.content === 'none' || p.content === 'normal' || p.display === 'none') continue
+          gradients.push(...gradientsOf(p))
+          shadows.push(...shadowsOf(p))
+          const w = parseFloat(p.width)
+          const side = parseFloat(p.left) === 0 ? 'left' : parseFloat(p.right) === 0 ? 'right' : null
+          if (p.position === 'absolute' && side && w <= 8 && parseFloat(p.height) >= r.height * 0.8) rail = { side, w, c: rgba(p.backgroundColor) }
+        }
+        const background = rgba(s.backgroundColor)
+        const behind = background[3] > 0 && n.parentElement ? ground(n.parentElement) : null
+        const painted = behind ? over(background, behind) : background
+        const side = (name) => ({ w: parseFloat(s[`border${name}Width`]), c: rgba(s[`border${name}Color`]) })
+        const border = { top: side('Top'), right: side('Right'), bottom: side('Bottom'), left: side('Left') }
+        const card = iconCard(n)
+        if (text || gradients.length || shadows.length || background[3] > 0 || rail || card || Object.values(border).some((b) => b.w > 0)) {
+          const size = parseFloat(s.fontSize)
+          const parent = n.parentElement
+          out.push({
+            key, label: label(n), w: Math.round(r.width), h: Math.round(r.height),
+            text, size, ink: rgba(s.color), uppercase: s.textTransform === 'uppercase', tracking: (parseFloat(s.letterSpacing) || 0) / size,
+            // An emoji in its own inline element is still inside a sentence when its parent's words come before it.
+            midSentence: Boolean(parent && ownText(parent) && !parent.textContent.trim().startsWith(n.textContent.trim())),
+            labels: n.matches(`${INTERACTIVE},${HEADING},li`),
+            gradients, clipsText, shadows, background, border, rail,
+            // The painted fill when it can be told from what is behind it, null when the box shows no surface.
+            fill: background[3] > 0 && (!behind || painted.some((v, i) => Math.abs(v - behind[i]) >= 2)) ? painted : null,
+            radius: Math.max(...['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map((c) => parseFloat(s[`border${c}Radius`]))),
+            boxable: !n.matches(NOT_A_BOX), hasText: Boolean(n.textContent.trim()), iconCard: card,
+          })
+        }
+      }
+      if (n.tagName.toLowerCase() !== 'svg') [...n.children].forEach((c, i) => walk(c, `${key}/${i}`))
+    }
+    walk(document.body, '0')
+    return out
+  }
+
   function spatialMotion() {
     const SPATIAL = /^(transform|translate|scale|rotate|top|left|right|bottom|inset|width|height|margin|padding|offset)/i
     const out = []
@@ -425,7 +648,7 @@ function pageKit() {
 
   const finePointer = () => matchMedia('(hover: hover)').matches && matchMedia('(pointer: fine)').matches
 
-  window.__esqGate = { tag, snap, markAncestors, targets, hscroll, textContrast, nonText, spatialMotion, finePointer }
+  window.__esqGate = { tag, snap, markAncestors, targets, hscroll, textContrast, nonText, marks, spatialMotion, finePointer }
   return true
 }
 
@@ -509,6 +732,7 @@ async function gateOne(cdp, url, theme, opts) {
       text: [], focus: [], targets: [], hscroll400: 0, reducedMotion: [], states: [], nonText: [], names: [], unresolved: [],
     }
     const add = (key, items, where) => { for (const it of items) if (!result[key].includes(`${it}${where}`)) result[key].push(`${it}${where}`) }
+    const signs = []
     const checkedSigs = new Set()
     const nonTextSeen = new Set()
 
@@ -529,6 +753,7 @@ async function gateOne(cdp, url, theme, opts) {
       const nt = await evaluate('__esqGate.nonText()')
       for (const f of nt.fails) if (!nonTextSeen.has(f)) { nonTextSeen.add(f); result.nonText.push(f) }
       add('unresolved', nt.unresolved, '')
+      for (const f of classifySigns(await evaluate('__esqGate.marks()'))) signs.push({ ...f, url, theme, width })
 
       await evaluate(noTransition)
       const { root } = await s('DOM.getDocument', { depth: 0 })
@@ -607,7 +832,7 @@ async function gateOne(cdp, url, theme, opts) {
     for (const k of [...FAILURES, 'unresolved']) {
       if (Array.isArray(result[k]) && result[k].length > LIST_CAP) result[k] = [...result[k].slice(0, LIST_CAP), `…and ${result[k].length - LIST_CAP} more`]
     }
-    return { result, findings }
+    return { result, findings: [...findings, ...signs] }
   } finally {
     await cdp.send('Target.closeTarget', { targetId }).catch(() => {})
   }

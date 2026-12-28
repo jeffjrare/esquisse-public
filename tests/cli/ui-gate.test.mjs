@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { exitCode, parseArgs, reduce } from '../../plugin/skills/ui/references/gate.mjs';
+import { classifySigns, exitCode, parseArgs, reduce } from '../../plugin/skills/ui/references/gate.mjs';
 
 const PAGE = 'https://example.test/';
 const at = (finding, width = 390, theme = 'light') => ({ url: PAGE, theme, width, ...finding });
@@ -42,3 +42,44 @@ test('a lift is refused on a failure, on an unknown id and without a reason', ()
   assert.throws(() => parseArgs([PAGE, '--lift', 'gradient=typo']), /no such sign/);
   assert.throws(() => parseArgs([PAGE, '--lift', 'gradient-text']), /needs a reason/);
 });
+
+// A record as the page returns it, painting nothing until a case says what it paints.
+const CLEAR = [0, 0, 0, 0];
+const NAVY = [20, 30, 60, 1];
+const BLUE = [59, 130, 246, 1];
+const PURPLE = [147, 51, 234, 1];
+const none = { w: 0, c: CLEAR };
+const line = { w: 1, c: NAVY };
+const box = (over = {}) => ({
+  key: '0/0', label: 'div', w: 300, h: 200, text: '', size: 16, ink: NAVY, uppercase: false, tracking: 0, midSentence: false,
+  labels: false, gradients: [], clipsText: false, shadows: [], background: CLEAR, fill: null, radius: 0, rail: null,
+  border: { top: none, right: none, bottom: none, left: none }, boxable: true, hasText: true, iconCard: null, ...over,
+});
+const framed = { top: line, right: line, bottom: line, left: line };
+const shadow = (over) => ({ x: 0, y: 0, blur: 20, inset: false, c: BLUE, ...over });
+const tiles = (n, over) => Array.from({ length: n }, (_, i) => box({ key: `0/2/${i}`, iconCard: { shape: 'DIV>svg,H3,P', parent: 'div.grid' }, ...over }));
+const texts = (sizes) => sizes.map((size, i) => box({ key: `0/${i}`, text: 'words', size }));
+
+// [sign, what must be named, the near miss that must not be]
+const PAIRS = [
+  ['gradient-text', [box({ clipsText: true, gradients: [[NAVY, NAVY]] })], [box({ gradients: [[NAVY, NAVY]], text: 'on a gradient' })]],
+  ['purple-blue-gradient', [box({ gradients: [[BLUE, PURPLE]] })], [box({ gradients: [[BLUE, [30, 64, 175, 1]]] }), box({ gradients: [[PURPLE, [107, 33, 168, 1]]] })]],
+  ['side-stripe', [box({ radius: 8, border: { ...framed, left: { w: 4, c: BLUE } } })], [box({ radius: 8, border: framed }), box({ border: { ...framed, left: { w: 4, c: BLUE } } })]],
+  ['side-stripe', [box({ radius: 8, rail: { side: 'left', w: 4, c: BLUE } })], [box({ radius: 8, rail: { side: 'left', w: 4, c: [90, 90, 92, 1] } })]],
+  ['card-in-card', [box({ key: '0/1', border: framed }), box({ key: '0/1/0/0', border: framed })], [box({ key: '0/1', border: framed }), box({ key: '0/1/0' }), box({ key: '0/1/0/0' }), box({ key: '0/10', border: framed })]],
+  ['zero-chroma-neutrals', [box({ background: [245, 245, 245, 1] })], [box({ background: [246, 244, 238, 1] }), box({ background: [255, 255, 255, 1], text: 'ink', ink: [0, 0, 0, 1] })]],
+  ['font-sizes', texts([12, 13, 14, 16, 18, 20, 40]), texts([12, 14, 16, 18, 20, 40, 40])],
+  ['tracked-caps', [box({ text: 'Our platform', size: 12, uppercase: true, tracking: 0.1 })], [box({ text: 'HARBOUR', size: 20, tracking: 0.1 }), box({ text: 'FAQ', size: 14 })]],
+  ['emoji-icon', [box({ text: '🚀' })], [box({ text: 'We ship 🚀 today', labels: true }), box({ text: '⚓', midSentence: true }), box({ text: '© 2026', labels: true })]],
+  ['emoji-icon', [box({ text: '✨ Generate', labels: true })], [box({ text: '3 boats', labels: true })]],
+  ['coloured-glow', [box({ shadows: [shadow()] })], [box({ shadows: [shadow({ y: 8 }), shadow({ c: [0, 0, 0, 0.2] }), shadow({ blur: 0 })] })]],
+  ['identical-icon-cards', tiles(3), [...tiles(2), ...tiles(1, { key: '0/3/0' })]],
+];
+for (const [id, sign, nearMiss] of PAIRS) {
+  test(`${id} is named, its near miss is not`, () => {
+    const found = classifySigns(sign).filter((f) => f.id === id);
+    assert.equal(found.length, 1);
+    assert.ok(found[0].element && found[0].value);
+    assert.deepEqual(classifySigns(nearMiss).filter((f) => f.id === id), []);
+  });
+}
