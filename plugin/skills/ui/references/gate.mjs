@@ -1,16 +1,23 @@
 #!/usr/bin/env node
 // gate.mjs — the driver reads of /esq:ui's seven-item gate, written once so no run re-derives them.
 //
-//   node gate.mjs <file-or-url>... [--target 44|48] [--widths 390,768,1280] [--themes light,dark] [--chrome <path>]
+//   node gate.mjs <file-or-url>... [--target 44|48] [--widths 320,390,768,1280,1920] [--themes light,dark] [--chrome <path>]
+//                 [--lift <sign-id>=<reason>]...
 //
 // Reads, per URL and per theme (emulated `prefers-color-scheme`): body text contrast (item 1), a visible focus
-// state (2), target size at every width (3), horizontal scroll at 400 px (4), spatial motion left under
-// `prefers-reduced-motion: reduce` (6), the hover / press / focus-visible matrix under a fine pointer (7a),
-// non-text contrast of control boundaries and icons (7b), and accessible names (7c). Item 5 (the empty, loading
+// state (2), target size at every width (3), the layout (4: horizontal scroll at 400 px and at every width, images
+// that did not load, text painted under another element), spatial motion left under `prefers-reduced-motion: reduce` (6), the hover / press / focus-visible matrix under a fine pointer (7a),
+// non-text contrast of control boundaries and icons (7b), and accessible names (7c); then, at every width, the
+// signs (`SIGNS` below): the ten of esq:visual-craft § The generic defaults a script can settle, a label on two lines
+// and text hidden at rest, plus the headline and primary action below the fold at 1280 × 800. Item 5 (the empty, loading
 // and error states are rendered) is the caller's: pass each state as its own URL (`a.html?state=empty`).
 //
-// Prints one JSON object. Exit 0: every read passes. Exit 1: at least one failure. Exit 2: the gate could not run
-// (no Chrome found, a page that would not load) — the caller states those items unchecked, never passed.
+// Prints one JSON object. `failures` counts the floor's defects and alone decides the exit code. `signs` names what
+// makes a screen read as machine-made or buries its content: reported by element, never failing the run. `--lift` moves one sign kept on
+// purpose to `lifted`, with its reason and its evidence.
+//
+// Exit 0: no failure. Exit 1: at least one failure. Exit 2: the gate could not run (no Chrome found, a page that
+// would not load, a lift it refuses) — the caller states those items unchecked, never passed.
 //
 // Dependency-free: Node built-ins plus the global WebSocket (Node ≥ 22), speaking the DevTools protocol to a
 // headless Chrome it launches itself. A fine pointer is forced at launch (`--blink-settings`), because headless
@@ -18,7 +25,7 @@
 // Chrome 143–151).
 
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -27,18 +34,256 @@ const LIST_CAP = 15
 const SIGNATURE_CAP = 80
 const SETTLE_MS = 300
 
-function parseArgs(argv) {
-  const opts = { urls: [], target: 44, widths: [390, 768, 1280], themes: ['light', 'dark'], chrome: null }
+// The tier of every finding is decided by its id, here and nowhere else.
+const FAILURES = ['text', 'focus', 'targets', 'hscroll400', 'hscroll', 'broken-image', 'covered-text', 'reducedMotion', 'states', 'nonText', 'names']
+const SIGNS = {
+  'gradient-text': 'default',
+  'purple-blue-gradient': 'default',
+  'side-stripe': 'default',
+  'card-in-card': 'default',
+  'zero-chroma-neutrals': 'default',
+  'font-sizes': 'default',
+  'tracked-caps': 'default',
+  'emoji-icon': 'default',
+  'coloured-glow': 'default',
+  'identical-icon-cards': 'default',
+  'below-fold': 'layout',
+  'wrapped-label': 'layout',
+  'hidden-at-rest': 'layout',
+}
+
+function parseLift(arg = '') {
+  const cut = arg.indexOf('=')
+  const id = cut < 0 ? arg : arg.slice(0, cut)
+  const reason = cut < 0 ? '' : arg.slice(cut + 1).trim()
+  if (FAILURES.includes(id)) throw new Error(`--lift ${id}: a failure is fixed, never lifted`)
+  if (!Object.hasOwn(SIGNS, id)) throw new Error(`--lift ${id}: no such sign (${Object.keys(SIGNS).join(', ')})`)
+  if (!reason) throw new Error(`--lift ${id} needs a reason: --lift ${id}="<why it is kept>"`)
+  return [id, reason]
+}
+
+// Findings are { id, key, element, value, url, theme, width }. A sign is one entry per element, with every width and
+// theme it shows at; a finding its classifier could not decide carries `unresolved: true` and is never passed.
+export function reduce(findings, lifts = {}) {
+  const out = { failures: [], signs: [], lifted: [], unresolved: [] }
+  const merged = new Map()
+  for (const f of findings) {
+    if (FAILURES.includes(f.id) && !f.unresolved) { out.failures.push(f); continue }
+    const at = JSON.stringify([f.url, f.id, f.key ?? f.element, Boolean(f.unresolved)])
+    let entry = merged.get(at)
+    if (!entry) {
+      entry = { id: f.id, kind: SIGNS[f.id], element: f.element, value: f.value, url: f.url, widths: [], themes: [] }
+      merged.set(at, entry)
+      if (f.unresolved) out.unresolved.push(entry)
+      else if (Object.hasOwn(lifts, f.id)) out.lifted.push(Object.assign(entry, { reason: lifts[f.id] }))
+      else out.signs.push(entry)
+    }
+    if (!entry.widths.includes(f.width)) entry.widths.push(f.width)
+    if (!entry.themes.includes(f.theme)) entry.themes.push(f.theme)
+  }
+  return out
+}
+
+// --- The signs. The page returns measurements (`marks` below); everything that judges them is here, provable without a
+// browser. Thresholds: esq:visual-craft where it states one (font sizes, chroma of exactly zero), else hallmark's
+// gates 2a, 3, 4, 22, 29 and 67 (github.com/Nutlope/hallmark, checked 2026-12-28), else this file's own.
+const MAX_FONT_SIZES = 6
+const CAPS_MAX_PX = 15
+const CAPS_TRACKING_EM = 0.03
+const COLOURED = 0.05 // oklch chroma below which a paint reads as a neutral
+const FAINT = 0.2 // alpha below which a stop or a stripe is a tint, not a colour
+const GLOW_ALPHA = 0.1
+const GLOW_BLUR_PX = 6
+const BLUE = [225, 285] // oklch hues: sky and indigo sit inside it
+const PURPLE = [285, 330] // violet to fuchsia
+const HUE_APART = 15 // two stops closer than this are one hue
+const STRIPE_PX = 2
+const CARD_MIN = { w: 120, h: 64 } // smaller is a chip, a field or a button
+const CARD_ROW = 3
+
+function oklch([r, g, b]) {
+  const [R, G, B] = [r, g, b].map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 })
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B)
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B)
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B)
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+  return { c: Math.hypot(a, bb), h: ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360 }
+}
+const hex = (c) => '#' + c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')
+const coloured = (c, alpha) => c[3] >= alpha && oklch(c).c >= COLOURED
+
+const EMOJI = '(?:(?![©®™])\\p{Extended_Pictographic}[\\uFE0F\\p{Emoji_Modifier}]*(?:\\u200D\\p{Extended_Pictographic}[\\uFE0F\\p{Emoji_Modifier}]*)*)'
+const EMOJI_ONLY = new RegExp(`^(?:${EMOJI}\\s*)+$`, 'u')
+const EMOJI_FIRST = new RegExp(`^${EMOJI}`, 'u')
+
+function purpleToBlue(stops) {
+  const hues = stops.filter((c) => coloured(c, FAINT)).map((c) => ({ c, h: oklch(c).h }))
+  const within = (h, [from, to]) => h >= from && h < to
+  for (const p of hues) for (const b of hues) {
+    if (within(p.h, PURPLE) && within(b.h, BLUE) && p.h - b.h >= HUE_APART) return `${hex(p.c)} with ${hex(b.c)}`
+  }
+  return null
+}
+
+function stripe(m) {
+  if (!(m.radius > 0) || m.h < 24) return null
+  const { top, right, bottom, left } = m.border
+  const sides = [['left', left, right], ['right', right, left]]
+    .filter(([, own, other]) => Math.max(other.w, top.w, bottom.w) <= 1 && own.w >= STRIPE_PX)
+    .map(([side, own]) => ({ side, ...own }))
+  if (m.rail && m.rail.w >= STRIPE_PX) sides.push(m.rail)
+  return sides.find((x) => coloured(x.c, FAINT)) || null
+}
+
+function isCard(m) {
+  if (!m.boxable || !m.hasText || m.w < CARD_MIN.w || m.h < CARD_MIN.h) return false
+  const framed = Object.values(m.border).every((b) => b.w > 0 && b.c[3] > 0)
+  const raised = m.shadows.some((x) => !x.inset && x.c[3] > 0)
+  const filled = m.radius > 0 && m.fill !== null
+  return framed || raised || filled
+}
+
+// One width of one page: the measurements in, the signs out.
+export function classifySigns(marks) {
+  const out = []
+  const sign = (id, m, value) => out.push({ id, key: m.key, element: m.label, value })
+
+  const cards = new Map(marks.filter(isCard).map((m) => [m.key, m]))
+  const sizes = new Map()
+  const greys = new Map()
+  let greyest = null
+  const rows = new Map()
+
+  for (const m of marks) {
+    if (m.clipsText) sign('gradient-text', m, `text painted by a gradient (${m.gradients.flat().map(hex).join(', ')})`)
+    for (const stops of m.gradients) {
+      const pair = purpleToBlue(stops)
+      if (pair) { sign('purple-blue-gradient', m, pair); break }
+    }
+    const bar = stripe(m)
+    if (bar) sign('side-stripe', m, `${bar.w}px ${hex(bar.c)} on the ${bar.side}, radius ${m.radius}px`)
+
+    if (cards.has(m.key)) {
+      for (let k = m.key; k.includes('/');) {
+        k = k.slice(0, k.lastIndexOf('/'))
+        if (cards.has(k)) { sign('card-in-card', m, `inside ${cards.get(k).label}`); break }
+      }
+    }
+
+    const glow = m.shadows.find((x) => !x.inset && x.x === 0 && x.y === 0 && x.blur >= GLOW_BLUR_PX && coloured(x.c, GLOW_ALPHA))
+    if (glow) sign('coloured-glow', m, `0 0 ${glow.blur}px ${hex(glow.c)}`)
+
+    const paints = [m.text ? m.ink : null, m.background, ...Object.values(m.border).map((b) => (b.w > 0 ? b.c : null))]
+    for (const c of paints) {
+      // Pure black and pure white have no room for a tint, so only a grey between them is a choice left unmade.
+      if (!c || c[3] < 0.5 || c[0] !== c[1] || c[1] !== c[2] || c[0] === 0 || c[0] === 255) continue
+      greys.set(hex(c), (greys.get(hex(c)) || 0) + 1)
+      if (!greyest || m.w * m.h > greyest.w * greyest.h) greyest = m
+    }
+
+    if (m.text) {
+      const px = Math.round(m.size * 2) / 2
+      const at = sizes.get(px) || { n: 0, m }
+      at.n++
+      sizes.set(px, at)
+
+      const caps = m.uppercase || (/\p{L}{2}/u.test(m.text) && m.text === m.text.toUpperCase() && m.text !== m.text.toLowerCase())
+      if (caps && m.size <= CAPS_MAX_PX && m.tracking > CAPS_TRACKING_EM) sign('tracked-caps', m, `${m.size}px, tracked ${m.tracking.toFixed(2)}em`)
+
+      if (EMOJI_ONLY.test(m.text) ? !m.midSentence : m.labels && EMOJI_FIRST.test(m.text)) sign('emoji-icon', m, m.text.slice(0, 20))
+    }
+
+    if (m.iconCard) {
+      const at = JSON.stringify([m.key.slice(0, m.key.lastIndexOf('/')), m.iconCard.shape])
+      rows.set(at, [...(rows.get(at) || []), m])
+    }
+  }
+
+  if (greyest) sign('zero-chroma-neutrals', { key: 'page', label: greyest.label }, `untinted greys: ${[...greys].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c, n]) => `${c} ×${n}`).join(', ')}`)
+  if (sizes.size > MAX_FONT_SIZES) {
+    const rarest = [...sizes.values()].sort((a, b) => a.n - b.n)[0].m
+    sign('font-sizes', { key: 'page', label: rarest.label }, `${sizes.size} sizes: ${[...sizes.keys()].sort((a, b) => a - b).join(', ')}px; the least used is on this element`)
+  }
+  for (const row of rows.values()) {
+    const same = row.filter((m) => Math.abs(m.w - row[0].w) <= 2)
+    if (same.length >= CARD_ROW) sign('identical-icon-cards', { key: same[0].key, label: same[0].iconCard.parent }, `${same.length} alike, the first ${same[0].label}`)
+  }
+  return out
+}
+
+// --- The layout. Same split: `images` and `covers` below measure, this judges.
+const OPAQUE = 0.99
+const FOLD = { width: 1280, height: 800 }
+
+// Can no scroll bring the line out from under a fixed or sticky cover? Only when the cover already holds it at scroll
+// zero and leaves less than the line's own height above itself. At the other end of the scroll the same holds below the
+// cover, but a bottom bar may be a notice the visitor dismisses, so that one is unresolved, never a failure. Any other
+// pinned cover is one the reader scrolls past.
+const neverCleared = (c) => c.atZero && c.gapAbove < c.lineHeight
+const heldAtEnd = (c) => c.atEnd && c.gapBelow < c.lineHeight
+
+export function classifyLayout({ images = [], covers = [], controls = [], hidden = [] }) {
+  const out = []
+  for (const c of controls) {
+    if (c.lines < 2 || c.blockChild || (c.link && !c.filled)) continue
+    out.push({ id: 'wrapped-label', key: c.key, element: c.label, value: `label on ${c.lines} lines` })
+  }
+  for (const m of hidden) {
+    if (m.animated || m.outOfFlow || m.inert || m.collapsed) continue
+    out.push({ id: 'hidden-at-rest', key: m.key, element: m.label, value: `${m.by} once the page has settled` })
+  }
+  for (const m of images) {
+    if (m.state === 'broken') out.push({ id: 'broken-image', key: m.key, element: m.label, value: m.src ? `did not load: ${m.src}` : 'has no source' })
+    if (m.state === 'pending') out.push({ id: 'broken-image', key: m.key, element: m.label, value: `still loading when read: ${m.src}`, unresolved: true })
+  }
+  const byText = new Map()
+  for (const c of covers) {
+    const atEnd = c.pinned && !neverCleared(c)
+    if (c.overlay || (atEnd && !heldAtEnd(c))) continue
+    const unsure = c.image || c.clipped || c.alpha < OPAQUE
+    const unresolved = c.unread || unsure || atEnd
+    const was = byText.get(c.key)
+    if (was && (!was.unresolved || unresolved)) continue
+    const value = c.unread ? c.unread : unsure ? `may be hidden by ${c.cover} (translucent, clipped or an image)` : `under ${c.cover}${atEnd ? ' at the end of the scroll' : ''}`
+    byText.set(c.key, { id: 'covered-text', key: c.key, element: c.label, value, ...(unresolved && { unresolved: true }) })
+  }
+  return [...out, ...byText.values()]
+}
+
+// The first headline and the first filled action outside the page's own header and navigation, at FOLD and scroll zero.
+export function classifyFold({ headline, controls = [] }) {
+  // A skip link waits off the page until it is focused.
+  const onPage = (m) => m.box.right > 0 && m.box.bottom > 0
+  const action = controls.find((c) => c.filled && !c.inChrome && onPage(c))
+  return [[headline, 'headline'], [action, 'primary action']]
+    .filter(([m]) => m && onPage(m) && (m.box.bottom > FOLD.height + 1 || m.box.right > FOLD.width + 1 || m.box.top < -1 || m.box.left < -1))
+    .map(([m, what]) => ({ id: 'below-fold', key: m.key, element: m.label, value: `${what} spans ${m.box.top} to ${m.box.bottom} px of a ${FOLD.height} px screen` }))
+}
+
+export const exitCode = (reduced) => (reduced.failures.length ? 1 : 0)
+
+// At most LIST_CAP entries per id, so one repeated sign cannot bury the others.
+function capById(entries) {
+  const counts = {}
+  const kept = entries.filter((e) => (counts[e.id] = (counts[e.id] || 0) + 1) <= LIST_CAP)
+  for (const [id, n] of Object.entries(counts)) if (n > LIST_CAP) kept.push({ id, element: `…and ${n - LIST_CAP} more` })
+  return kept
+}
+
+export function parseArgs(argv) {
+  const opts = { urls: [], target: 44, widths: [320, 390, 768, 1280, 1920], themes: ['light', 'dark'], chrome: null, lifts: {} }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--target') opts.target = Number(argv[++i])
     else if (a === '--widths') opts.widths = argv[++i].split(',').map(Number)
     else if (a === '--themes') opts.themes = argv[++i].split(',')
     else if (a === '--chrome') opts.chrome = argv[++i]
+    else if (a === '--lift') { const [id, reason] = parseLift(argv[++i]); opts.lifts[id] = reason }
     else if (a.startsWith('--')) throw new Error(`unknown option ${a}`)
     else opts.urls.push(toUrl(a))
   }
-  if (!opts.urls.length) throw new Error('usage: gate.mjs <file-or-url>... [--target 44|48] [--widths 390,768,1280] [--themes light,dark] [--chrome <path>]')
+  if (!opts.urls.length) throw new Error('usage: gate.mjs <file-or-url>... [--target 44|48] [--widths 320,390,768,1280,1920] [--themes light,dark] [--chrome <path>] [--lift <sign-id>=<reason>]...')
   if (![44, 48].includes(opts.target)) throw new Error('--target is 44 or 48')
   if (opts.widths.some((w) => !(w > 0))) throw new Error('--widths takes positive integers')
   if (opts.themes.some((t) => !['light', 'dark'].includes(t))) throw new Error('--themes takes light and/or dark')
@@ -327,6 +572,8 @@ function pageKit() {
       }
       let worst = null
       for (const shape of [...n.querySelectorAll(SHAPES)].slice(0, 4)) {
+        // An <svg> root paints nothing itself: its computed fill is black whatever its shapes are painted.
+        if (shape.matches('svg') && shape.querySelector(SHAPES)) continue
         const c = getComputedStyle(shape)
         for (const paintValue of [c.stroke, c.fill]) {
           const ic = rgba(paintValue)
@@ -340,8 +587,312 @@ function pageKit() {
     return { fails, unresolved }
   }
 
+  // Top-level comma split: `rgb(1, 2, 3) 0px 0px, …` keeps its colour whole.
+  function layers(value) {
+    const out = ['']
+    let depth = 0
+    for (const ch of value) {
+      if (ch === '(') depth++
+      if (ch === ')') depth--
+      if (ch === ',' && depth === 0) out.push('')
+      else out[out.length - 1] += ch
+    }
+    return out.map((x) => x.trim())
+  }
+  function gradientsOf(s) {
+    return layers(s.backgroundImage).filter((l) => /^[a-z-]*gradient\(/.test(l)).map((l) => layers(l.slice(l.indexOf('(') + 1, -1))
+      .map((stop) => stop.replace(/(\s+-?[\d.]+(%|px|deg))+$/, ''))
+      .filter((stop) => CSS.supports('color', stop))
+      .map(rgba))
+  }
+  function shadowsOf(s) {
+    return [s.boxShadow, s.textShadow].filter((v) => v && v !== 'none').flatMap(layers).map((l) => {
+      const m = l.match(/^(.*?)\s(-?[\d.]+)px\s(-?[\d.]+)px\s([\d.]+)px(?:\s-?[\d.]+px)?(\sinset)?$/)
+      return m && { c: rgba(m[1]), x: Number(m[2]), y: Number(m[3]), blur: Number(m[4]), inset: Boolean(m[5]) }
+    }).filter(Boolean)
+  }
+  const ownText = (n) => [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.nodeValue).join(' ').trim().replace(/\s+/g, ' ')
+
+  // The painted fill when it can be told from what is behind it, null when the box shows no surface.
+  function fillOf(n) {
+    const background = rgba(getComputedStyle(n).backgroundColor)
+    if (background[3] === 0) return null
+    const behind = n.parentElement ? ground(n.parentElement) : null
+    const painted = behind ? over(background, behind) : background
+    return !behind || painted.some((v, i) => Math.abs(v - behind[i]) >= 2) ? painted : null
+  }
+
+  const NOT_A_BOX = 'html,body,main,button,input,select,textarea,summary,label,pre,code,table,td,th,img,picture,video,canvas,iframe,svg,[role=tab],[role=option]'
+  const HEADING = 'h1,h2,h3,h4,h5,h6,[role=heading]'
+
+  // A box holding one heading with a small icon above it, and the structure its siblings would share.
+  function iconCard(n) {
+    if (!n.parentElement || n.querySelectorAll(HEADING).length !== 1) return null
+    const top = n.querySelector(HEADING).getBoundingClientRect().top
+    const icon = [...n.querySelectorAll('svg,img,i,span,div')].find((x) => {
+      const r = x.getBoundingClientRect()
+      if (r.width < 8 || r.width > 64 || r.height < 8 || r.height > 64 || r.bottom > top + 2) return false
+      if (x.matches('svg,img')) return true
+      const t = x.textContent.trim()
+      return t ? !/[\p{L}\p{N}]/u.test(t) : x.matches('i')
+    })
+    return icon ? { shape: `${signature(n)}>${[...n.children].map((c) => c.tagName).join()}`, parent: label(n.parentElement) } : null
+  }
+
+  // What the signs are read from: one record per visible element that paints something. No judgment here.
+  function marks() {
+    const out = []
+    const walk = (n, key) => {
+      if (n.matches('script,style,noscript,template')) return
+      if (visible(n)) {
+        const s = getComputedStyle(n)
+        const text = ownText(n)
+        const r = n.getBoundingClientRect()
+        const gradients = gradientsOf(s)
+        const shadows = shadowsOf(s)
+        const clipsText = gradients.length > 0 && s.backgroundClip.includes('text') && rgba(s.webkitTextFillColor)[3] < 0.5 && Boolean(n.textContent.trim())
+        let rail = null
+        for (const pseudo of ['::before', '::after']) {
+          const p = getComputedStyle(n, pseudo)
+          if (p.content === 'none' || p.content === 'normal' || p.display === 'none') continue
+          gradients.push(...gradientsOf(p))
+          shadows.push(...shadowsOf(p))
+          const w = parseFloat(p.width)
+          const side = parseFloat(p.left) === 0 ? 'left' : parseFloat(p.right) === 0 ? 'right' : null
+          if (p.position === 'absolute' && side && w <= 8 && parseFloat(p.height) >= r.height * 0.8) rail = { side, w, c: rgba(p.backgroundColor) }
+        }
+        const background = rgba(s.backgroundColor)
+        const side = (name) => ({ w: parseFloat(s[`border${name}Width`]), c: rgba(s[`border${name}Color`]) })
+        const border = { top: side('Top'), right: side('Right'), bottom: side('Bottom'), left: side('Left') }
+        const card = iconCard(n)
+        if (text || gradients.length || shadows.length || background[3] > 0 || rail || card || Object.values(border).some((b) => b.w > 0)) {
+          const size = parseFloat(s.fontSize)
+          const parent = n.parentElement
+          out.push({
+            key, label: label(n), w: Math.round(r.width), h: Math.round(r.height),
+            text, size, ink: rgba(s.color), uppercase: s.textTransform === 'uppercase', tracking: (parseFloat(s.letterSpacing) || 0) / size,
+            // An emoji in its own inline element is still inside a sentence when its parent's words come before it.
+            midSentence: Boolean(parent && ownText(parent) && !parent.textContent.trim().startsWith(n.textContent.trim())),
+            labels: n.matches(`${INTERACTIVE},${HEADING},li`),
+            gradients, clipsText, shadows, background, border, rail,
+            fill: fillOf(n),
+            radius: Math.max(...['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map((c) => parseFloat(s[`border${c}Radius`]))),
+            boxable: !n.matches(NOT_A_BOX), hasText: Boolean(n.textContent.trim()), iconCard: card,
+          })
+        }
+      }
+      if (n.tagName.toLowerCase() !== 'svg') [...n.children].forEach((c, i) => walk(c, `${key}/${i}`))
+    }
+    walk(document.body, '0')
+    return out
+  }
+
+  // The same path marks() walks: body is 0, then each child's index.
+  function keyOf(n) {
+    const path = []
+    for (; n !== document.body && n.parentElement; n = n.parentElement) path.unshift([...n.parentElement.children].indexOf(n))
+    return ['0', ...path].join('/')
+  }
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms))
+  const scrollPage = (top) => window.scrollTo({ top, left: 0, behavior: 'instant' })
+  const textNodes = (root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, (t) => (t.nodeValue.trim() && !t.parentElement.closest('script,style,noscript,template,svg,select,textarea') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP))
+    const out = []
+    while (walker.nextNode()) out.push(walker.currentNode)
+    return out
+  }
+
+  const boxOf = (n) => { const r = n.getBoundingClientRect(); return { top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), left: Math.round(r.left) } }
+  const headline = () => { const n = [...document.querySelectorAll('h1')].find(visible); return n ? { key: keyOf(n), label: label(n), box: boxOf(n) } : null }
+  // Buttons, tabs and links, in document order.
+  function controls() {
+    const INLINE = 'a,abbr,b,code,em,i,kbd,label,mark,small,span,strong,sub,sup,u'
+    return [...document.querySelectorAll('button,[role=button],[role=tab],a[href]')].filter(visible).map((n) => {
+      const floats = (x) => { for (; x !== n; x = x.parentElement) if (/absolute|fixed/.test(getComputedStyle(x).position)) return true; return false }
+      const texts = textNodes(n).filter((t) => visible(t.parentElement) && !floats(t.parentElement))
+      const rects = texts.flatMap((t) => { const g = document.createRange(); g.selectNodeContents(t); return [...g.getClientRects()] }).filter((x) => x.width > 0).sort((a, b) => a.top - b.top)
+      let lines = 0
+      let bottom = -Infinity
+      for (const x of rects) {
+        if ((x.top + x.bottom) / 2 > bottom) { lines++; bottom = x.bottom }
+      }
+      // A flex button computes `display: block` on its inline children, so one such child is still the label itself;
+      // two that hold text are a composed card.
+      const blocks = [...n.querySelectorAll('*')].filter((c) => !/^(inline|none|contents)/.test(getComputedStyle(c).display) && texts.some((t) => c.contains(t)))
+      const byParent = (c) => c.matches(INLINE) && /flex|grid/.test(getComputedStyle(c.parentElement).display)
+      const leaves = blocks.filter((c) => !blocks.some((d) => d !== c && c.contains(d)))
+      const chrome = n.closest('header,nav,[role=banner],[role=navigation]')
+      return {
+        key: keyOf(n), label: label(n), link: n.matches('a:not([role=button],[role=tab])'), box: boxOf(n), lines,
+        blockChild: blocks.some((c) => !byParent(c)) || leaves.length > 1,
+        filled: fillOf(n) !== null || gradientsOf(getComputedStyle(n)).length > 0,
+        // A <header> that holds the headline is the hero, not the page's bar.
+        inChrome: Boolean(chrome && !chrome.querySelector('h1')),
+      }
+    })
+  }
+  const fold = () => { scrollPage(0); return { headline: headline(), controls: controls() } }
+
+  // Text that takes its room on the page and paints nothing, with what hides it.
+  function hidden() {
+    const fading = new Set()
+    for (const a of document.getAnimations()) {
+      if (a.playState === 'finished' || !a.effect?.target || a.effect.pseudoElement) continue
+      if (a.effect.getKeyframes().some((k) => 'opacity' in k || 'visibility' in k)) fading.add(a.effect.target)
+    }
+    const out = new Map()
+    for (const t of textNodes(document.body)) {
+      const p = t.parentElement
+      if (!p.checkVisibility()) continue
+      const chain = []
+      for (let n = p; n; n = n.parentElement) chain.push([n, getComputedStyle(n)])
+      const unseen = chain[0][1].visibility !== 'visible'
+      let last = chain.findLastIndex(([, s]) => Number(s.opacity) === 0)
+      const by = last >= 0 ? 'opacity 0' : 'visibility hidden'
+      if (last < 0) {
+        if (!unseen) continue
+        while (last + 1 < chain.length && chain[last + 1][1].visibility !== 'visible') last++
+      }
+      const own = chain.slice(0, last + 1)
+      const n = own[last][0]
+      if (out.has(n)) continue
+      const shut = ([x, s]) => { const r = x.getBoundingClientRect(); return (s.overflowX !== 'visible' || s.overflowY !== 'visible') && (r.width <= 1 || r.height <= 1) }
+      out.set(n, {
+        key: keyOf(n), label: label(n), by, animated: own.some(([x]) => fading.has(x)), inert: own[0][1].pointerEvents === 'none',
+        outOfFlow: own.some(([, s]) => /absolute|fixed/.test(s.position)), collapsed: chain.some(shut),
+      })
+    }
+    return [...out.values()]
+  }
+
+  // Every rendered <img>: one not loaded yet is scrolled to first, since a lazy image or a script waiting for it to come
+  // into view gives it its source only then. Every scroll position is put back.
+  async function images() {
+    // An upload preview waits hidden, with no source, until a file is picked: nobody sees it.
+    const waiting = (n) => !n.currentSrc && !n.getAttribute('src') && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+    const imgs = [...document.images].filter((n) => n.checkVisibility() && !waiting(n))
+    const scrolled = new Map()
+    for (const n of imgs) {
+      if (n.complete && n.naturalWidth > 0) continue
+      for (let p = n.parentElement; p; p = p.parentElement) if (!scrolled.has(p)) scrolled.set(p, [p.scrollLeft, p.scrollTop])
+      n.scrollIntoView({ block: 'center', behavior: 'instant' })
+      await wait(50)
+    }
+    const out = await Promise.all(imgs.map(async (n) => {
+      // decode() and not naturalWidth alone: an SVG with no intrinsic size loads with a natural width of 0.
+      const loaded = await Promise.race([n.decode().then(() => 'ok', () => (n.naturalWidth > 0 ? 'ok' : 'broken')), wait(5000).then(() => 'pending')])
+      return { key: keyOf(n), label: label(n), src: (n.currentSrc || n.getAttribute('src') || '').slice(0, 120), state: loaded }
+    }))
+    for (const [n, [left, top]] of scrolled) n.scrollTo({ left, top, behavior: 'instant' })
+    return out.filter((x) => x.state !== 'ok')
+  }
+
+  const OVERLAY = 'dialog,[popover],[aria-modal=true],[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[role=tooltip]'
+  // What `c`, hit above the text of `p`, paints there. Read up to their common ancestor: what is shared fades both.
+  function cover(c, p) {
+    const s = getComputedStyle(c)
+    const stops = gradientsOf(s).flat()
+    let alpha = Math.max(rgba(s.backgroundColor)[3], stops.length ? Math.min(...stops.map((x) => x[3])) : 0)
+    let image = c.matches('img,video,canvas,iframe,object,embed,svg,svg *') || /url\(/.test(s.backgroundImage) || (stops.length > 0 && alpha === 0)
+    if (!alpha && !image) image = ['::before', '::after'].some((pseudo) => { const q = getComputedStyle(c, pseudo); return q.content !== 'none' && q.content !== 'normal' && (rgba(q.backgroundColor)[3] > 0 || q.backgroundImage !== 'none') })
+    let pinned = null
+    let clipped = false
+    let opacity = 1
+    for (let n = c; n && !n.contains(p); n = n.parentElement) {
+      const t = getComputedStyle(n)
+      opacity *= Number(t.opacity)
+      if (t.clipPath !== 'none' || (t.maskImage || 'none') !== 'none' || t.mixBlendMode !== 'normal') clipped = true
+      if (/fixed|sticky/.test(t.position)) pinned = n
+    }
+    if (opacity === 0 || (!alpha && !image)) return null
+    const overlay = c.closest(OVERLAY)
+    return { cover: label(c), alpha: alpha * opacity, image: image && alpha < 1, clipped, overlay: Boolean(overlay && !overlay.contains(p)), pinned: Boolean(pinned), gapAbove: pinned ? pinned.getBoundingClientRect().top : 0, gapBelow: pinned ? innerHeight - pinned.getBoundingClientRect().bottom : 0 }
+  }
+
+  // Three points on every line of text, each hit-tested for what is painted above it. Scrolls the page, then goes back.
+  function covers() {
+    const modal = document.querySelector('dialog:modal')
+    // Hit testing skips `pointer-events: none`, and such an element still paints.
+    const hit = document.createElement('style')
+    hit.textContent = '*,*::before,*::after{pointer-events:auto!important}'
+    document.head.appendChild(hit)
+    const start = window.scrollY
+    scrollPage(0)
+    const out = new Map()
+    const unreadPanel = (n) => out.set(n, { key: keyOf(n), label: label(n), unread: 'text scrolled out of this panel was not read' })
+    const panelOf = (n) => { for (; n && n !== document.body; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowX + getComputedStyle(n).overflowY)) return n; return null }
+    const read = (l, r, { atZero = false, atEnd = false } = {}) => {
+      const { p } = l
+      const note = (x) => { const key = keyOf(p); const at = `${key} ${x.cover} ${x.unread} ${atEnd}`; if (!out.has(at)) out.set(at, { key, label: label(p), lineHeight: r.height, atZero, atEnd, ...x }) }
+      const y = (r.top + r.bottom) / 2
+      const boxes = []
+      for (let n = p; n && n !== document.body; n = n.parentElement) {
+        const s = getComputedStyle(n)
+        if (s.clipPath !== 'none') return
+        if (s.overflowX !== 'visible' || s.overflowY !== 'visible') boxes.push({ n, r: n.getBoundingClientRect(), scrolls: /auto|scroll/.test(s.overflowX + s.overflowY) })
+      }
+      for (const x of [r.left + 2, (r.left + r.right) / 2, r.right - 2]) {
+        if (x < 0 || x >= innerWidth) continue
+        const cut = boxes.find((b) => x < b.r.left || x > b.r.right || y < b.r.top || y > b.r.bottom)
+        if (cut) {
+          if (cut.scrolls) unreadPanel(cut.n)
+          continue
+        }
+        const stack = document.elementsFromPoint(x, y)
+        const own = stack.indexOf(p)
+        if (own < 0) { note({ unread: 'could not be found at its own position' }); continue }
+        for (const c of stack.slice(0, own)) {
+          if (c.contains(p) || p.contains(c)) continue
+          const painted = cover(c, p)
+          if (painted) note(painted)
+        }
+      }
+    }
+    const later = []
+    const unpinned = []
+    for (const t of textNodes(document.body)) {
+      const p = t.parentElement
+      if (!visible(p) || p.closest('[inert]') || (modal && !modal.contains(p))) continue
+      const range = document.createRange()
+      range.selectNodeContents(t)
+      const rects = [...range.getClientRects()]
+      let pinned = false
+      for (let n = p; n; n = n.parentElement) if (/fixed|sticky/.test(getComputedStyle(n).position)) pinned = true
+      rects.forEach((r, i) => {
+        if (r.width < 4 || r.height < 4) return
+        const l = { p, range, i }
+        const y = (r.top + r.bottom) / 2
+        if (!pinned) unpinned.push(l)
+        if (y >= 0 && y < innerHeight) read(l, r, { atZero: true })
+        else if (!pinned && y > 0) later.push({ ...l, y })
+      })
+    }
+    const at = (l) => l.range.getClientRects()[l.i]
+    const inView = (r) => r && r.top >= 0 && r.bottom <= innerHeight
+    for (const l of later.sort((a, b) => a.y - b.y)) {
+      if (!inView(at(l))) scrollPage(l.y - innerHeight / 2)
+      const r = at(l)
+      if (inView(r)) read(l, r)
+      else if (r) {
+        // The page cannot scroll to it: an app shell scrolls inside its own panel.
+        const panel = panelOf(l.p)
+        if (panel) unreadPanel(panel)
+      }
+    }
+    // No further scroll brings out a line still under a bottom bar here.
+    scrollPage(document.documentElement.scrollHeight)
+    for (const l of unpinned) {
+      const r = at(l)
+      if (inView(r)) read(l, r, { atEnd: true })
+    }
+    scrollPage(start)
+    hit.remove()
+    return [...out.values()]
+  }
+
   function spatialMotion() {
-    const SPATIAL = /^(transform|translate|scale|rotate|top|left|right|bottom|inset|width|height|margin|padding|offset)/i
+    // A bare `offset` is every keyframe's own position in time; offsetPath and offsetDistance are the motion.
+    const SPATIAL = /^(transform|translate|scale|rotate|top|left|right|bottom|inset|width|height|margin|padding|offset[a-z])/i
     const out = []
     for (const a of document.getAnimations()) {
       if (a.playState !== 'running') continue
@@ -362,7 +913,7 @@ function pageKit() {
 
   const finePointer = () => matchMedia('(hover: hover)').matches && matchMedia('(pointer: fine)').matches
 
-  window.__esqGate = { tag, snap, markAncestors, targets, hscroll, textContrast, nonText, spatialMotion, finePointer }
+  window.__esqGate = { tag, snap, markAncestors, targets, hscroll, textContrast, nonText, marks, controls, fold, hidden, images, covers, spatialMotion, finePointer }
   return true
 }
 
@@ -377,19 +928,24 @@ async function main() {
   try {
     await cdp.open()
     const files = []
-    let total = 0
+    const findings = []
     for (const url of opts.urls) {
       const themes = {}
       for (const theme of opts.themes) {
         const r = await gateOne(cdp, url, theme, opts)
-        themes[theme] = r
-        total += r.failureCount
+        themes[theme] = r.result
+        findings.push(...r.findings)
       }
       files.push({ url, themes })
     }
+    const reduced = reduce(findings, opts.lifts)
+    const code = exitCode(reduced)
     const out = {
-      verdict: total ? 'fail' : 'pass',
-      failures: total,
+      verdict: code ? 'fail' : 'pass',
+      failures: reduced.failures.length,
+      signs: capById(reduced.signs),
+      lifted: capById(reduced.lifted),
+      unresolved: capById(reduced.unresolved),
       target: opts.target,
       widths: opts.widths,
       chrome,
@@ -397,7 +953,7 @@ async function main() {
       files,
     }
     process.stdout.write(JSON.stringify(out, null, 1) + '\n')
-    return total ? 1 : 0
+    return code
   } finally {
     cdp.close()
     cleanup()
@@ -417,7 +973,7 @@ async function gateOne(cdp, url, theme, opts) {
     { name: 'prefers-color-scheme', value: theme },
     { name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' },
   ] })
-  const viewport = (width) => s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false })
+  const viewport = (width, height = 900) => s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
   const load = async () => {
     const loaded = cdp.once('Page.loadEventFired', sessionId)
     const nav = await s('Page.navigate', { url })
@@ -438,9 +994,20 @@ async function gateOne(cdp, url, theme, opts) {
     const result = {
       finePointer: await evaluate('__esqGate.finePointer()'),
       checked: { controls: 0, textRuns: 0 },
-      text: [], focus: [], targets: [], hscroll400: 0, reducedMotion: [], states: [], nonText: [], names: [], unresolved: [],
+      text: [], focus: [], targets: [], hscroll400: 0, hscroll: [], 'broken-image': [], 'covered-text': [], reducedMotion: [], states: [], nonText: [], names: [], unresolved: [],
     }
     const add = (key, items, where) => { for (const it of items) if (!result[key].includes(`${it}${where}`)) result[key].push(`${it}${where}`) }
+    const signs = []
+    // One layout failure per element, with every width it shows at.
+    const layoutFails = new Map()
+    const file = (found, width) => {
+      for (const f of found) {
+        if (!FAILURES.includes(f.id) || f.unresolved) { signs.push({ ...f, url, theme, width }); continue }
+        const at = `${f.id} ${f.key}`
+        if (!layoutFails.has(at)) layoutFails.set(at, { ...f, widths: [] })
+        layoutFails.get(at).widths.push(width)
+      }
+    }
     const checkedSigs = new Set()
     const nonTextSeen = new Set()
 
@@ -452,6 +1019,9 @@ async function gateOne(cdp, url, theme, opts) {
       await viewport(width)
       await sleep(SETTLE_MS)
       const controls = await evaluate('__esqGate.tag()')
+      // First, before images() and covers() scroll: a reveal that waits for a scroll is exactly what this names. At the
+      // widths after the first, only what stays hidden once scrolled past is still found.
+      file(classifyLayout({ hidden: await evaluate('__esqGate.hidden()'), controls: await evaluate('__esqGate.controls()') }), width)
       const where = ` @${width}`
       add('targets', await evaluate(`__esqGate.targets(${opts.target})`), where)
       const tc = await evaluate('__esqGate.textContrast()')
@@ -461,6 +1031,9 @@ async function gateOne(cdp, url, theme, opts) {
       const nt = await evaluate('__esqGate.nonText()')
       for (const f of nt.fails) if (!nonTextSeen.has(f)) { nonTextSeen.add(f); result.nonText.push(f) }
       add('unresolved', nt.unresolved, '')
+      file(classifySigns(await evaluate('__esqGate.marks()')), width)
+      const sideways = await evaluate('__esqGate.hscroll()')
+      if (sideways > 0) result.hscroll.push(`${sideways} px${where}`)
 
       await evaluate(noTransition)
       const { root } = await s('DOM.getDocument', { depth: 0 })
@@ -520,7 +1093,16 @@ async function gateOne(cdp, url, theme, opts) {
           result.names.push(`${n.role.value} ${hint}`.trim())
         }
       }
+
+      // Last at this width, because both scroll the page, and a scroll can start what the reads above must see at rest.
+      const images = await evaluate('__esqGate.images()')
+      file(classifyLayout({ images, covers: await evaluate('__esqGate.covers()') }), width)
     }
+    for (const f of layoutFails.values()) result[f.id].push(`${f.element}: ${f.value} @${f.widths.join(',')}`)
+
+    await viewport(FOLD.width, FOLD.height)
+    await sleep(SETTLE_MS)
+    file(classifyFold(await evaluate('__esqGate.fold()')), FOLD.width)
 
     await viewport(400)
     await sleep(SETTLE_MS)
@@ -533,18 +1115,21 @@ async function gateOne(cdp, url, theme, opts) {
     result.reducedMotion = await evaluate('__esqGate.spatialMotion()')
     await media(false)
 
-    const keys = ['text', 'focus', 'targets', 'reducedMotion', 'states', 'nonText', 'names']
-    result.failureCount = keys.reduce((n, k) => n + result[k].length, 0) + (result.hscroll400 > 0 ? 1 : 0)
-    for (const k of [...keys, 'unresolved']) {
-      if (result[k].length > LIST_CAP) result[k] = [...result[k].slice(0, LIST_CAP), `…and ${result[k].length - LIST_CAP} more`]
+    const findings = FAILURES.flatMap((id) => (Array.isArray(result[id]) ? result[id] : result[id] > 0 ? [`${result[id]} px`] : [])
+      .map((element) => ({ id, element, url, theme })))
+    result.failureCount = findings.length
+    for (const k of [...FAILURES, 'unresolved']) {
+      if (Array.isArray(result[k]) && result[k].length > LIST_CAP) result[k] = [...result[k].slice(0, LIST_CAP), `…and ${result[k].length - LIST_CAP} more`]
     }
-    return result
+    return { result, findings: [...findings, ...signs] }
   } finally {
     await cdp.send('Target.closeTarget', { targetId }).catch(() => {})
   }
 }
 
-main().then(
-  (code) => process.exit(code),
-  (err) => { process.stderr.write(JSON.stringify({ error: err.message }) + '\n'); process.exit(2) },
-)
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  main().then(
+    (code) => process.exit(code),
+    (err) => { process.stderr.write(JSON.stringify({ error: err.message }) + '\n'); process.exit(2) },
+  )
+}

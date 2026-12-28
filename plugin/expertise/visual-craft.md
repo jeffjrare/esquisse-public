@@ -92,29 +92,32 @@ Three worked examples, from unrelated trades:
 
 A direction may use one of these with intent; one resting on several at once reads as nobody chose it. Each is a sign and its fix. The list is the shared vocabulary of 2025–2026 design writing and of the most-used agent design skills, not a measured standard ([925 Studios](https://www.925studios.co/blog/ai-slop-design-tells), [uxdesign.cc](https://uxdesign.cc/ai-design-isnt-ugly-it-s-fluent-and-thats-the-problem-131b2f4eb78c), checked 2026-11-22; [anthropics/skills `frontend-design`](https://github.com/anthropics/skills/tree/main/skills/frontend-design), [impeccable](https://github.com/pbakaus/impeccable) `craft-floor.md`, [unslop](https://github.com/heydamir/unslop) `references/signs.md`, checked 2026-11-27).
 
+A sign followed by an id in brackets, ten in all, is read off the rendered page by `/esq:ui`'s gate script, which names it by element: take its verdict rather than looking for the sign in a capture. The others are judged by eye.
+
 **Type and colour**
 - **Inter (or the system sans) for everything** → a pairing with a job for each face, or a characterful text face (a humanist sans, a grotesque with real contrast, a serif for reading).
-- **The purple-to-blue gradient** on the hero or the main button → a flat accent picked for this product, its hue tied to the brand or the domain, with gradient only as a subtle surface tint if at all.
-- **Gradient text** in a heading, a number or the logo → solid text; emphasis from weight or size.
+- **The purple-to-blue gradient** [`purple-blue-gradient`] on the hero or the main button → a flat accent picked for this product, its hue tied to the brand or the domain, with gradient only as a subtle surface tint if at all.
+- **Gradient text** [`gradient-text`] in a heading, a number or the logo → solid text; emphasis from weight or size.
 - **Headings at weight 800–900** → 500–600, hierarchy from the scale.
-- **Tracked-out uppercase labels** (an eyebrow above every heading, `PAID THIS MONTH`) → sentence case at normal tracking; the heading carries itself.
+- **Tracked-out uppercase labels** [`tracked-caps`] (an eyebrow above every heading, `PAID THIS MONTH`) → sentence case at normal tracking; the heading carries itself.
+- **More than six font sizes on one screen** [`font-sizes`] → one modular scale (§ Typography).
 - **Five near-identical tints of one hue for text** → three text roles from one neutral ramp.
 - **Every element highlighted** → one accent, once or twice per screen.
-- **Grey-on-white with one blue link colour** → tinted neutrals and an accent spent on the main action.
+- **Grey-on-white with one blue link colour**, its greys at a chroma of exactly zero [`zero-chroma-neutrals`] → tinted neutrals and an accent spent on the main action.
 - **Monospace as a "technical" costume** → mono only for code, data and measurements.
 
 **Surfaces**
-- **Soft-shadow rounded cards everywhere**, one radius on every corner → the single separation method above, radius scaled to the element (small on inputs, larger on sheets), cards only where content is a card; never a card in a card.
-- **A coloured bar down one side of a rounded box** → a full border, a tint, or a leading icon or label.
-- **Zero-offset coloured glows**, neon borders, glass with a white inner highlight → surface steps and hairlines at 6–10% opacity; blur only as a specific effect.
+- **Soft-shadow rounded cards everywhere**, one radius on every corner → the single separation method above, radius scaled to the element (small on inputs, larger on sheets), cards only where content is a card; never a card in a card [`card-in-card`].
+- **A coloured bar down one side of a rounded box** [`side-stripe`] → a full border, a tint, or a leading icon or label.
+- **Zero-offset coloured glows** [`coloured-glow`], neon borders, glass with a white inner highlight → surface steps and hairlines at 6–10% opacity; blur only as a specific effect.
 - **Radial washes and blurred blobs behind content** → remove; texture only from the territory.
 
 **Composition and chrome**
-- **The centred hero plus three feature cards**, or a grid of identical icon-heading-text cards as the page structure → a composition led by the product itself: the real screen, a left-aligned headline with a working example, an asymmetric grid.
+- **The centred hero plus three feature cards**, or a grid of identical icon-heading-text cards [`identical-icon-cards`] as the page structure → a composition led by the product itself: the real screen, a left-aligned headline with a working example, an asymmetric grid.
 - **The hero-metric template** (a big number, a small label, supporting stats) → the number inside the sentence or the chart that gives it meaning, with its comparison and its period; `esq:charts-and-dashboards` details the replacement.
 - **Section numbers 01 / 02 / 03** on things that are not a sequence → no number; a real sequence keeps its steps.
 - **Template chrome**: meta joined with middle dots (`A · B · C`), labels as `WORD — fragment`, `→` on every button, a greeting headline (`Welcome back, Sam 👋`) → the page's own title and the action's own verb.
-- **Emoji or Unicode glyphs as icons**, a ✨ for anything AI → one icon family, with illustration where a moment deserves it.
+- **Emoji or Unicode glyphs as icons** [`emoji-icon`, emoji only], a ✨ for anything AI → one icon family, with illustration where a moment deserves it.
 - **Light or dark picked by product category** → picked from the scene of use: who, where, under what light.
 
 **A page that sells: its structure**

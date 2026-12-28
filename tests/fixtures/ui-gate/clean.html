@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean: nothing for the gate to name</title>
+<!-- Each near miss the classifiers must leave alone sits here once. -->
+<style>
+:root { color-scheme: light; --ground: #f6f4ee; --panel: #fffdf7; --ink: #26231b; --quiet: #575143; --line: #857c68; --accent: #1f5f4a; --accent-2: #17493a; --accent-3: #0f3328; --on: #fffdf7; }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --ground: #1b1914; --panel: #28251e; --ink: #f0ebde; --quiet: #c3bba8; --line: #8f8672; --accent: #8fd3b8; --accent-2: #b2e4d0; --accent-3: #d6f3e8; --on: #14211c; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0 24px 96px; background: var(--ground); color: var(--ink); font: 16px/1.5 Georgia, serif; }
+.wordmark { font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; }
+h1 { font-size: 32px; line-height: 1.2; }
+h2 { font-size: 20px; }
+.quiet { color: var(--quiet); }
+.layout { display: grid; gap: 24px; }
+.layout > div { padding: 8px 0; }
+.card { padding: 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 4px 12px rgba(20, 60, 45, 0.2); }
+.halo { box-shadow: 0 0 12px rgba(0, 0, 0, 0.2); }
+.band { height: 48px; background: linear-gradient(90deg, #1f5f4a, #2f7d63); }
+button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on); font: inherit; }
+button:hover { background: var(--accent-2); }
+button:active { background: var(--accent-3); }
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.top { position: sticky; top: 0; z-index: 1; margin: 0 -24px; padding: 8px 24px; background: var(--panel); }
+.bottom { position: fixed; inset: auto 0 0; padding: 12px 24px; background: var(--panel); border-top: 1px solid var(--line); }
+dialog { position: fixed; inset: 160px 24px auto; margin: 0; padding: 24px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.pick { display: block; width: 160px; padding: 12px; text-align: left; }
+.pick span { display: block; }
+.icon-label { display: inline-flex; align-items: center; gap: 8px; }
+.tip { position: absolute; opacity: 0; }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+.scrolled { animation: appear linear both; animation-timeline: view(); }
+</style>
+</head>
+<body>
+<header class="top"><p class="wordmark">Harbour</p></header>
+<h1>Today’s berths</h1>
+<p>The crew left 🚢 at dawn and is back <span>⚓</span> by noon.</p>
+<div class="layout">
+  <div><div class="card"><h2>North quay</h2><div class="inner"><p class="quiet">Three boats, two free berths.</p></div></div></div>
+  <div><div class="card halo"><h2>South quay</h2><p class="quiet">Full until Thursday.</p></div></div>
+</div>
+<div class="band"></div>
+<p><button type="button" class="icon-label"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor"/></svg><span>Book a berth</span></button></p>
+<button type="button" class="pick"><span>North quay</span><span>Two berths free</span></button>
+<p>Tides <span class="tip">High water at noon</span></p>
+<p>Berths are held for one hour after the time you booked.</p>
+<p>Call the harbour office when you are running late.</p>
+<!-- Long enough for the bottom bar to sit over some of these lines before the page is scrolled. -->
+<ul>
+  <li>Berth 1 is free this week.</li>
+  <li>Berth 2 is free this week.</li>
+  <li>Berth 3 is free this week.</li>
+  <li>Berth 4 is free this week.</li>
+  <li>Berth 5 is free this week.</li>
+  <li>Berth 6 is free this week.</li>
+  <li>Berth 7 is free this week.</li>
+  <li>Berth 8 is free this week.</li>
+  <li>Berth 9 is free this week.</li>
+  <li>Berth 10 is free this week.</li>
+  <li>Berth 11 is free this week.</li>
+  <li>Berth 12 is free this week.</li>
+  <li>Berth 13 is free this week.</li>
+  <li>Berth 14 is free this week.</li>
+  <li>Berth 15 is free this week.</li>
+  <li>Berth 16 is free this week.</li>
+  <li>Berth 17 is free this week.</li>
+  <li>Berth 18 is free this week.</li>
+  <li>Berth 19 is free this week.</li>
+  <li>Berth 20 is free this week.</li>
+  <li>Berth 21 is free this week.</li>
+  <li>Berth 22 is free this week.</li>
+  <li>Berth 23 is free this week.</li>
+  <li>Berth 24 is free this week.</li>
+  <li>Berth 25 is free this week.</li>
+  <li>Berth 26 is free this week.</li>
+  <li>Berth 27 is free this week.</li>
+  <li>Berth 28 is free this week.</li>
+  <li>Berth 29 is free this week.</li>
+  <li>Berth 30 is free this week.</li>
+</ul>
+<!-- An upload preview before a file is picked. -->
+<img alt="Your boat" width="200" height="120" style="visibility: hidden">
+<!-- Loaded by script once it is scrolled to. -->
+<img data-src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120'%3E%3Crect width='200' height='120' fill='%231f5f4a'/%3E%3C/svg%3E" alt="The south quay" width="200" height="120">
+<p class="scrolled">The harbour has kept boats since 1904.</p>
+<div class="bottom">Office open until six</div>
+<dialog open>The north quay closes at noon.</dialog>
+<script>
+const seen = new IntersectionObserver((entries) => {
+  for (const { isIntersecting, target } of entries) if (isIntersecting) { target.src = target.dataset.src; seen.unobserve(target); }
+});
+document.querySelectorAll('img[data-src]').forEach((img) => seen.observe(img));
+</script>
+</body>
+</html>
