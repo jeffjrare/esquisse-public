@@ -92,3 +92,32 @@ None.
 
 ## Execution log
 <!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->
+
+### Phase 1 — completed 2026-12-28
+
+**Plan committed at:** 5d5f9af
+
+**Commits:** 2d7f8a9, 6b7fac0
+
+**Verified:** 6b7fac054eed847b617f079914bba7fad1fbac37
+- `node --test 'tests/cli/ui-gate.test.mjs'`
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/signs.html --themes light`
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/clean.html`
+
+**What got built:** gate.mjs names the ten generic defaults by element in a `signs` list beside `failures`, never failing the run; `--lift <id>=<reason>` moves a sign to `lifted` with its evidence and reason. The page kit returns measurements (`marks()`), and exported pure functions (`classifySigns`, `reduce`, `exitCode`, `parseArgs`) judge them.
+
+**Verification:**
+- (auto) node --test 'tests/cli/ui-gate.test.mjs' — 17 pass, 0 fail; 11 classifier guards loosened one at a time each turned the expected test red
+- (auto) gate.mjs signs.html --themes light — exit 0, failures 0, signs names all ten ids; font-sizes shows at 390 only (its seventh size exists only under 400 px)
+- (auto) gate.mjs clean.html — exit 0, failures 0, signs empty, in light and dark
+
+**Decided for you:**
+- design: pure white and pure black never count as zero-chroma neutrals, only the greys between them — neither has room for a tint, so naming them would flag nearly every page — undo: drop the 0 and 255 exclusions in classifySigns (plugin/skills/ui/references/gate.mjs)
+
+**Surprises / decisions made during execution:** A refused lift (failure id, unknown id, missing reason) is refused by parseArgs rather than reduce(), so it exits 2 before Chrome is launched. zero-chroma-neutrals and font-sizes are one entry per page rather than per element: the first names the largest grey carrier and counts each grey, the second names the least used size's element. The side stripe is also read from an absolutely positioned ::before or ::after, the other common way it is drawn.
+
+**Backlog candidates:** None.
+
+**For Phase 2:** 1. A new failure id goes in FAILURES and a new sign id in SIGNS with kind `layout`; reduce() and --lift follow from those tables. A list on the per-theme `result` under a FAILURES id is counted automatically.
+2. FAILURES findings carry no width field (the width is in the string); signs carry url, theme, width and key. A finding with `unresolved: true` lands in the verdict's top-level `unresolved`.
+3. pageKit is serialized into the page, so it can use nothing from module scope; thresholds stay on the Node side. A two-theme run at three widths took about 6 s per fixture.
