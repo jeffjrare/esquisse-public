@@ -1,0 +1,94 @@
+# The UI gate reads the generic defaults and the layout defects a visitor meets
+
+**Branch:** esq/gate-reads-slop-and-layout
+
+**Origin:** main
+
+## Context
+
+`plugin/skills/ui/references/gate.mjs` reads the accessibility floor of a rendered screen (contrast, focus, targets, horizontal scroll at 400 px, reduced motion, states, names) at 390, 768 and 1280 px, for `/esq:ui`'s directions and for `/esq:build`'s UI walk. The signs that make a screen read as machine-made (`esq:visual-craft` § The generic defaults) and the layout defects a visitor meets are still judged by the model from a capture, on every run, and missed often enough that a homepage was called "AI slop" on 2026-12-14. Three public design skills read 2026-12-28 settle the same signs by script. Covers B-253 and B-254; B-237's review half stays its own row.
+
+**Norm:** job — "know which parts of my screen look machine-made or break, without re-reading it by eye, and keep a sign I chose on purpose". hallmark: numbered gates in tiers, a reflex gate waived on the record with a reason, read statically and in a real browser at several widths (github.com/Nutlope/hallmark `references/gates.md`, 2026-12-28). impeccable: a deterministic detector with per-rule `ignore-value … --reason` (github.com/pbakaus/impeccable `skill/reference/hooks.md`, 2026-12-28). no-slop-design: `slop_lint.py` rule ids reported beside the review (github.com/agshinrajabov/no-slop-design, 2026-12-28). The shape below follows them: named signs, reported by element, lifted by a written reason.
+
+## Goal
+
+A direction `/esq:ui` shows, and a screen `/esq:build` ships, has had ten generic defaults and six layout defects read off the rendered page by one script at five widths, each fixed or kept with a written reason, so the owner no longer receives a screen carrying a sign nobody chose.
+
+## Done looks like
+
+- A direction or built screen that carries gradient text, a purple-to-blue gradient, a side stripe on a rounded box, a card in a card, zero-chroma neutrals, more than six font sizes, tracked uppercase labels, emoji as icons, a zero-offset coloured glow or three identical icon cards has each one named by element in the script's verdict, without the model looking for it.
+- A sign kept on purpose stays visible in the verdict with the reason that was written for it; a sign with no reason never fails the run and never stops a command.
+- A broken image, text painted under another element, or horizontal scroll at 320, 390, 768, 1280 or 1920 px fails the gate like a contrast failure does today.
+- A headline or primary action below the fold at 1280 × 800, a button label on two lines, and text still invisible once the page has settled are named by element and width.
+- On a built screen, this holds for every screen and state a fresh browser reaches without signing in, as the build walk's gate run does today.
+
+## Approaches considered
+
+- **One script, two tiers, observation apart from policy (chosen).** The page-side kit returns measurements; pure functions on the Node side classify them and one reducer assigns each finding to `failures` (exit 1, as today) or `signs` (never the exit code) and applies the lifts. Benefit: a sign cannot become a blocker by a caller's wording, and the classifiers are provable without a browser. Cost: about fifteen new reads in a 550-line script. The reducer is Codex's counter-plan, merged; it replaces the alternative first considered (classifying inside the page).
+- **A second script for the signs.** Same reads, but a second Chrome launch per run and a second verdict for each caller to join. Loses on the stated bound.
+- **Prose only, sharpened.** No build cost; it is today's state, paid again on every run and missed by eye.
+
+## Recommendation
+
+Extend `gate.mjs`, the bundled deterministic read `docs/ARCHITECTURE.md` § Components already places beside its one skill. It must not move into the CLI and must not parse or write any ledger.
+
+- **Tiers.** `failures` gains broken images, covered text and horizontal scroll at every width. `signs` holds the ten generic defaults (`kind: "default"`) and the three heuristic layout reads (`kind: "layout"`: fold, wrapped label, hidden at rest). Heuristic reads stay signs because a false positive there would otherwise cost a repair loop nothing can close; an ambiguous read goes to `unresolved`, never passed.
+- **Lifts.** `--lift <sign-id>=<reason>` moves that sign's findings to `lifted` with the reason, for that run. The caller records the reason where it already records a direction's choices (the brief, or the phase's Verification). A lift naming a failure id is refused (exit 2).
+- **Cost bound.** One Chrome launch per run (unchanged). Per URL and theme: five widths instead of three for the per-width reads; the state matrix stays deduplicated by control signature; one extra viewport change (1280 × 800) for the fold read; no extra page load. `--widths` still narrows a run.
+- **No scriptless reload.** Disabling scripts blanks every client-rendered app, so "hidden until a script runs" is read at rest instead: text at opacity 0 or `visibility: hidden`, in flow, with no CSS animation in `document.getAnimations()` driving it.
+- Thresholds come from `esq:visual-craft` where it states one, else from hallmark's gates (2a, 3, 4, 22, 29, 67; checked 2026-12-28), and live as named constants at the top of the classifiers.
+
+## Phases
+
+### Phase 1 — The verdict gains a signs tier and reads the ten generic defaults
+
+- **Goal:** a screen carrying a generic default has it named by element, never failing the run, liftable by a written reason.
+- **Files touched:** `plugin/skills/ui/references/gate.mjs`, `tests/cli/ui-gate.test.mjs`, `tests/fixtures/ui-gate/signs.html`, `tests/fixtures/ui-gate/clean.html`
+- **Expertise:** `esq:visual-craft`, `esq:testing-pitfalls`
+- **Tasks:**
+  - Task 1.1: gate.mjs exports its pure parts and runs `main()` only when invoked as a script (the guard `plan/references/adversary.mjs` uses); a `reduce()` assigns findings to `failures`, `signs`, `lifted` or `unresolved`, applies `--lift <id>=<reason>`, refuses a lift on a failure id, and the verdict carries `signs` and `lifted` beside `failures`; the exit code reads `failures` alone. Tests: a signs-only result exits 0; a lift keeps the evidence and the reason; a lift on a failure id is refused; an unknown id is refused.
+  - Task 1.2: the page kit returns the measurements and Node-side classifiers name the ten signs (`gradient-text`, `purple-blue-gradient`, `side-stripe`, `card-in-card`, `zero-chroma-neutrals`, `font-sizes`, `tracked-caps`, `emoji-icon`, `coloured-glow`, `identical-icon-cards`), each with the element label and the measured value, read at every width given and reported once per element with the widths it shows at (`font-sizes` counted within one viewport). Classifier tests pair each sign with its near miss: emoji inside a sentence, a neutral shadow, nested layout boxes with no surface, an offset shadow, an uppercase wordmark above 15 px, a single-hue gradient. `signs.html` carries all ten, one of them (a seventh font size) only under 400 px, `clean.html` none; both switch theme on `prefers-color-scheme`.
+- **Verification:**
+  - `(auto)` `node --test 'tests/cli/ui-gate.test.mjs'` — the reducer and classifier tests pass
+  - `(auto)` `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/signs.html --themes light` — exits 0 with `"failures": 0` and a `signs` list naming all ten ids (thirteen once Phase 2 adds the layout signs to this fixture)
+  - `(auto)` `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/clean.html` — exits 0 with `"failures": 0` and an empty `signs` list in both themes
+
+### Phase 2 — The gate catches the layout defects a visitor meets, at five widths
+
+- **Goal:** a broken image, covered text or sideways scroll fails the gate at any of five widths; a buried headline, a wrapped button label and text hidden at rest are named.
+- **Files touched:** `plugin/skills/ui/references/gate.mjs`, `tests/cli/ui-gate.test.mjs`, `tests/fixtures/ui-gate/signs.html`, `tests/fixtures/ui-gate/clean.html`, `tests/fixtures/ui-gate/layout-fail.html`
+- **Expertise:** `esq:visual-craft`
+- **Tasks:**
+  - Task 2.1: default widths become 320, 390, 768, 1280, 1920; horizontal scroll is read at each width beside the existing 400 px read and counts as a failure; `broken-image` (an `<img>` with no source or one that did not decode, lazy images scrolled into view first) and `covered-text` (a text line whose start, centre or end point is painted by an opaque element that is neither its ancestor nor descendant; dialog and popover covers excepted, and a fixed or sticky cover excepted unless it is anchored to the top and covers the text at scroll zero, where no scroll can clear it; a translucent or clipped cover reported `unresolved`) are failures. `layout-fail.html` carries the three; `layout-fail.html` also hides its heading under a fixed header; `clean.html` gains a sticky header with its offset, a fixed bottom bar and an open dialog state that must not fail.
+  - Task 2.2: three layout signs — `below-fold` (the first `h1` and the first filled button or link outside `header` and `nav` not fully inside 1280 × 800 at scroll zero; a page with neither reports nothing), `wrapped-label` (a button, tab or filled link with no block child whose label, inline children included, renders on more than one line, at any width), `hidden-at-rest` (as the Recommendation defines it; absolutely positioned and `pointer-events: none` elements excepted). `signs.html` gains one of each, its primary action below a filled header button and its wrapped label split by a `<strong>`; classifier tests cover a two-line card button with block children, a tooltip at opacity 0 and a scroll-driven CSS reveal as near misses.
+- **Verification:**
+  - `(auto)` `node --test 'tests/cli/ui-gate.test.mjs'` — the reducer and classifier tests pass, layout classifiers included
+  - `(auto)` `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/layout-fail.html --themes light` — exits 1 and names `broken-image`, `covered-text` and horizontal scroll at 320 among the failures
+
+### Phase 3 — /esq:ui and the build walk read the verdict instead of judging by eye
+
+- **Goal:** both commands fix or lift what the script names, stop re-reading those signs from captures, and the user documentation says what is now checked.
+- **Files touched:** `plugin/skills/ui/SKILL.md`, `plugin/skills/build/references/ui.md`, `plugin/skills/build/references/manual-verification.md`, `plugin/expertise/visual-craft.md`, `docs/guide/commands.md`, `README.md`
+- **Expertise:** `esq:visual-craft`; project skill `skill-authoring`
+- **Tasks:**
+  - Task 3.1: in `ui/SKILL.md`, gate item 4 becomes "the layout holds at every width" (no horizontal scroll from 320 to 1920 px, no broken image, no covered text) and the script paragraph names the five widths; a new paragraph after the seven items says each reported sign is fixed, or lifted with `--lift` and its reason carried into the brief's `## Constraints & context` and shown beside the direction on the published page; an unlifted sign never holds a direction back. `build/references/ui.md` and `manual-verification.md` say the walk fixes or lifts the signs the script names, records each lift's reason in the entry's Verification, and judges by eye only what the script does not read (composition, territory, signature). `visual-craft.md` § The generic defaults marks the ten the script reads. `docs/guide/commands.md`'s `/esq:ui` paragraph gains the signs, the layout failures and the five widths; `README.md`'s row is re-read and changed only if its wording no longer holds. One commit.
+- **Verification:**
+  - `(auto)` `./scripts/audit.sh` — the product pass, which runs `tests/cli/ui-gate.test.mjs` itself, reports PASS
+  - `(auto)` `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/signs.html --themes light --lift gradient-text="fixture: kept on purpose"` — exits 0, `gradient-text` appears under `lifted` with that reason and no longer under `signs`
+
+## Risks
+
+- **Pre-mortem: the signs are noisy, so the model lifts them all with a stock reason and the owner still gets a generic screen.** Answer: each classifier ships with its near miss (Tasks 1.2, 2.2), lifted reasons are shown beside the direction (Task 3.1), and the first real run is the 2026-12-14 homepage, counted before and after (outside this plan's `(auto)` steps: it needs that project).
+- **Semantic signs guess.** "Card", "icon" and "primary action" are inferred from paint and geometry. A predicate that cannot decide reports nothing or `unresolved`; it never fails.
+- **Five widths lengthen a run.** Bounded above; if a real `/esq:ui` run's gate time doubles, the per-width reads that cannot differ between 1280 and 1920 (contrast) are the first to restrict, a change inside `gate.mjs`.
+- **Screens behind sign-in are not read.** The script opens a fresh profile; the build walk reads those screens from its own driver session, floors only (`build/references/ui.md`). Their signs stay judged by eye until the gate can take a session, which is B-237's ground.
+- **Fixture steps need Chrome.** The three `gate.mjs` fixture steps exit 2 on a machine without one; the audit's suite does not depend on it.
+- **`docs/SPEC.md` and `docs/ARCHITECTURE.md` describe the gate as it is today** and are refreshed by their own commands, not here.
+- B-237's remaining half (the gate in `/esq:review`'s UI pass) is untouched.
+
+## Open questions
+
+None.
+
+## Execution log
+<!-- Appended by /esq:build, one entry per phase executed. Do not edit manually. -->

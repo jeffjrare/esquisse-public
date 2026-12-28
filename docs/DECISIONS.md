@@ -5,6 +5,7 @@
 
 | # | Date | Scope | Topic | Décision | Statut |
 |---|------|-------|-------|----------|--------|
+| D-ui-gate-signs-never-fail | 2026-12-28 | arch | ui | gate.mjs returns measurements from the page, classifies them in pure Node functions, and one reducer puts each finding in failures (exit 1: the floor, broken images, covered text, horizontal scroll at 320–1920 px) or in signs (never the exit code: ten generic defaults, fold, wrapped label, hidden at rest), a sign being lifted for a run by --lift <id>=<reason> and kept visible under lifted. | Active |
 | D-advance-settles-findings-once | 2026-12-25 | arch | skills | Between the last unit and the closing round, one worker fixes the small rows the run filed, one `/esq:roadmap place` run enters the rest in `Next`, and a choice is asked in the closing round; a defect the pass files is placed, never worked | Active |
 | D-advance-settles-the-findings-its-run-filed | 2026-12-25 | arch | skills | After the last unit and before the closing round, one findings pass per run reads the rows filed since the starting HEAD from `esq backlog added`: one worker fixes the small ones on the starting branch, a choice only the user can make joins the closing round, and /esq:roadmap places the rest in `## Next`. What appears during or after the pass is placed, never worked. | Active |
 | D-units-sharing-files-are-joined-or-chained | 2026-12-21 | arch | skills | Each triage worker reports `Touches:` (the source files its change would edit). After triage, advance compares the units: their items' `Touches:` plus each carried plan's `git diff --name-only <Origin>...<Branch>` outside docs/. Two units sharing a source file are joined into one unit with one plan when neither carries a plan; otherwise the later waits for the earlier as an in-run `needs:` edge, so it is planned from the origin the earlier landed on, and it is blocked if the earlier does not land. | Active |
@@ -6322,3 +6323,18 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** The findings are settled in the run that made them for one worker context and at most two placement runs; the inline fixes get their own test and one project check run, but no `/esq:review`.
 **Conséquences:** `esq backlog added --since <commit>` is the one reading of what a run filed and what covers it. `/esq:roadmap place` alone writes the why-now and the position; the orchestrator authors neither.
 **Alternatives rejetées:** Rows fed back as units of the walk (recursive, one worker per row); build and review fixing out-of-scope defects as they meet them (widens every diff and changes what out of scope means).
+
+## D-ui-gate-signs-never-fail — The UI gate reports generic defaults and heuristic layout reads as signs that never fail a run
+
+**Scope:** arch
+**Topic:** ui
+**Date:** 2026-12-28
+**Statut:** Active
+**Fondement:** mandate — CLAUDE.md § What esq is for, 1 (never block) and 3 (deterministic where it can be); B-253 and B-254
+
+**Contexte:** gate.mjs read only the accessibility floor; the generic defaults of esq:visual-craft and the layout defects a visitor meets were judged by eye on every run.
+**Décision:** gate.mjs returns measurements from the page, classifies them in pure Node functions, and one reducer puts each finding in failures (exit 1: the floor, broken images, covered text, horizontal scroll at 320–1920 px) or in signs (never the exit code: ten generic defaults, fold, wrapped label, hidden at rest), a sign being lifted for a run by --lift <id>=<reason> and kept visible under lifted.
+**Raison:** A heuristic read that failed the gate would cost a repair loop nothing can close; a sign a caller could turn into a blocker by its wording would break never-block. Keeping policy in one reducer makes both properties of the script, not of each caller's prose.
+**Tradeoff:** Gained: signs read once by script, provable without a browser. Accepted: a sign can be lifted with a weak reason; the reason stays visible beside the direction.
+**Conséquences:** A new read is added as a classifier plus its near-miss test, and is a sign unless it is unambiguous. No caller treats a sign as a stop.
+**Alternatives rejetées:** A second script for signs (a second Chrome launch and verdict per run); every layout read as a failure (false positives block); prose only (paid and missed on every run).
