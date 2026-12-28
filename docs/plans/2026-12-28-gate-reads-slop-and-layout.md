@@ -129,6 +129,13 @@ None.
 **Verified:** b8a92d7ee4381abb2103d109a246e0721cd3d657
 - `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/clean.html`
 
+### Phase 1 — reverified 2026-12-28
+
+**Reverified by:** gate-reads-slop-and-layout-fixes item 2
+
+**Verified:** e6468d7841b974b61f7b803a4e327a9e627d6dd4
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/clean.html`
+
 ### Phase 2 — completed 2026-12-28
 
 **Plan committed at:** ad8ed86
