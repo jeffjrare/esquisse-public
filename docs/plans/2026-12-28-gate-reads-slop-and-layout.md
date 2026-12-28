@@ -121,3 +121,27 @@ None.
 **For Phase 2:** 1. A new failure id goes in FAILURES and a new sign id in SIGNS with kind `layout`; reduce() and --lift follow from those tables. A list on the per-theme `result` under a FAILURES id is counted automatically.
 2. FAILURES findings carry no width field (the width is in the string); signs carry url, theme, width and key. A finding with `unresolved: true` lands in the verdict's top-level `unresolved`.
 3. pageKit is serialized into the page, so it can use nothing from module scope; thresholds stay on the Node side. A two-theme run at three widths took about 6 s per fixture.
+
+### Phase 2 — completed 2026-12-28
+
+**Plan committed at:** ad8ed86
+
+**Commits:** 473e7c9, 45bdf76, 5cef737
+
+**Verified:** 5cef737b75cdc0d5f2f5644990dbb49045dd36fb
+- `node --test 'tests/cli/ui-gate.test.mjs'`
+- `node plugin/skills/ui/references/gate.mjs tests/fixtures/ui-gate/layout-fail.html --themes light`
+
+**What got built:** gate.mjs reads five widths (320 to 1920) and fails on a broken image, text painted under an opaque element, or sideways scroll at any of them; three liftable layout signs name a headline or primary action below 1280 x 800, a label on more than one line, and text hidden at rest.
+
+**Verification:**
+- (auto) node --test 'tests/cli/ui-gate.test.mjs' — 24 pass, 0 fail; 13 classifier guards loosened one at a time: 12 turned a test red, the 13th (skip link) survived, so its test was tightened (5cef737) and now reds
+- (auto) gate.mjs layout-fail.html --themes light — exit 1, 4 failures: broken-image, covered-text on the h1 under the fixed header and on the overlaid paragraph, hscroll 36 px at 320 only
+- Phase 1's fixture steps re-run on 45bdf76, the last commit to change gate.mjs or a fixture: signs.html exits 0 with 0 failures and all 13 ids; clean.html exits 0 with no failure, sign or unresolved entry in light and dark (8 s for two themes at five widths, about 6 s at three)
+- With the exemptions removed, clean.html reports its dialog, bottom bar, tooltip, scroll-driven reveal and two-line card button, so the fixture does exercise them
+
+**Surprises / decisions made during execution:** Two false failures already in the gate on main surfaced through the near-miss fixture and were fixed in 45bdf76: any opacity fade counted as spatial motion under reduced motion, because every keyframe carries an `offset` key, and an <svg> root's default black fill was judged as a painted icon. A <header> that contains the h1 is treated as the hero, not as the page's bar, so its button does count as the primary action. An inline child that a flex button turns into a block is still read as the label; two such children make a composed card. Hidden-at-rest is read before the gate scrolls, so at the widths after the first it finds only what stays hidden after that scroll.
+
+**Backlog candidates:** 🐛 gate.test.mjs and gate.mjs leave their temporary directories behind on every run (same on main) — filed as B-258.
+
+**For Phase 3:** 1. The new failure ids are `hscroll`, `broken-image` and `covered-text` (under files[].themes[], widths after the @); the new signs are `below-fold`, `wrapped-label` and `hidden-at-rest`, kind `layout`, lifted like the others. 2. `unresolved` can now hold covered-text entries: a translucent, clipped or image cover, and text scrolled out of an inner panel, which the gate does not read; the documentation should not claim that text is checked. 3. The fold read always runs at 1280 x 800, even when --widths narrows the run.
