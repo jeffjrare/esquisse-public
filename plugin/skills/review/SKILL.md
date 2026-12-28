@@ -153,6 +153,12 @@ Only what is missing or stale runs:
 
 No browser, no recipe, a failed start, a sign-in that did not land or an exit 2 is one zone-3 line naming the screens not read and why: never a finding, never a stop, never a pass.
 
+**What a read makes a finding**, whether the log holds it or you ran it:
+
+- **A gate failure** → 🟢 naming the element, width and theme, or 🟡 when its repair needs a design. Its `verify:` is the gate on that address, written to run from any shell, after what starts the app: `node "$(dirname "$(command -v esq)")/../skills/review/../ui/references/gate.mjs" <url> --target <44|48>`; behind sign-in, add `--session <file>` and name the log entry holding the recipe, never a secret.
+- **An unexplained gap from the picked direction** (hierarchy, composition, type, colour; "drift" as `ui.md` defines it) → 🟢 when a token or a style closes it, 🟡 when the composition changes. It is not taste: the owner chose that direction. A gap the log keeps with a reason is answered; one it lists as left is a finding.
+- **A sign neither fixed nor lifted** → one zone-3 fact line, never a finding (`D-ui-gate-signs-never-fail`). An `unresolved` read is stated unverified there too.
+
 Then read the code of those screens. A screen that works and is unusable is a defect no test reports:
 
 - **A state that renders nothing or crashes** — empty, loading, error, partial: `return null` while loading, an unhandled rejection, a list with no empty state.
@@ -161,7 +167,7 @@ Then read the code of those screens. A screen that works and is unusable is a de
 - **Off the system** — a hardcoded color, spacing, radius or font size where the codebase has a token or component for it.
 - **Unreachable** — not keyboard-operable, lost or missing focus, a control with no accessible name, contrast under WCAG AA (text 4.5:1, large text and every control boundary, icon and focus indicator 3:1, in every theme; 2.1 and 2.2 share these floors), computed from the colours and never judged by eye, a touch target too small.
 
-Taste is not a finding — "the user cannot tell what happened" is.
+Taste is not a finding — "the user cannot tell what happened" is, and so is a gap from the direction the owner picked.
 
 **Quality, conventions & maintenance** — `TaskUpdate`: `"UX & design"` `completed`, `"Quality & conventions"` `in_progress`.
 

@@ -14,6 +14,17 @@ has to act on it:
 | 🟡 Substantive change | `/esq:plan` defines the work |
 | Clean | The work moves on toward landing |
 
+**On a built screen**, review reads two more things: the accessibility and layout floor
+(contrast, focus, touch targets, layout, reduced motion), each failure named by element,
+width and theme, and how close the screen is to the direction you picked. A gap nothing
+explains is a finding: 🟢 when a colour or a style closes it, 🟡 when the composition has to
+change. One the build kept with a reason is settled; one it listed as left is a finding. A
+generic sign neither fixed nor kept with a reason is mentioned, never a finding. Review
+reuses what the build recorded and starts the app, once, only for a screen whose read is
+missing or that has changed since; a screen behind sign-in is opened with the test account
+the build used, never your own login. When it cannot open a screen (no browser, an app that
+will not start), it names it as not read and goes on.
+
 `/esq:converge <plan>` runs review → fix for you and reports whether the work is
 ready; it never merges. Given a `/esq:check` brief, it applies the fixes and then runs
 the review no one has run yet, rather than handing it back to you. A 🟡 left over is not a question for you: converge plans it,
