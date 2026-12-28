@@ -274,6 +274,7 @@ The execution proposal is [ROADMAP.md](ROADMAP.md). Rank projects its sequence; 
 | B-255 | 2026-12-28 | ✨ improvement | user | app | med | 5500 | The build walk of a UI phase renders each screen once with worst-case data (very long name, unbreakable email, zero items, huge count, long French label, missing field) and fixes what breaks in the task commit | 2026-12-28 scan of six public design skills (emilkowalski/skills break-ui) |  |  | Open |
 | B-256 | 2026-12-28 | ✨ improvement | user | app | med | 5600 | The two directions /esq:ui renders carry a structural fingerprint (surface polarity, hue family, typeface class, first-screen composition); the gate script reports two directions, or a direction and the last one delivered for the project, that differ on fewer than two axes | 2026-12-28 scan of six public design skills (hallmark gate 32 and log, no-slop-design design_log.py) |  |  | Open |
 | B-257 | 2026-12-28 | 🐛 bug | user | app | lo | 5700 | esq:motion-and-states cites emilkowalski/skills review-animations/STANDARDS.md, a path removed upstream (merged into improve-animations): re-point the citation and re-date the claims it carries | 2026-12-28 scan of six public design skills (emilkowalski/skills) |  |  | Open |
+| B-258 | 2026-12-28 | 🐛 bug | checks | infra | med? | 5800 | Every run of tests/cli/gate.test.mjs leaves about 91 esq-gate-* directories in the system temp directory, and every gate.mjs run leaves its Chrome profile (about 28 KB): 42,590 had piled up on 2026-12-28 | observed: gate-reads-slop-and-layout Phase 2 |  |  | Open |
 
 ---
 
