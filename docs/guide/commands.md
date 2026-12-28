@@ -202,8 +202,8 @@ hidden once the page has settled. Each one is fixed, or kept with a written reas
 the direction and in the brief; a sign never blocks a direction.
 Contrast is WCAG AA, the floors 2.1 and 2.2 share: 4.5:1 for text, 3:1 for large text, control
 boundaries, icons and focus. `/esq:build` holds the screens it builds to the same floors, computed
-from the tokens before each commit and read again by that script on every screen it can reach
-without signing in, where it also fixes the layout failures and fixes or keeps each sign, the reason
+from the tokens before each commit and read again by that script on every screen it can open,
+those behind sign-in included, where it also fixes the layout failures and fixes or keeps each sign, the reason
 written in the plan's log; `/esq:plan` writes them into each UI task as numbers, and `/esq:review` flags
 a pair under them. Each direction's own HTML (no embedded screenshots, one section per screen)
 is committed beside the brief, and that is what `/esq:build` reads when it builds the screen,
@@ -215,7 +215,10 @@ difference nobody chose (hierarchy, composition, type, colour, a missing state o
 corrected in the same phase. One kept on purpose is listed with its reason, and comes back to you
 at landing under *Decided for you*, with how to undo it, when you could have chosen otherwise. One
 still there after two rounds of correction is named as left; it never stops the build. A screen
-behind sign-in is not compared yet, and with no browser the report says the comparison was not made.
+behind sign-in is compared and measured too, when the build can sign in with a test account on a
+local or test environment, never with your own login: the session stays out of git and is deleted
+when the check ends. A read that ended on the login page never counts, and the report names each
+screen that was not read. With no browser it says the comparison was not made.
 
 **A screen someone misread?** `/esq:ui B-NNN` (or a sentence saying what went wrong)
 captures the screen as they met it, along with the screens of its journey and the ones
