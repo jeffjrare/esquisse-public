@@ -232,18 +232,22 @@ const heldAtEnd = (c) => c.atEnd && c.gapBelow < c.lineHeight
 
 // Where a line of text leaves the boxes around it, nearest box first: past the edge of one that clips it, or past the
 // nearest edge painted to hold it. An ellipsis and a line clamp are cuts somebody chose, and what they leave is still
-// held against the boxes further out.
+// held against the boxes further out. So is what a scrolling box shows: its own scroll reaches the rest, but never what
+// a box around it cuts.
 const CUT_PX = 1
 const AXES = [['x', 'left', 'right'], ['y', 'top', 'bottom']]
 function leaves({ at, boxes }) {
   const line = { ...at }
-  const scrolls = {}
   const held = {}
   for (const b of boxes) {
     if (b.moving || b.shut) return null
     for (const [axis, start, end] of AXES) {
-      if (b.clip[axis] === 'scroll') scrolls[axis] = true
-      if (scrolls[axis]) continue
+      if (b.clip[axis] === 'scroll') {
+        if (line[end] <= b.inner[start] || line[start] >= b.inner[end]) return null
+        line[start] = Math.max(line[start], b.inner[start])
+        line[end] = Math.min(line[end], b.inner[end])
+        continue
+      }
       const past = (side, edge) => (side === start ? edge[side] - line[side] : line[side] - edge[side])
       if (b.clip[axis]) {
         if (line[end] <= b.inner[start] || line[start] >= b.inner[end]) return b.chosen[axis] ? null : { box: b, unread: true }

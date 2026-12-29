@@ -154,8 +154,13 @@ test('text its box cuts or lets out is named, a chosen cut and a label off its b
   // An ellipsis that is itself cut further out no longer shows.
   assert.equal(read([around({ clip, chosen: { x: true } }), around({ clip, inner: edges(120) })]).length, 1);
 
+  // Scrolling the panel never brings back what the box around the panel cuts.
+  const panel = (right) => around({ clip: { x: 'scroll', y: 'scroll' }, inner: edges(right), outer: edges(right) });
+  assert.deepEqual(read([panel(300), around({ clip })]).map((f) => [f.id, f.value]), [['cut-text', 'cut by 40 px at the right of div.card']]);
+
   const quiet = [
     [around({ clip, chosen: { x: true }, paints })],
+    [panel(200), around({ clip })],
     [around({ clip: { x: 'scroll', y: 'scroll' } }), around({ paints })],
     [around({ clip, shut: true })],
     [around({ outOfFlow: true }), around({ paints })],
@@ -166,6 +171,7 @@ test('text its box cuts or lets out is named, a chosen cut and a label off its b
   const tall = { left: 10, right: 90, top: 10, bottom: 160 };
   assert.deepEqual(read([around({ clip, chosen: { y: true } })], tall), []);
   assert.deepEqual(read([around({ paints })], { left: 10, right: 200.8, top: 10, bottom: 30 }), []);
+  assert.deepEqual(read([panel(200), around({ clip })], { left: 10, right: 90, top: 220, bottom: 240 }), []);
   assert.deepEqual(read([around({ clip })], { left: 220, right: 300, top: 10, bottom: 30 }).map((f) => f.unresolved), [true]);
 });
 
