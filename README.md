@@ -104,7 +104,9 @@ on that, never a rival to it:
   runnable next step.
 - **Design is part of the feature.** Hierarchy, typography, interaction and
   feedback count as value. UI work is planned with its empty, loading, error and
-  success states, and reviewed as part of the delivery. Right-sizing trims
+  success states and what a new account sees first, tried with worst-case data
+  (long names, missing fields, large counts), and reviewed as part of the
+  delivery. Right-sizing trims
   speculative generality, never design, and generalizes on evidence: a plan extracts
   a copy that must change with others, or serves a next consumer already recorded,
   and a review reports a change that adds such a copy.

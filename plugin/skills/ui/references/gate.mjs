@@ -8,9 +8,10 @@
 // state (2), target size at every width (3), the layout (4: horizontal scroll at 400 px and at every width, images
 // that did not load, text painted under another element), spatial motion left under `prefers-reduced-motion: reduce` (6), the hover / press / focus-visible matrix under a fine pointer (7a),
 // non-text contrast of control boundaries and icons (7b), and accessible names (7c); then, at every width, the
-// signs (`SIGNS` below): the ten of esq:visual-craft § The generic defaults a script can settle, a label on two lines
-// and text hidden at rest, plus the headline and primary action below the fold at 1280 × 800. Item 5 (the empty, loading
-// and error states are rendered) is the caller's: pass each state as its own URL (`a.html?state=empty`).
+// signs (`SIGNS` below): the ten of esq:visual-craft § The generic defaults a script can settle, a label on two lines,
+// text hidden at rest, and text its own box cuts or lets out, plus the headline and primary action below the fold at
+// 1280 × 800. Item 5 (the first-use, empty, loading and error states are rendered) is the caller's: pass each state as
+// its own URL (`a.html?state=empty`).
 //
 // Prints one JSON object. `failures` counts the floor's defects and alone decides the exit code. `signs` names what
 // makes a screen read as machine-made or buries its content: reported by element, never failing the run. `--lift` moves one sign kept on
@@ -54,6 +55,7 @@ const SIGNS = {
   'below-fold': 'layout',
   'wrapped-label': 'layout',
   'hidden-at-rest': 'layout',
+  'cut-text': 'layout',
 }
 
 function parseLift(arg = '') {
@@ -94,7 +96,7 @@ export function reduce(findings, lifts = {}) {
 const MAX_FONT_SIZES = 6
 const CAPS_MAX_PX = 15
 const CAPS_TRACKING_EM = 0.03
-const COLOURED = 0.05 // oklch chroma below which a paint reads as a neutral
+export const COLOURED = 0.05 // oklch chroma below which a paint reads as a neutral
 const FAINT = 0.2 // alpha below which a stop or a stripe is a tint, not a colour
 const GLOW_ALPHA = 0.1
 const GLOW_BLUR_PX = 6
@@ -105,14 +107,15 @@ const STRIPE_PX = 2
 const CARD_MIN = { w: 120, h: 64 } // smaller is a chip, a field or a button
 const CARD_ROW = 3
 
-function oklch([r, g, b]) {
+export function oklch([r, g, b]) {
   const [R, G, B] = [r, g, b].map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 })
   const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B)
   const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B)
   const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B)
   const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
   const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
-  return { c: Math.hypot(a, bb), h: ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360 }
+  const lightness = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
+  return { l: lightness, c: Math.hypot(a, bb), h: ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360 }
 }
 export const hex = (c) => '#' + c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')
 const coloured = (c, alpha) => c[3] >= alpha && oklch(c).c >= COLOURED
@@ -227,8 +230,52 @@ const FOLD = { width: 1280, height: 800 }
 const neverCleared = (c) => c.atZero && c.gapAbove < c.lineHeight
 const heldAtEnd = (c) => c.atEnd && c.gapBelow < c.lineHeight
 
-export function classifyLayout({ images = [], covers = [], controls = [], hidden = [] }) {
+// Where a line of text leaves the boxes around it, nearest box first: past the edge of one that clips it, or past the
+// nearest edge painted to hold it. An ellipsis and a line clamp are cuts somebody chose, and what they leave is still
+// held against the boxes further out. So is what a scrolling box shows: its own scroll reaches the rest, but never what
+// a box around it cuts.
+const CUT_PX = 1
+const AXES = [['x', 'left', 'right'], ['y', 'top', 'bottom']]
+function leaves({ at, boxes }) {
+  const line = { ...at }
+  const held = {}
+  for (const b of boxes) {
+    if (b.moving || b.shut) return null
+    for (const [axis, start, end] of AXES) {
+      if (b.clip[axis] === 'scroll') {
+        if (line[end] <= b.inner[start] || line[start] >= b.inner[end]) return null
+        line[start] = Math.max(line[start], b.inner[start])
+        line[end] = Math.min(line[end], b.inner[end])
+        continue
+      }
+      const past = (side, edge) => (side === start ? edge[side] - line[side] : line[side] - edge[side])
+      if (b.clip[axis]) {
+        if (line[end] <= b.inner[start] || line[start] >= b.inner[end]) return b.chosen[axis] ? null : { box: b, unread: true }
+        const side = past(start, b.inner) > past(end, b.inner) ? start : end
+        if (past(side, b.inner) > CUT_PX && !b.chosen[axis]) return { box: b, side, px: past(side, b.inner), cut: true }
+        line[start] = Math.max(line[start], b.inner[start])
+        line[end] = Math.min(line[end], b.inner[end])
+      }
+      for (const side of [start, end]) {
+        if (held[side] || !b.paints[side]) continue
+        held[side] = true
+        if (past(side, b.outer) > CUT_PX) return { box: b, side, px: past(side, b.outer) }
+      }
+    }
+    if (b.outOfFlow) return null
+  }
+  return null
+}
+
+export function classifyLayout({ images = [], covers = [], controls = [], hidden = [], lines = [] }) {
   const out = []
+  for (const l of lines) {
+    const found = leaves(l)
+    if (!found) continue
+    const { box, side, px, cut, unread } = found
+    if (unread) out.push({ id: 'cut-text', key: box.key, element: box.label, value: 'text wholly outside this box was not read', unresolved: true })
+    else out.push({ id: 'cut-text', key: l.key, element: l.label, value: `${cut ? 'cut' : 'runs out'} by ${Math.round(px)} px at the ${side} of ${box.label}` })
+  }
   for (const c of controls) {
     if (c.lines < 2 || c.blockChild || (c.link && !c.filled)) continue
     out.push({ id: 'wrapped-label', key: c.key, element: c.label, value: `label on ${c.lines} lines` })
@@ -891,6 +938,73 @@ function pageKit() {
     return [...out.values()]
   }
 
+  // Moves its element, or changes its box. A bare `offset` is every keyframe's own position in time; offsetPath and
+  // offsetDistance are the motion.
+  const SPATIAL = /^(transform|translate|scale|rotate|top|left|right|bottom|inset|width|height|margin|padding|offset[a-z])/i
+  const spatialKeys = (a) => (a.effect?.getKeyframes?.() || []).flatMap((k) => Object.keys(k)).filter((k) => SPATIAL.test(k))
+
+  // Each text that passes an edge of a box around it, with those boxes from the nearest out. The page's own edge is
+  // hscroll's.
+  function lines() {
+    const moving = new Set(document.getAnimations().filter((a) => a.playState !== 'finished' && !a.effect?.pseudoElement && spatialKeys(a).length).map((a) => a.effect.target))
+    const boxes = new Map()
+    const read = (n) => {
+      if (boxes.has(n)) return boxes.get(n)
+      const s = getComputedStyle(n)
+      const r = n.getBoundingClientRect()
+      const wide = (side) => parseFloat(s[`border${side}Width`])
+      const clips = (v) => (/auto|scroll/.test(v) ? 'scroll' : v === 'visible' ? null : 'cut')
+      const fill = s.backgroundImage !== 'none' || fillOf(n) !== null
+      const line = (side) => fill || (wide(side) > 0 && rgba(s[`border${side}Color`])[3] > 0)
+      const box = {
+        key: keyOf(n), label: label(n), inline: /^(inline|contents)/.test(s.display), moving: moving.has(n), outOfFlow: /absolute|fixed/.test(s.position),
+        flat: /^(inline|contents)$/.test(s.display),
+        outer: { left: r.left, right: r.right, top: r.top, bottom: r.bottom },
+        inner: { left: r.left + wide('Left'), right: r.right - wide('Right'), top: r.top + wide('Top'), bottom: r.bottom - wide('Bottom') },
+        clip: { x: clips(s.overflowX), y: clips(s.overflowY) },
+        paints: { left: line('Left'), right: line('Right'), top: line('Top'), bottom: line('Bottom') },
+        // An ellipsis is drawn only on the box's own inline text, never on a block inside it or a flex item.
+        ellipsis: s.textOverflow !== 'clip' && !/flex|grid/.test(s.display), clamp: s.webkitLineClamp !== 'none',
+      }
+      box.shut = (Boolean(box.clip.x || box.clip.y) && (r.width <= 1 || r.height <= 1)) || /inset\((50|100)%/.test(s.clipPath)
+      boxes.set(n, box)
+      return box
+    }
+    const out = []
+    for (const t of textNodes(document.body)) {
+      const p = t.parentElement
+      if (!visible(p)) continue
+      const s = getComputedStyle(p)
+      const size = parseFloat(s.fontSize)
+      const range = document.createRange()
+      range.selectNodeContents(t)
+      const at = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity }
+      for (const r of range.getClientRects()) {
+        if (r.width <= 0) continue
+        // A line's rectangle is the font's full ascent and descent, taller than its letters and than a tight line height.
+        const half = Math.min(r.height, parseFloat(s.lineHeight) || Infinity, size * 1.2) / 2
+        const middle = (r.top + r.bottom) / 2
+        at.left = Math.min(at.left, r.left)
+        at.right = Math.max(at.right, r.right)
+        at.top = Math.min(at.top, middle - half)
+        at.bottom = Math.max(at.bottom, middle + half)
+      }
+      // Pushed off the start of the page: a label for screen readers only.
+      if (at.right + window.scrollX <= 0) continue
+      const around = []
+      let own = true
+      for (let n = p; n && n !== document.body; n = n.parentElement) {
+        const { inline, flat, ellipsis, clamp, ...box } = read(n)
+        // An inline element's box is its text: it neither clips nor holds.
+        if (!flat) around.push({ ...box, chosen: { x: own && ellipsis, y: clamp } })
+        if (!inline) own = false
+      }
+      const passes = (b) => at.left < b.inner.left || at.right > b.inner.right || at.top < b.inner.top || at.bottom > b.inner.bottom
+      if (around.some(passes)) out.push({ key: keyOf(p), label: label(p), at, boxes: around })
+    }
+    return out
+  }
+
   // Every rendered <img>: one not loaded yet is scrolled to first, since a lazy image or a script waiting for it to come
   // into view gives it its source only then. Every scroll position is put back.
   async function images() {
@@ -1017,12 +1131,10 @@ function pageKit() {
   }
 
   function spatialMotion() {
-    // A bare `offset` is every keyframe's own position in time; offsetPath and offsetDistance are the motion.
-    const SPATIAL = /^(transform|translate|scale|rotate|top|left|right|bottom|inset|width|height|margin|padding|offset[a-z])/i
     const out = []
     for (const a of document.getAnimations()) {
       if (a.playState !== 'running') continue
-      const keys = (a.effect?.getKeyframes?.() || []).flatMap((k) => Object.keys(k)).filter((k) => SPATIAL.test(k))
+      const keys = spatialKeys(a)
       if (keys.length) out.push(`${a.animationName || a.transitionProperty || 'animation'} on ${a.effect?.target ? label(a.effect.target) : '?'}: ${[...new Set(keys)].join(', ')}`)
     }
     return out
@@ -1039,7 +1151,7 @@ function pageKit() {
 
   const finePointer = () => matchMedia('(hover: hover)').matches && matchMedia('(pointer: fine)').matches
 
-  window.__esqGate = { rgba, visible, label, ground, fillOf, gradientsOf, tag, snap, markAncestors, targets, hscroll, textContrast, nonText, marks, controls, fold, hidden, images, covers, spatialMotion, finePointer, arrived }
+  window.__esqGate = { rgba, visible, label, ground, fillOf, gradientsOf, tag, snap, markAncestors, targets, hscroll, textContrast, nonText, marks, controls, fold, hidden, lines, images, covers, spatialMotion, finePointer, arrived }
   return true
 }
 
@@ -1071,7 +1183,7 @@ async function main() {
       target: opts.target,
       widths: opts.widths,
       chrome,
-      notRead: 'item 5 (empty, loading and error states rendered): pass each state as its own URL',
+      notRead: 'item 5 (first-use, empty, loading and error states rendered): pass each state as its own URL',
       files,
     }
     process.stdout.write(JSON.stringify(out, null, 1) + '\n')
@@ -1128,7 +1240,7 @@ async function gateOne(cdp, url, theme, opts) {
       const controls = await evaluate('__esqGate.tag()')
       // First, before images() and covers() scroll: a reveal that waits for a scroll is exactly what this names. At the
       // widths after the first, only what stays hidden once scrolled past is still found.
-      file(classifyLayout({ hidden: await evaluate('__esqGate.hidden()'), controls: await evaluate('__esqGate.controls()') }), width)
+      file(classifyLayout({ hidden: await evaluate('__esqGate.hidden()'), controls: await evaluate('__esqGate.controls()'), lines: await evaluate('__esqGate.lines()') }), width)
       const where = ` @${width}`
       add('targets', await evaluate(`__esqGate.targets(${opts.target})`), where)
       const tc = await evaluate('__esqGate.textContrast()')
