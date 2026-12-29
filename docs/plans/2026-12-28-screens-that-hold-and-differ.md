@@ -4,6 +4,8 @@
 
 **Origin:** main
 
+**Reviewed at:** 60225602eeca520542c789e6064d12c223f0fa76
+
 ## Context
 `/esq:ui` and `/esq:build` now hold a screen to a floor (contrast, layout, generic signs) and to the picked direction, but only with the data someone happened to have on hand. Three gaps remain, all Open in the backlog: nothing feeds a built screen a plausible worst case (B-255), "empty" covers a brand-new account and a filter with no result as if they were one screen (B-238), and "the two directions must differ" is judged by the model that drew them (B-256).
 
