@@ -50,6 +50,11 @@ What `./scripts/audit.sh` will fail you on when a skill changes. Reasoning: `doc
   waits for and reads every call, the schemas) stays in plan's `references/`; a sibling loads it as `${CLAUDE_SKILL_DIR}/../plan/references/<file>`,
   which `check-structure.sh` resolves against that skill, and keeps its own lifecycle in its own `references/adversary.md`.
   A sibling cites plan's sections by § number, never by a quoted heading — *why:* it sends the user's code to OpenAI (D-codex-adversary-opt-in-input-only).
+- **The rendered-screen scripts are shared: `ui/references/gate.mjs` is run by ui, build and review, and `pair.mjs` and `apart.mjs`
+  import its browser code.** A new read is a pure classifier with its near-miss test in `tests/cli/ui-gate.test.mjs`, and a *sign*
+  (never the exit code) unless it is unambiguous; no skill turns a sign, a pair or a likeness into a stop, and exit 2 is stated
+  *unread*, never passed. A `--session` file is a live credential: under the git dir, never printed or committed, removed after
+  the walk — *why:* a heuristic that fails a run costs a repair loop nothing can close (`D-ui-gate-signs-never-fail`).
 - **No `context: fork`** until a runtime proof exists.
 - **Model policy in a skill:** pin `model: opus`; `status backlog epic sweep worktree` may be `sonnet`; the three orchestrators
   `autopilot converge advance` declare `model: inherit` and take the session's model. Every `Agent` spawn carries
