@@ -113,6 +113,13 @@ None.
 
 **For Phase 2:** 1. `gate.mjs` exports `openBrowser`, `openTab`, `hex`, `sleep`, `strayed`, `toUrl` and the page kit `__esqGate`, which now also has `lines()`; `oklch` is still private and apart.mjs's hue axis will need it exported. 2. `ui/SKILL.md` now says four layout reads and `?state=first-use`; the comparison page has a second link per direction. 3. Nothing brittle: the gate fixtures all kept their earlier failure counts.
 
+### Phase 1 — reverified 2026-12-29
+
+**Reverified by:** screens-that-hold-and-differ-fixes item 1
+
+**Verified:** 06401fd3236cadee294b5bfb0371808797f0da09
+- `node --test 'tests/cli/ui-gate.test.mjs'`
+
 ### Phase 2 — completed 2026-12-28
 
 **Plan committed at:** 9a6b06a
