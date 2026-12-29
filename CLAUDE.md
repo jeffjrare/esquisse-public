@@ -1,5 +1,5 @@
 # esquisse — CLAUDE.md
-<!-- last-arch: 2026-12-20 @ 7b19cfc81766fa9656c62e6ae97838ab2fc733da -->
+<!-- last-arch: 2026-12-29 @ 70e85946ee36c1e7d0f778a9aa52168089a7a575 -->
 
 esquisse is a Claude Code plugin (`esq`): twenty-four skills, a dependency-free CLI and six hook handlers (six events) running a
 plan → build → review cycle over Markdown ledgers in `docs/`; this repo is its marketplace. Why each rule: `docs/ARCHITECTURE.md`.
