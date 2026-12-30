@@ -6174,7 +6174,7 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Décision:** `esq branch check` reads a plan absent from the checkout from the one other local branch whose copy records that branch as its `**Branch:**`, and answers `mismatch` with `recorded`; none or several → the ENOENT stands. `/esq:land` on `mismatch` over a clean tree runs `git switch <recorded>` itself, once, then reruns its preflight. A dirty tree, a refused switch, a repeated mismatch, `detached` and `owned-elsewhere` still stop.
 **Raison:** The merge takes `recorded` into `origin` whichever branch the user stands on, so the switch carries no judgment; `/esq:advance` already switches over a clean tree.
 **Tradeoff:** Gained a landing that starts from any branch. Accepted that a stop after the switch leaves the checkout on the plan's branch, where its remedy (build, review) runs anyway.
-**Conséquences:** `/esq:build` and `/esq:converge` keep their `mismatch` question: there, building on the current branch is a real alternative.
+**Conséquences:** `/esq:build` and `/esq:converge` kept their `mismatch` question until `D-build-and-converge-switch-to-the-plans-branch` (2026-12-30).
 **Alternatives rejetées:** Switch on `detached` too (commits on a detached HEAD would be orphaned); guess `esq/<slug>` from the file name (a convention, not a fact git holds).
 
 ## D-a-unit-not-started-takes-its-origin-in-first — Before a plan's first phase, build merges in what its origin gained since the unit was cut
@@ -6370,3 +6370,18 @@ One question is absent from the capture and is not a gap in it: `deliveryAfterMs
 **Tradeoff:** Gained: a recoloured twin is caught before it is built. Accepted: coarse axes, and a close pair can be kept with a written reason.
 **Conséquences:** No caller turns the result into a stop. Past directions are read from their committed .ui/ sources; no fingerprint log is kept.
 **Alternatives rejetées:** A per-project fingerprint log (a second copy of the committed sources); a mode of gate.mjs (it judges each address alone); fingerprints declared by the author (they can misdescribe what rendered).
+
+## D-build-and-converge-switch-to-the-plans-branch — /esq:build and /esq:converge go to the plan's branch themselves
+
+**Scope:** func
+**Topic:** safe-shipping
+**Date:** 2026-12-30
+**Statut:** Active
+**Fondement:** mandate — CLAUDE.md § What esq is for, 1 (never block); the owner's request of 2026-12-30
+
+**Contexte:** A plan built by autopilot was merged into its origin before any review, then `/esq:converge` was run from that origin. It stopped on `mismatch` with three branch options, although the plan's `**Branch:**` already answered where its fixes go.
+**Décision:** On `mismatch` over a clean tree, both commands run `git switch <recorded>` once and re-run their check. Converge also recreates a recorded branch that is gone, from the plan's origin, when `landed` proves the unit landed. Everything else still stops: a dirty tree, a refused switch, a repeated mismatch, an unlanded branch that is gone, `detached`, `owned-elsewhere`.
+**Raison:** The recorded branch is an answer already given at planning, so asking again blocks on nothing only the user knows. Fixes committed there make the unit unlanded again, and a second `/esq:land` carries them.
+**Tradeoff:** Gained: review after an early merge needs no user step. Accepted: someone who wanted to work on the current branch must edit the plan header first, and the checkout stays on the plan's branch after the run.
+**Conséquences:** Replaces the `mismatch` question `D-land-switches-to-the-plans-branch` left to these two commands, and narrows the refusal of `D-the-branch-guard-refuses-before-the-first-spawn`. No command edits the `**Branch:**` field.
+**Alternatives rejetées:** Commit the fixes straight to the origin (`/esq:land` would have no branch to verify and land); switch with uncommitted work (it would follow onto another branch unasked).

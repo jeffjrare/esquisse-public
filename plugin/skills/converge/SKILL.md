@@ -73,7 +73,8 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
    - No argument → the most recently modified `*.md` in `docs/plans/` excluding `*.brief.md` and `*.log.md`. None → STOP and say so.
 2. **Check the branch owns this plan — before the first spawn.** Run `esq branch check <plan-path>` once, here, on the plan path step 1 resolved; it alone decides branch ownership. Route off `refuse`, never off the prose:
    - **`refuse: false`** → carry the verdict into step 7's announce line — `branch <name>` for `ok`, `branch unrecorded — legacy plan` for a plan predating the field — and continue.
-   - **`refuse: true`** → STOP here, before any spawn or write, with the option set in "Refuse a branch this plan does not own". Never switch a branch yourself, and never edit the plan header to make this run proceed.
+   - **`mismatch` with `dirty: false`** → go to the plan's branch yourself, never ask: the plan already says where its fixes go, and a unit already landed is no exception — they land with a second `/esq:land`. `git switch <recorded>`; when that branch no longer exists and `landed` is `true` or `'equivalent'`, recreate it from where the work landed, `git switch -c <recorded> <origin>`. Then re-run `esq branch check <plan-path>` once and route off that answer. Report it as a zone-3 row, never as an ask: `✔ switched  <branch> → <recorded>`.
+   - **Any other `refuse: true`** (uncommitted changes, a switch git refused, a branch gone without having landed, `mismatch` again after the switch, `owned-elsewhere`, `detached`) → STOP here, before any spawn or write, with the option set in "Refuse a branch this plan does not own". Never edit the plan header to make this run proceed.
 
    **Read `unit.open` from that verdict before spawning.** Any open same-unit 🐛/⚠️ row stops the run: print its ID, type, status and Source. Close nothing. Recommend `/esq:work <B-NNN>` for a verified fix, or the user's `/esq:backlog <B-NNN> dropped` to accept it unfixed, then resume converge. Empty means continue silently.
 
@@ -100,7 +101,7 @@ Stop at the bound and report what remains uncovered. Announce the resolved targe
 
 ## Refuse a branch this plan does not own
 
-Reached only from preflight step 2, on `refuse: true`. This is a terminal **authority** stop: nothing spawned, nothing written. Converge never picks a branch, never runs `git switch`, and never edits the plan's `**Branch:**` field (`/esq:plan`'s, single-writer among commands). The user's own edit of their plan header is the escape — option A's second step.
+Reached only from preflight step 2, on a refusal its own switch could not settle. This is a terminal **authority** stop: nothing spawned, nothing written. Beyond that one switch to the recorded branch, converge never picks a branch, and never edits the plan's `**Branch:**` field (`/esq:plan`'s, single-writer among commands). The user's own edit of their plan header is the escape — option A's second step.
 
 Hand the decision back in this shape and no other: `reason` is the opener, `branch` and `recorded` fill the `git switch` lines, `owners[].file` names the conflict, and the plan's filename slug is the fresh-branch name.
 
@@ -124,7 +125,7 @@ Leaning: <A on `mismatch` where the recorded branch no longer exists, B on `mism
 
 Each verdict shifts the wording, never the shape:
 
-- **`mismatch`** — the plan recorded a branch, HEAD is on another. Name both. All three options apply; lean B whenever `recorded` still exists as a ref.
+- **`mismatch`** — the plan recorded a branch, HEAD is on another, and the switch was not safe. Name both, and what prevented it: the uncommitted paths, git's reason verbatim, or the missing branch. All three options apply; lean B whenever `recorded` still exists as a ref.
 - **`owned-elsewhere`** — a *different* plan recorded this branch. Name that plan's path as a fact. Drop options B *and* C and lean A — give both of its steps, since neither the switch nor the header edit alone clears the gate. When that owner's work is not merged, A's `then:` also edits **Origin:** to `<branch>`: the plan nests in that unit and lands into it first (`D-a-plan-joining-an-unlanded-unit-nests-in-it`).
 - **`detached`** — HEAD is on no branch. Offer only A, plus returning to the previous branch (`git switch -`).
 
@@ -423,7 +424,7 @@ Send a `PushNotification`: `"esq:converge — <X>/<N> steps. <K fixes applied ·
 ## Constraints
 
 - **Orchestrate only — you write no code** and never `docs/BACKLOG.md` yourself — only the `💡` row `esq lessons add` files for a checkable lesson. Your writes are listed under "Deterministic CLI"; every other mutation is a subagent's.
-- **Never merge.** Not through `esq merge land`, not by hand, not "because the run was clean". Never stage anything but the lesson files, never switch a branch, never push.
+- **Never merge.** Not through `esq merge land`, not by hand, not "because the run was clean". Never stage anything but the lesson files, never switch a branch except to the plan's recorded one in preflight step 2, never push.
 - **Never apply, promote, or reinterpret a 🟡 or 🔴 on your own.** Applying a 🔴's option the *user* picked is their judgment; a 🟡 has no options to pick.
 - **Never re-run a step** — a failure is a finding, not a flake; resuming continues *forward* — and **never extend the itinerary beyond its rule**: no `/esq:check`, `/esq:arch` or `/esq:spec`; `/esq:plan` and `/esq:build` only inside a corrective round; no round past `exhausted`.
 - **Strictly sequential, never concurrent:** two agents per round (one when entered from a brief), one plan agent and one build agent per phase per corrective round, plus one apply agent per decision whose approved action routes `apply`. State the bound up front, restate it with the phase count before each corrective build, and never exceed it.

@@ -26,7 +26,9 @@ the build used, never your own login. When it cannot open a screen (no browser, 
 will not start), it names it as not read and goes on.
 
 `/esq:converge <plan>` runs review → fix for you and reports whether the work is
-ready; it never merges. Given a `/esq:check` brief, it applies the fixes and then runs
+ready; it never merges. Run it from any branch: with nothing uncommitted, it goes to
+the plan's branch itself, even when the work was already merged before its review; its
+commits then land with a second `/esq:land`. Given a `/esq:check` brief, it applies the fixes and then runs
 the review no one has run yet, rather than handing it back to you. A 🟡 left over is not a question for you: converge plans it,
 builds it phase by phase and reviews it again, within the two-corrective-plan bound
 below, and stops only on a decision that is yours. `/esq:check` is an optional, deeper phase-by-phase
